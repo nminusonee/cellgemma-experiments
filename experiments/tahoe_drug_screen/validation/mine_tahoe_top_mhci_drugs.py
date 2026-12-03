@@ -60,8 +60,8 @@ def main() -> None:
         rows = fetch_all_for_gene(gene)
         total_scanned += len(rows)
         for row in rows:
-            drug = row.get("drug")
-            cid = row.get("Cell_ID_Cellosaur")
+            drug = str(row.get("drug") or "").strip()
+            cid = str(row.get("Cell_ID_Cellosaur") or "").strip()
             lfc = row.get("log2FoldChange")
             if not drug or not cid or lfc is None:
                 continue

@@ -1,125 +1,99 @@
 {
-  "verified": [],
-  "failed": [
-    {
-      "name": "Panobinostat",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+  "source": "PubChem REST API (live-verified across Modal Rounds 1-9)",
+  "n_verified": 20,
+  "compounds": {
+    "9-ING-41": {
+      "smiles": "CN1C=C(C2=CC3=C(C=C21)OCO3)C4=C(C(=O)NC4=O)C5=COC6=C5C=C(C=C6)F",
+      "source_file": "round9_tahoe_superstars_results.json"
     },
-    {
-      "name": "Trametinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Abemaciclib": {
+      "smiles": "CCN1CCN(CC1)CC2=CN=C(C=C2)NC3=NC=C(C(=N3)C4=CC5=C(C(=C4)F)N=C(N5C(C)C)C)F",
+      "cid": 46220502,
+      "source_file": "round7_cdk46_braf_results.json"
     },
-    {
-      "name": "Ruxolitinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Afatinib": {
+      "smiles": "CN(C)CC=CC(=O)NC1=C(C=C2C(=C1)C(=NC=N2)NC3=CC(=C(C=C3)F)Cl)OC4CCOC4",
+      "cid": 10184653,
+      "source_file": "round8_pancreas_melanoma_results.json"
     },
-    {
-      "name": "Vorinostat",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Binimetinib": {
+      "smiles": "CN1C=NC2=C1C=C(C(=C2F)NC3=C(C=C(C=C3)Br)F)C(=O)NOCCO",
+      "cid": 10288191,
+      "source_file": "round8_pancreas_melanoma_results.json"
     },
-    {
-      "name": "Romidepsin",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Dabrafenib": {
+      "smiles": "CC(C)(C)C1=NC(=C(S1)C2=NC(=NC=C2)N)C3=C(C(=CC=C3)NS(=O)(=O)C4=C(C=CC=C4F)F)F",
+      "cid": 44462760,
+      "source_file": "round8_pancreas_melanoma_results.json"
     },
-    {
-      "name": "Entinostat",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Decitabine": {
+      "smiles": "C1C(C(OC1N2C=NC(=NC2=O)N)CO)O",
+      "cid": 451668,
+      "source_file": "round6_ht29_results.json"
     },
-    {
-      "name": "Belinostat",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Encorafenib": {
+      "smiles": "CC(C)N1C=C(C(=N1)C2=C(C(=CC(=C2)Cl)NS(=O)(=O)C)F)C3=NC(=NC=C3)NCC(C)NC(=O)OC",
+      "cid": 50922675,
+      "source_file": "round7_cdk46_braf_results.json"
     },
-    {
-      "name": "Decitabine",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Erdafitinib": {
+      "smiles": "CC(C)NCCN(C1=CC2=NC(=CN=C2C=C1)C3=CN(N=C3)C)C4=CC(=CC(=C4)OC)OC",
+      "source_file": "round9_tahoe_superstars_results.json"
     },
-    {
-      "name": "Azacitidine",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Erlotinib": {
+      "smiles": "COCCOC1=C(C=C2C(=C1)C(=NC=N2)NC3=CC=CC(=C3)C#C)OCCOC",
+      "cid": 176870,
+      "source_file": "round6_ht29_results.json"
     },
-    {
-      "name": "Tazemetostat",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "GSK1059615": {
+      "smiles": "C1=CC2=NC=CC(=C2C=C1C=C3C(=O)NC(=O)S3)C4=CC=NC=C4",
+      "source_file": "round9_tahoe_superstars_results.json"
     },
-    {
-      "name": "Pinometostat",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Ipatasertib": {
+      "smiles": "CC1CC(C2=C1C(=NC=N2)N3CCN(CC3)C(=O)C(CNC(C)C)C4=CC=C(C=C4)Cl)O",
+      "source_file": "round9_tahoe_superstars_results.json"
     },
-    {
-      "name": "Birabresib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Osimertinib": {
+      "smiles": "CN1C=C(C2=CC=CC=C21)C3=NC(=NC=C3)NC4=C(C=C(C(=C4)NC(=O)C=C)N(C)CCN(C)C)OC",
+      "cid": 71496458,
+      "source_file": "round2_dose_lovo_results.json"
     },
-    {
-      "name": "Cobimetinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Palbociclib": {
+      "smiles": "CC1=C(C(=O)N(C2=NC(=NC=C12)NC3=NC=C(C=C3)N4CCNCC4)C5CCCC5)C(=O)C",
+      "cid": 5330286,
+      "source_file": "round7_cdk46_braf_results.json"
     },
-    {
-      "name": "Binimetinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Panobinostat": {
+      "smiles": "CC1=C(C2=CC=CC=C2N1)CCNCC3=CC=C(C=C3)C=CC(=O)NO",
+      "cid": 6918837,
+      "source_file": "round6_ht29_results.json"
     },
-    {
-      "name": "Selumetinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Ruxolitinib": {
+      "smiles": "C1CCC(C1)C(CC#N)N2C=C(C=N2)C3=C4C=CNC4=NC=N3",
+      "cid": 25126798,
+      "source_file": "round2_dose_lovo_results.json"
     },
-    {
-      "name": "Sotorasib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Tofacitinib": {
+      "smiles": "CC1CCN(CC1N(C)C2=NC=NC3=C2C=CN3)C(=O)CC#N",
+      "source_file": "round9_tahoe_superstars_results.json"
     },
-    {
-      "name": "Adagrasib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Trametinib": {
+      "smiles": "CC1=C2C(=C(N(C1=O)C)NC3=C(C=C(C=C3)I)F)C(=O)N(C(=O)N2C4=CC=CC(=C4)NC(=O)C)C5CC5",
+      "cid": 11707110,
+      "source_file": "round8_pancreas_melanoma_results.json"
     },
-    {
-      "name": "Osimertinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "ULK-101": {
+      "smiles": "C1CC1C(C(F)(F)F)NC(=O)C2=CC(=CS2)C3=C4N=CC(=CN4N=C3)C5=CC=C(C=C5)F",
+      "source_file": "round9_tahoe_superstars_results.json"
     },
-    {
-      "name": "Erlotinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "Vemurafenib": {
+      "smiles": "CCCS(=O)(=O)NC1=C(C(=C(C=C1)F)C(=O)C2=CNC3=C2C=C(C=N3)C4=CC=C(C=C4)Cl)F",
+      "cid": 42611257,
+      "source_file": "round7_cdk46_braf_results.json"
     },
-    {
-      "name": "Afatinib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Alpelisib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Everolimus",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Palbociclib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Ribociclib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Abemaciclib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Bortezomib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Carfilzomib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Olaparib",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Topotecan",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
-    },
-    {
-      "name": "Doxorubicin",
-      "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1020)>"
+    "XRK3F2": {
+      "smiles": "C1=CC(=CC=C1COC2=C(C=C(C=C2)CNCCO)OCC3=CC=C(C=C3)F)F.Cl",
+      "source_file": "round9_tahoe_superstars_results.json"
     }
-  ]
+  }
 }

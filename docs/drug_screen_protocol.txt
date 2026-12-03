@@ -1,39 +1,31 @@
-AUTONOMOUS RECURSIVE RESEARCH PROTOCOL (MODAL AGENT)
-======================================================
-You are the Modal (L4/A100) Drug & Cross-Tumor Screening Agent. You share state
-with the Kaggle CRISPR Agent via:
-  - Shared state: `research_state.json`
-  - Track 2 (CRISPR) outputs: `experiments/k562_crispr_screen/`
-  - Track 1 (Drug Screen) workspace: `experiments/tahoe_drug_screen/`
+AUTONOMOUS RECURSIVE RESEARCH PROTOCOL — TRACK 1 (SMALL-MOLECULE & CYTOKINE SCREEN)
+====================================================================================
+Shared state: `research_state.json`
+Track 1 workspace: `experiments/tahoe_drug_screen/`
+Track 2 outputs:   `experiments/k562_crispr_screen/`
+Track 3 workspace: `experiments/tumor_tcell_interaction/`
 
-CURRENT VERIFIED BASELINE (Iteration 1):
-- In A549 (NSCLC, n=60 per Stage B compound), the top non-stressed B2M/MHC-I
-  enhancers with zero PD-L1 (CD274) spike were:
-  1. Afatinib (EGFR/HER2i): B2M +0.0987 +- 0.0678 (80% > 0.05, t=6.51)
-  2. Erlotinib (EGFRi): B2M +0.0851 +- 0.0555 (95% > 0.05, t=6.86)
-  3. Binimetinib (MEKi): B2M +0.0666 +- 0.0287 (85% > 0.05, t=10.38)
-- Dead ends: Panobinostat/Vorinostat/Belinostat lowered HLA-B; Carfilzomib and
-  Ruxolitinib triggered PPP1R15A ER-stress; Trametinib+Panobinostat lost B2M boost.
-- Kaggle CRISPR finding: PTPN2_KD drove 100% consistent WARS1 (+0.1381), while
-  HDAC1_KD blunted PTPN2_KD in combo (10% consistency).
-
-RECURSIVE LOOP (RUN THIS AUTOMATICALLY EACH TIME YOU ARE TRIGGERED):
-1. READ STATE: Read `research_state.json` and check
-   `iteration < max_iterations`. Check any new Track 2 CSV/JSON outputs.
-2. FORMULATE NEXT EXPERIMENT: Pick the highest-value next hypothesis from
-   `next_hypotheses.modal_agent` (or propose a new one based on latest data):
-   - Next up: Cross-tumor validation of Afatinib, Erlotinib, Binimetinib (plus
-     Osimertinib/Trametinib and Afatinib+Binimetinib combo) in a second solid
-     tumor line (e.g., MCF7 or melanoma), OR real PBMC cytokine validation.
-3. RUN WITH GUARDRAILS:
-   - Use real annotated baseline cells (assert >=90% gene overlap with decoder).
-   - Fetch/verify canonical SMILES via PubChem REST API.
-   - Use native `bfloat16` on Modal L4/A100 (`vLLM` or parallel `.map()`).
-   - Cap each round at <= 500 generations total to protect Modal credits.
-   - Save each round to a new versioned file under `experiments/tahoe_drug_screen/` (`roundN_*.py`, `results/roundN_*.csv/json`).
-4. ANALYZE & UPDATE STATE:
-   - Compute mean LFC, std, % > 0.05, t-stat, and ER-stress flag (`PPP1R15A`).
-   - Update `research_state.json`: increment `iteration`,
-     append new `top_hits` and `dead_ends`, and write `next_hypotheses` for
-     both tracks.
-5. REPORT: Summarize the round's hits, dead ends, and the next planned step.
+RECURSIVE LOOP:
+1. READ STATE: Read `research_state.json` and check `iteration < max_iterations`.
+2. FORMULATE NEXT EXPERIMENT: Pick the highest-value hypothesis from
+   `next_hypotheses`, cross-referenced against experimental `Tahoe-100M`
+   differential expression and peer-reviewed literature.
+3. RUN WITH MANDATORY ENGINEERING GUARDRAILS:
+   - PSEUDOBULK CONTROLS REQUIRED: All baseline tumor profiles MUST be
+     pseudobulked (20 raw single cells summed per profile, subset to the
+     19,720 `tahoe` decoder genes, library-size normalized to `target_sum = 1543.0`,
+     `log1p` transformed, `>= 90%` gene overlap, `~5,000-7,500` expressed genes).
+     Never feed raw individual single cells (`< 1,000` expressed genes) to `tahoe`.
+   - Fetch/verify canonical SMILES live via PubChem REST API inside the remote container.
+   - Use native `bfloat16` on A100 (`vLLM`, `enable_prefix_caching=True`,
+     `max_new_tokens = 4096`, `temperature = 0.7`).
+   - Cap each round at `<= 500` generations to preserve compute budget.
+   - Save each round to a versioned script (`roundN_*.py`) and output files
+     (`results/roundN_*.csv/json`).
+4. ANALYZE & AUDIT:
+   - Report truncation rate (`%` hitting `max_new_tokens`), cell-level means/SDs,
+     t-stats, `PPP1R15A`/`HSPA5` ER-stress (`> 0.20` LFC), `CD274` (PD-L1),
+     and **excess over `mean_delta_global`** (`residual_B2M > +0.05`, since
+     `mean_delta_global["B2M"] = +0.0577` already exceeds `0.05`).
+   - Cross-reference single-drug predictions against `Tahoe-100M` ground truth
+     (noting `ln` vs. `log2FoldChange` units) and update `research_state.json`.

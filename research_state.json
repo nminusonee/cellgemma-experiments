@@ -326,5 +326,14 @@
     "modal_agent": "Iteration 11 (ready): run_direct_tcell_drug_safety.py (360 jobs, dong decoder, 4096 tokens) testing direct CD8+ T-cell drug safety & potentiation across Trametinib, Binimetinib, Afatinib, Dabrafenib, Abemaciclib, Palbociclib, Ipatasertib, 9-ING-41 vs Panobinostat; followed by 3 new organ-lineage screens (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric).",
     "kaggle_agent": "K562 Round 6 queued (PTPN2_SOCS1_DKD, PTPN2_EGFR_ADAR_TKD, SOCS1_EGFR_DKD, SOCS1_STAT1_DKD)."
   },
-  "in_flight": {}
+  "in_flight": {
+    "round10_pseudobulk_revalidation": {
+      "status": "detached_running_on_modal_a100",
+      "app_id": "ap-YLWIub6KdVOfba6Zf8JSk2",
+      "call_id": "fc-01M8YD1EDP09MR4Z574TFV0267",
+      "n_jobs": 420,
+      "volume_output": "cellgemma-hf-cache:tahoe_results/round10_pseudobulk_revalidation_raw.json",
+      "pull_command": "modal volume get cellgemma-hf-cache tahoe_results/round10_pseudobulk_revalidation_raw.json experiments/tahoe_drug_screen/results/round10_pseudobulk_revalidation_results.json"
+    }
+  }
 }

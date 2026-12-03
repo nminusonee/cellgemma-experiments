@@ -1,122 +1,36 @@
-CellGemma (google/cellgemma-e4b) Remote Setup & Simulation Guide
-==================================================================
+CellGemma (google/cellgemma-e4b) Remote Setup & Inference Guide
+================================================================
 
-1. KAGGLE NOTEBOOK SETUP (FREE GPU)
-------------------------------------
-1. Sign in at https://www.kaggle.com and verify your phone number in Account Settings
-   (required for GPU and Internet access).
-2. Click "Create" -> "New Notebook".
-3. In the right-hand Settings sidebar:
-   - Accelerator: Select "GPU T4 x2" (two 16 GB T4 GPUs = 32 GB total VRAM,
-     allowing full bfloat16/float16 via device_map="auto").
-     (If using GPU P100 16 GB instead, use 4-bit quantization with bitsandbytes.)
-   - Internet: Toggle "On" (required to install packages and download weights).
+1. RECOMMENDED HARDWARE & PRECISION
+-----------------------------------
+- High-throughput screening (Track 1 & Track 3):
+  NVIDIA A100 (40/80 GB) with `vLLM` in native `bfloat16`,
+  `enable_prefix_caching=True`, `max_model_len=8192`, `max_new_tokens=4096`.
+- Dual-T4 GPU notebooks (Track 2 CRISPR):
+  Two 16 GB T4 GPUs with 4-bit NF4 quantization (`bitsandbytes`) and
+  `bnb_4bit_compute_dtype=torch.bfloat16` pinned per GPU (`device_map={"": gpu_id}`).
+  Avoid FP16 on Gemma 4 architectures (can produce NaN/overflow activations).
 
+2. DEPENDENCIES
+---------------
+- A100 / vLLM:
+  pip install vllm huggingface_hub safetensors numpy
+- Dual-T4 / Transformers:
+  pip install -U transformers accelerate bitsandbytes safetensors huggingface_hub
 
-2. INSTALL DEPENDENCIES (CELL 1)
---------------------------------
-!pip install -q -U transformers accelerate safetensors huggingface_hub
-
-Note on pip dependency warnings:
-If pip prints a conflict warning about pre-installed packages (such as litellm,
-datasets, or gradio), transformers/accelerate/safetensors/huggingface_hub still
-finished installing. Simply restart the kernel:
-  - Kaggle: Run -> Restart & Clear Cell Outputs
-  - Colab: Runtime -> Restart session
-Then skip re-running Cell 1 and go straight to Cell 2.
-(If you also need the `datasets` library, add `datasets` to the pip install command
-before restarting the kernel.)
-
-
-3. LOAD CELLGEMMA (CELL 2)
---------------------------
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-MODEL_ID = "google/cellgemma-e4b"
-
-tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL_ID,
-    device_map="auto",
-    torch_dtype=torch.bfloat16,
-).eval()
-
-print("Loaded:", getattr(model, "hf_device_map", model.device))
-
-
-4. INSPECT OFFICIAL PROMPT FORMAT & EXPRESSION DECODERS (CELL 3)
-----------------------------------------------------------------
-CellGemma does not take plain-English prompts. It expects a structured baseline
-"cell sentence" (ranked expressed genes) plus a perturbation (small-molecule drug,
-CRISPR edit, or cytokine) and outputs ranked residual gene tokens (+GENE / -GENE),
-which a dataset-specific ExpressionDecoder maps back to continuous expression and
-log-fold change vectors.
-
-List the files in the repository to locate the official inference notebook/scripts
-and ExpressionDecoder checkpoints:
-
-from huggingface_hub import list_repo_files
-
-files = list_repo_files("google/cellgemma-e4b")
-for f in files:
-    print(f)
-
-Also check cellgemma-inference.ipynb linked from:
-https://huggingface.co/google/cellgemma-e4b
-
-
-5. PERTURBATION LOOP SKELETON (CELL 4)
---------------------------------------
-Once you plug in the repo's exact prompt builder and ExpressionDecoder:
-
-import torch
-
-# Replace with the exact prompt formatter from cellgemma-inference.ipynb
-def build_perturbation_prompt(cell_state, perturbation):
-    raise NotImplementedError("Use the exact prompt template from google/cellgemma-e4b")
-
-# Example: iterative perturbations (e.g., cytokine -> drug, or screening a panel)
-perturbations = ["IFNG", "candidate_drug_1", "candidate_drug_2"]
-current_state = baseline_cell_state  # loaded from your single-cell dataset
-
-results = []
-for pert in perturbations:
-    prompt = build_perturbation_prompt(current_state, pert)
-    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
-
-    with torch.no_grad():
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=1024,
-            temperature=0.7,
-            do_sample=True,
-        )
-
-    predicted_tokens = tokenizer.decode(
-        outputs[0][inputs.input_ids.shape[1]:],
-        skip_special_tokens=False,
-    )
-    results.append((pert, predicted_tokens))
-    print(f"[{pert}] -> {predicted_tokens[:200]}...")
-
-    # Stage 2: pass `predicted_tokens` + `current_state` through ExpressionDecoder
-    # to update `current_state` for the next step in the loop
-
-
-6. RESEARCH IDEAS WORTH EXPLORING
----------------------------------
-- T-Cell <-> Cancer Sensitization Loop:
-  Screen drugs or CRISPR perturbations on a resistant tumor cell baseline to find
-  interventions that upregulate surface antigens (such as GPNMB or MHC-I genes)
-  for CAR T-cell recognition, or perturb tumor cells with T-cell cytokines (e.g.,
-  IFNG, TNF) to predict immune-evasion shifts (e.g., CD274 / PD-L1).
-- Drug Repurposing / Combination Screening:
-  Loop over a panel of FDA-approved compounds against a single disease baseline to
-  rank which compounds push a target gene signature in the desired direction.
-- CRISPR vs. Small-Molecule Comparison:
-  Compare whether a chemical inhibitor induces a similar transcriptional shift to
-  knocking down its target gene via CRISPR.
-- Cytokine / Immune Signaling:
-  Perturb immune cell baselines (T-cells, macrophages, B-cells) with different
-  cytokines to compare downstream inflammatory gene programs.
+3. CRITICAL INPUT PREPROCESSING RULES
+-------------------------------------
+See `docs/model_reference.md` for the official `ExpressionDecoder` and prompt template:
+1. Pseudobulking: Always sum raw UMI counts across ~15-20 single cells of the same
+   cell line/type before library-size normalization and `log1p`. Feeding raw sparse
+   single cells (< 1,000 expressed genes) creates an out-of-distribution input shift
+   and severe generation truncation.
+2. Library-size normalization: Match the target decoder's `bn0` baseline scale
+   (`target_sum = 1543.0` for `tahoe`; `target_sum = 5000.0` for `dong` PBMC3k CD8+
+   T cells calibrated to `bn0.running_mean[-1] = 0.4701`).
+3. Gene overlap: Assert >= 90% overlap with `decoders/<dataset>/mean_delta_global.json`.
+4. Exact turn format:
+   `<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n` with `add_special_tokens=False`
+   and stop tokens `[eos_token_id, convert_tokens_to_ids("<turn|>")]`.
+5. Residual reporting: Always track truncation rate (`finish_reason == "length"`)
+   and excess over `mean_delta_global` (e.g., `tahoe` `mean_delta_global["B2M"] = +0.0577`).

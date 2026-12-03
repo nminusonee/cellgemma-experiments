@@ -87,10 +87,10 @@ Mining all `379` drugs in `tahoebio/Tahoe-100M` `pseudobulk_differential_express
 | **`#6`** | **`Ipatasertib`** | Clinical AKT inhibitor | **`+2.405`** | `+0.687` / `+1.222` | **`-0.533`** | **`-0.948`** | Peng (2016); Crompton (2015) |
 | **`#7`** | **`ULK-101`** | Selective ULK1 autophagy inhibitor | **`+2.394`** | `+1.095` / `+0.666` | **`-0.740`** | `+0.630` | Yamamoto et al. (*Nature* 2020) |
 | **`#23`** | **`Trametinib`** | Clinical MEK1/2 inhibitor | `+1.544` | `+0.751` / `+0.496` | **`-0.179`** | `+0.990` | Brea (2016); Ebert (*Immunity* 2016) |
-| `#374` | `Tofacitinib (citrate)` *(neg)* | JAK1/3 inhibitor | `-2.157` | `-0.780` / `-0.728` | `-2.619` | *(ctrl)* | Textbook JAK–STAT blockade |
+| `#374` | `Tofacitinib (citrate)` *(neg)* | JAK1/3 inhibitor | `-2.157` | `-0.780` / `-0.922` | `-2.619` | *(ctrl)* | Textbook JAK–STAT blockade |
 | `#377` | `Panobinostat` *(neg)* | Pan-HDAC inhibitor | `-3.953` | `-1.272` / `-1.723` | **`+0.994`** | *(ctrl)* | Woods et al. (*CIR* 2015) |
-| `#378` | `Encorafenib` *(neg)* | BRAF inhibitor | `-4.268` | `-1.774` / `-2.403` | **`+1.861`** | *(ctrl)* | Exposed `CellGemma` blind spot |
-| `#379` | `Erdafitinib` *(neg)* | Pan-FGFR inhibitor | `-7.080` | `-1.587` / `-3.410` | **`+1.571`** | *(ctrl)* | Bottom compound globally |
+| `#378` | `Encorafenib` *(neg)* | BRAF inhibitor | `-4.268` | `-1.774` / `-0.806` | **`+1.861`** | *(ctrl)* | Exposed `CellGemma` blind spot |
+| `#379` | `Erdafitinib` *(neg)* | Pan-FGFR inhibitor | `-7.080` | `-1.587` / `-2.699` | **`+1.571`** | *(ctrl)* | Bottom compound globally |
 
 *Validation artifacts:* [`tahoe_a549_validation.json`](experiments/tahoe_drug_screen/validation/tahoe_a549_validation.json), [`tahoe_colo205_ground_truth.json`](experiments/tahoe_drug_screen/validation/tahoe_colo205_ground_truth.json), [`tahoe_cross_tumor_benchmark.json`](experiments/tahoe_drug_screen/validation/tahoe_cross_tumor_benchmark.json), [`tahoe_multi_moa_benchmark.json`](experiments/tahoe_drug_screen/validation/tahoe_multi_moa_benchmark.json), [`tahoe_all_drugs_mhci_ranking.json`](experiments/tahoe_drug_screen/validation/tahoe_all_drugs_mhci_ranking.json), [`tahoe_round9_superstars_benchmark.json`](experiments/tahoe_drug_screen/validation/tahoe_round9_superstars_benchmark.json).
 
@@ -108,7 +108,7 @@ Directly testing the **Top 5 experimental `Tahoe-100M` superstars** (`XRK3F2`, `
 
 ## 4. Genetic Synergy, `STAT1` Epistasis & JAK–STAT / dsRNA Axis (`K562` CRISPR Rounds 1–5)
 
-Across 5 completed rounds (`200` runs, `5` K562 cells × `2` seeds per target, 4-bit NF4 + `bfloat16` compute), we mapped genetic regulators of the IFN-response axis (`WARS1`, as `B2M`/`HLA-A/B/C` are absent from the K562 control panel):
+Across 5 completed rounds (`200` runs, `5` K562 cells × `2` seeds per target, 4-bit NF4 + `bfloat16` compute, `max_new_tokens = 512`), we mapped genetic regulators of the IFN-response axis (`WARS1`, as `B2M`/`HLA-A/B/C` are absent from the K562 control panel). *(Audit disclosure: `199 / 200` runs [`99.5%`] hit the `512`-token cap; top-ranked genes `WARS1`/`TXNIP`/`BTG1`/`MYC` appeared early, while lower-ranked genes `STAT1`/`IRF1`/`GPNMB`/`CD274` often sat at zero-variance baseline.)*
 
 ![K562 CRISPR Synergy and STAT1 Epistasis](figures/fig3_k562_stat1_epistasis.png)
 
@@ -139,9 +139,9 @@ We built a **3-turn closed-loop multi-cell simulation** coupling real tumor cell
 
 | Version & Arm (`n = 10` pairs) | Tumor Score (T1 $\to$ T3) | Turn-3 `PPP1R15A` | T-Cell Engaged / Reinforced | Turn-3 Escape (`TGFB1+IL10`) | Turn-3 T-Cell Eff / Exh (**Ratio**) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **v2: `A549 + Binimetinib 0.25 µM`** | **`+0.203 -> +0.256`** | `0.253` | **`80%`** / **`90%`** | `10%` | `+5.29` / **`+0.84`** (**`13.55×`**) |
-| **v2: `A549 + Afatinib 0.5 µM`** | `+0.119 -> +0.156` | **`0.182` (`<0.20`)** | **`80%`** / **`90%`** | **`0%`** | **`+6.88`** / `+1.00` (**`9.56×`**) |
-| **v2: `A549 Untreated`** | `+0.040 -> +0.046` | `0.416` | `40%` / `20%` | `30%` | `+6.49` / `+1.52` (`5.50×`) |
+| **v2: `A549 + Binimetinib 0.25 µM`** | **`+0.203 -> +0.256`** | `0.253` | **`80%`** / **`90%`** | `10%` | `+5.29` / **`+0.84`** (`13.55×` mean / `11.85×` med / `6.29×` RoM) |
+| **v2: `A549 + Afatinib 0.5 µM`** | `+0.119 -> +0.156` | **`0.182` (`<0.20`)** | **`80%`** / **`90%`** | **`0%`** | **`+6.88`** / `+1.00` (`9.56×` mean / `8.13×` med / **`6.85×` RoM**) |
+| **v2: `A549 Untreated`** | `+0.040 -> +0.046` | `0.416` | `40%` / `20%` | `30%` | `+6.49` / `+1.52` (`5.50×` mean / `4.62×` med / `4.27×` RoM) |
 | **v2: `A549 + Panobinostat 0.5 µM`** *(neg)* | `+0.012 ->` **`-0.060`** | `0.227` | `40%` / **`0%`** | **`70%`** | **`+4.58`** / `+1.20` (`5.53×`) |
 | **v3: `LOX-IMVI Untreated`** *(IFN-hot)* | `+0.523 -> +0.747` | `0.505` *(high stress)* | `100%` / `100%` | `0%` | `+5.93` / `+0.95` (`8.24×`) |
 | **v3: `LOX-IMVI + Binimetinib 0.25 µM`** | `+0.176 -> +0.371` | `0.220` *(2.3× lower)* | **`100%`** / **`100%`** | **`0%`** | **`+8.68`** *(+46%)* / `+1.29` (**`8.26×`**) |
@@ -168,9 +168,11 @@ We built a **3-turn closed-loop multi-cell simulation** coupling real tumor cell
 | **Sheng et al. (2018)**, *Cell*; **Ishizuka et al. (2019)**, *Nature* | `KDM1A` and `ADAR1` ablation trigger dsRNA/IFN tumor sensitization. | **Concordant:** Round 5 `PTPN2_ADAR_DKD` hit `100%` `WARS1` + `-0.2335` `MYC`; `KDM1A_KD` peaked `TXNIP = +0.3683`. |
 | **Yamamoto et al. (2020)**, *Nature* 581:100–105 | Autophagy (`SQSTM1/p62`, `ULK1`) degrades MHC-I in PDAC and solid tumors. | **Convergent:** Full 379-drug `Tahoe-100M` mine independently surfaced **`#1 XRK3F2`** (p62) and **`#7 ULK-101`** (ULK1). |
 
-### Honest Limitations & Ready Next-Step Experiments
-- **In-Silico Predictions:** All `Drug + IFN-γ` combinations, multi-gene CRISPR knockdowns, and closed-loop co-evolution trajectories are in-silico predictions requiring wet-lab verification.
-- **Model Blind Spots Documented:** `tahoe` decoder under-sensitivity on `CD274`, positive `mean_delta_global` default-shift bias under cytotoxicity/truncation (`Panobinostat`, `Encorafenib`), and context-specific `COLO 205 + Trametinib 0.25 µM` `HLA-B` divergence.
+### Honest Limitations, Methodological Audit Disclosures & Ready Next-Step Experiments
+- **Pseudobulk vs. Single-Cell Control Mismatch (Active Remediation):** While `A549`, `LoVo`, and PBMC3k `CD8+` T-cell baselines were properly constructed as `15–20`-cell pseudobulks (`4,105–7,423` expressed genes), Rounds 4–9 baselines for `COLO 205`, `HT-29`, `Hs 766T`, and `LOX-IMVI` were inadvertently extracted as individual single cells (`690–968` expressed genes), driving `46%–90%` single-drug truncation and confounding cross-line comparisons (`IFN-γ` ceiling comparisons across pseudobulk vs. single-cell lines are being re-validated on true 20-cell pseudobulks). All `A549`/`LoVo` findings and the `A549` 16-drug Round 9 calibration audit remain unconfounded.
+- **`B2M > 0.05` Threshold Artifact:** Because `tahoe` `mean_delta_global["B2M"] = +0.05768` already exceeds `0.05`, zero-residual baseline predictions automatically report `B2M_pct_gt_0.05 = 100%`; residual-above-baseline consistency (`residual_B2M > +0.05`, i.e., total `B2M > +0.108`) is adopted from Round 10 onward.
+- **Scale & OOD Caveats:** `CellGemma` outputs natural-log (`log1p`) deltas whereas `Tahoe-100M` reports `log2FoldChange` (`1.44×` scale factor); `Drug + IFN-γ` combinations are out-of-distribution relative to `Tahoe-100M`, Track 3 coupling thresholds are heuristic, and `K562` Rounds 1–5 truncated at `512` tokens (`99.5%`).
+- **Model Blind Spots Documented:** `tahoe` decoder under-sensitivity on `CD274`, positive `mean_delta_global` default-shift bias under cytotoxicity/truncation (`Panobinostat`, `Encorafenib`, `Erdafitinib`), hard JAKi sign-inversion (`Tofacitinib`), and context-specific `COLO 205 + Trametinib 0.25 µM` `HLA-B` divergence.
 - **Prepared Iteration 11 Assets (ready to run):**
   - [`run_direct_tcell_drug_safety.py`](experiments/tumor_tcell_interaction/run_direct_tcell_drug_safety.py) (`360` jobs): Tests direct CD8⁺ T-cell drug safety/potentiation across MEKi, EGFRi, BRAFi, CDK4/6i, AKTi (`Ipatasertib`), GSK-3βi (`9-ING-41`), and `Panobinostat`.
   - Three additional organ-lineage `DMSO_TF` control sets already extracted (`100%` overlap): **Breast TNBC (`HS-578T`)**, **Liver HCC (`SNU-423`)**, and **Gastric (`KATO III`)**.
