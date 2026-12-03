@@ -1,0 +1,422 @@
+import csv
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+REPO = Path(__file__).resolve().parents[1]
+FIG_DIR = REPO / "figures"
+FIG_DIR.mkdir(exist_ok=True)
+
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 10,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "figure.dpi": 160,
+})
+
+
+def read_csv_map(path: Path, key_cols: tuple[str, ...]) -> dict:
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            k = tuple(row[c] for c in key_cols) if len(key_cols) > 1 else row[key_cols[0]]
+            out[k] = row
+    return out
+
+
+def make_fig1():
+    r3 = read_csv_map(
+        REPO / "experiments/tahoe_drug_screen/results/round3_ifng_factorial_summary.csv",
+        ("cell_line", "label"),
+    )
+    r4 = read_csv_map(
+        REPO / "experiments/tahoe_drug_screen/results/round4_colo205_summary.csv",
+        ("cell_line", "label"),
+    )
+    data = {**r3, **r4}
+
+    lines = [("A549", "A549\n(NSCLC)"), ("LoVo", "LoVo\n(KRAS-mut Colon)"), ("COLO205", "COLO 205\n(BRAF-mut Colon)")]
+    conds = [
+        ("IFNG_alone", "IFN-γ alone", "#94a3b8"),
+        ("Binimetinib_0.5uM", "Binimetinib 0.5 µM", "#60a5fa"),
+        ("Afatinib_0.5uM", "Afatinib 0.5 µM", "#34d399"),
+        ("Combo_Binimetinib+IFNG", "Binimetinib + IFN-γ", "#1d4ed8"),
+        ("Combo_Afatinib+IFNG", "Afatinib + IFN-γ", "#047857"),
+    ]
+
+    x = np.arange(len(lines))
+    w = 0.15
+    fig, ax = plt.subplots(figsize=(9.5, 4.6))
+
+    for i, (lbl, nice, color) in enumerate(conds):
+        vals = [float(data[(cl, lbl)]["immune_score"]) for cl, _ in lines]
+        flags = [data[(cl, lbl)]["stress_flagged"] == "True" for cl, _ in lines]
+        bars = ax.bar(x + (i - 2) * w, vals, width=w, label=nice, color=color, edgecolor="white", linewidth=0.6)
+        for b, v, fl in zip(bars, vals, flags):
+            if fl:
+                ax.text(
+                    b.get_x() + b.get_width() / 2,
+                    v + 0.012,
+                    "*",
+                    ha="center",
+                    va="bottom",
+                    fontsize=12,
+                    fontweight="bold",
+                    color="#b91c1c",
+                )
+
+    ax.axhline(0, color="#334155", linewidth=0.8)
+    ax.set_xticks(x)
+    ax.set_xticklabels([title for _, title in lines], fontweight="bold")
+    ax.set_ylabel("Composite MHC-I Immune Score (LFC)")
+    ax.set_title("Cross-Tumor Drug × IFN-γ Sensitization (4096-Token Factorial, 0.5 µM)", fontweight="bold", pad=12)
+    ax.set_ylim(0, 0.54)
+    ax.legend(frameon=False, ncol=3, loc="upper left", fontsize=8.5)
+    ax.text(
+        0.99, 0.96, "* PPP1R15A > 0.20 (ER-stress flag)",
+        transform=ax.transAxes, ha="right", va="top", fontsize=8.5, color="#b91c1c"
+    )
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig1_cross_tumor_synergy.png")
+    plt.close(fig)
+
+
+def make_fig2():
+    r3 = read_csv_map(
+        REPO / "experiments/tahoe_drug_screen/results/round3_ifng_factorial_summary.csv",
+        ("cell_line", "label"),
+    )
+    r4 = read_csv_map(
+        REPO / "experiments/tahoe_drug_screen/results/round4_colo205_summary.csv",
+        ("cell_line", "label"),
+    )
+    r5 = read_csv_map(
+        REPO / "experiments/tahoe_drug_screen/results/round5_lowdose_summary.csv",
+        ("cell_line", "label"),
+    )
+
+    pts = [
+        ("A549", "Binimetinib 0.1 µM + IFN-γ", r5[("A549", "Combo_Binimetinib_0.1uM+IFNG")], "#1d4ed8", "o"),
+        ("A549", "Binimetinib 0.25 µM + IFN-γ", r5[("A549", "Combo_Binimetinib_0.25uM+IFNG")], "#1d4ed8", "s"),
+        ("A549", "Binimetinib 0.5 µM + IFN-γ", r3[("A549", "Combo_Binimetinib+IFNG")], "#1d4ed8", "^"),
+        ("A549", "Afatinib 0.5 µM + IFN-γ", r3[("A549", "Combo_Afatinib+IFNG")], "#047857", "^"),
+        ("COLO 205", "Binimetinib 0.1 µM + IFN-γ", r5[("COLO205", "Combo_Binimetinib_0.1uM+IFNG")], "#ea580c", "o"),
+        ("COLO 205", "Binimetinib 0.25 µM + IFN-γ", r5[("COLO205", "Combo_Binimetinib_0.25uM+IFNG")], "#ea580c", "s"),
+        ("COLO 205", "Binimetinib 0.5 µM + IFN-γ", r4[("COLO205", "Combo_Binimetinib+IFNG")], "#ea580c", "^"),
+        ("COLO 205", "Afatinib 0.1 µM + IFN-γ", r5[("COLO205", "Combo_Afatinib_0.1uM+IFNG")], "#7c3aed", "o"),
+        ("COLO 205", "Afatinib 0.25 µM + IFN-γ", r5[("COLO205", "Combo_Afatinib_0.25uM+IFNG")], "#7c3aed", "s"),
+        ("COLO 205", "Afatinib 0.5 µM + IFN-γ", r4[("COLO205", "Combo_Afatinib+IFNG")], "#7c3aed", "^"),
+    ]
+
+    fig, ax = plt.subplots(figsize=(9.2, 5.0))
+    ax.axvspan(0.10, 0.20, color="#dcfce7", alpha=0.45, label="Clean window (PPP1R15A < 0.20)")
+    ax.axvline(0.20, color="#b91c1c", linestyle="--", linewidth=1.2, label="ER-stress threshold (0.20)")
+
+    offsets = {
+        "A549: Binimetinib 0.1 µM + IFN-γ": (8, 4),
+        "A549: Binimetinib 0.25 µM + IFN-γ": (-120, -15),
+        "A549: Binimetinib 0.5 µM + IFN-γ": (8, 2),
+        "A549: Afatinib 0.5 µM + IFN-γ": (-110, 8),
+        "COLO 205: Binimetinib 0.1 µM + IFN-γ": (-138, 6),
+        "COLO 205: Binimetinib 0.25 µM + IFN-γ": (8, -2),
+        "COLO 205: Binimetinib 0.5 µM + IFN-γ": (8, -4),
+        "COLO 205: Afatinib 0.1 µM + IFN-γ": (-90, 10),
+        "COLO 205: Afatinib 0.25 µM + IFN-γ": (-130, 8),
+        "COLO 205: Afatinib 0.5 µM + IFN-γ": (-124, -14),
+    }
+
+    for line, name, row, col, marker in pts:
+        x_v = float(row["PPP1R15A_mean"])
+        y_v = float(row["B2M_mean"])
+        ax.scatter(x_v, y_v, s=85, color=col, marker=marker, edgecolor="white", linewidth=0.8, zorder=4)
+        tag = f"{line}: {name}"
+        dx, dy = offsets.get(tag, (6, 4))
+        ax.annotate(tag, (x_v, y_v), xytext=(dx, dy), textcoords="offset points", fontsize=8, color="#1e293b")
+
+    ax.set_xlabel("PPP1R15A ER-Stress Mean LFC")
+    ax.set_ylabel("B2M (MHC-I) Mean LFC")
+    ax.set_title("Dose-Titration Trade-Off: Clearing ER Stress While Retaining B2M Induction", fontweight="bold", pad=12)
+    ax.set_xlim(0.11, 0.345)
+    ax.set_ylim(0.04, 0.26)
+    ax.legend(frameon=False, loc="lower left", fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig2_dose_stress_tradeoff.png")
+    plt.close(fig)
+
+
+def make_fig3():
+    k2 = read_csv_map(
+        REPO / "experiments/k562_crispr_screen/round2_epigenetic_mapk/results/k562_round2_summary.csv",
+        ("label", "gene"),
+    )
+    k3 = read_csv_map(
+        REPO / "experiments/k562_crispr_screen/round3_synergy_controls/results/k562_round3_summary.csv",
+        ("label", "gene"),
+    )
+    k4 = read_csv_map(
+        REPO / "experiments/k562_crispr_screen/round4_stat1_epistasis/results/k562_round4_summary.csv",
+        ("label", "gene"),
+    )
+
+    items = [
+        ("STAT1 KD\n(neg ctrl)", k3[("STAT1_KD", "WARS1")], "#94a3b8"),
+        ("MYC KD\n(neg ctrl)", k3[("MYC_KD", "WARS1")], "#94a3b8"),
+        ("EGFR KD", k2[("EGFR_KD", "WARS1")], "#60a5fa"),
+        ("MAP2K1 KD", k2[("MAP2K1_KD", "WARS1")], "#60a5fa"),
+        ("PTPN2+EGFR+STAT1\nTKD (epistasis)", k4[("PTPN2_EGFR_STAT1_TKD", "WARS1")], "#f59e0b"),
+        ("PTPN2+STAT1\nDKD", k4[("PTPN2_STAT1_DKD", "WARS1")], "#f59e0b"),
+        ("PTPN2 KD", k4[("PTPN2_KD", "WARS1")], "#2563eb"),
+        ("PTPN2+EGFR\nDKD (synergy)", k4[("PTPN2_EGFR_DKD", "WARS1")], "#047857"),
+    ]
+
+    labels = [it[0] for it in items]
+    means = [float(it[1]["mean_lfc"]) for it in items]
+    sds = [float(it[1]["std_lfc"]) for it in items]
+    pcts = [float(it[1]["pct_pos_gt_0.05"]) for it in items]
+    colors = [it[2] for it in items]
+
+    y = np.arange(len(items))
+    fig, ax = plt.subplots(figsize=(9.0, 4.8))
+    bars = ax.barh(y, means, xerr=sds, color=colors, height=0.62, capsize=3, error_kw={"ecolor": "#475569", "lw": 1.0})
+    ax.axvline(0.05, color="#b91c1c", linestyle="--", linewidth=1.0, label="Activity threshold (LFC > 0.05)")
+
+    for b, m, s, p in zip(bars, means, sds, pcts):
+        ax.text(m + s + 0.008, b.get_y() + b.get_height() / 2, f"{m:.4f} ({p:.0f}% > 0.05)", va="center", fontsize=8.5, color="#1e293b")
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.8)
+    ax.set_xlabel("WARS1 (IFN-Response Axis) Mean LFC ± SD (n = 10 runs/target)")
+    ax.set_title("K562 CRISPR Synergy & STAT1 Epistasis on WARS1", fontweight="bold", pad=12)
+    ax.set_xlim(0, 0.38)
+    ax.legend(frameon=False, loc="lower left", fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig3_k562_stat1_epistasis.png")
+    plt.close(fig)
+
+
+def make_fig4():
+    csv_path = REPO / "experiments/tumor_tcell_interaction/results/two_way_coevolution_summary.csv"
+    rows = []
+    with open(csv_path, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+
+    arms = [
+        ("A549_Binimetinib_0.25uM", "A549 + Binimetinib 0.25 µM", "#1d4ed8", "o"),
+        ("A549_Afatinib_0.5uM", "A549 + Afatinib 0.5 µM", "#047857", "s"),
+        ("COLO205_Afatinib_0.25uM", "COLO 205 + Afatinib 0.25 µM", "#7c3aed", "D"),
+        ("A549_Untreated", "A549 Untreated", "#64748b", "^"),
+        ("A549_Panobinostat_0.5uM", "A549 + Panobinostat 0.5 µM (neg)", "#dc2626", "v"),
+    ]
+
+    by_key = {(r["arm"], int(r["turn"])): r for r in rows}
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.6))
+
+    # Left panel: Tumor Immune Score across Turns 0 -> 1 -> 2 -> 3
+    turns = [0, 1, 2, 3]
+    for key, label, col, mk in arms:
+        ys = [0.0] + [float(by_key[(key, t)]["tumor_immune_score_mean"]) for t in (1, 2, 3)]
+        ax1.plot(turns, ys, marker=mk, linewidth=2.1, markersize=6.5, color=col, label=label)
+
+    ax1.axhline(0.0, color="#334155", linestyle="--", linewidth=0.9)
+    ax1.set_xticks(turns)
+    ax1.set_xticklabels(["T0\n(Base)", "Turn 1", "Turn 2", "Turn 3"])
+    ax1.set_ylabel("Cumulative Tumor MHC-I Immune Score (LFC)")
+    ax1.set_title("A. Tumor Immune Visibility Trajectory", fontweight="bold", pad=10)
+    ax1.set_ylim(-0.06, 0.35)
+    ax1.legend(frameon=False, loc="upper left", fontsize=8.0)
+
+    # Right panel: Turn-3 Feedback Balance (% Positive Reinforcement vs % Escape Signaling)
+    arm_labels = [
+        "A549\nBini 0.25µM",
+        "A549\nAfat 0.5µM",
+        "COLO 205\nAfat 0.25µM",
+        "A549\nUntreated",
+        "A549\nPano 0.5µM",
+    ]
+    reinf = [float(by_key[(k, 3)]["tcell_reinforced_pct"]) for k, _, _, _ in arms]
+    esc = [float(by_key[(k, 3)]["tumor_escape_signal_pct"]) for k, _, _, _ in arms]
+
+    x = np.arange(len(arms))
+    w = 0.35
+    b1 = ax2.bar(x - w / 2, reinf, width=w, color="#059669", label="Pro-Immune Feedback (IL2 + IFN-γ)")
+    b2 = ax2.bar(x + w / 2, esc, width=w, color="#dc2626", label="Immune Escape Signal (TGFB1 + IL10)")
+
+    for bars in (b1, b2):
+        for b in bars:
+            h = b.get_height()
+            if h > 0:
+                ax2.text(b.get_x() + b.get_width() / 2, h + 1.8, f"{h:.0f}%", ha="center", va="bottom", fontsize=8.0)
+
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(arm_labels, fontsize=8.5)
+    ax2.set_ylabel("% of Replicate Pairs (Turn 3, n = 12/arm)")
+    ax2.set_title("B. Closed-Loop Tumor → T-Cell Signaling (Turn 3)", fontweight="bold", pad=10)
+    ax2.set_ylim(0, 112)
+    ax2.legend(frameon=False, loc="upper right", fontsize=8.0)
+
+    fig.suptitle("Two-Way Tumor (tahoe) ↔ CD8+ T-Cell (dong) Co-Evolution (360 Coupled Generations)", fontweight="bold", y=1.01)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig4_two_way_coevolution.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_fig5():
+    import json
+
+    v2_csv = REPO / "experiments/tumor_tcell_interaction/results/two_way_coevolution_v2_summary.csv"
+    with open(v2_csv, encoding="utf-8") as f:
+        v2_rows = list(csv.DictReader(f))
+    by_key = {(r["arm"], int(r["turn"])): r for r in v2_rows}
+
+    bm_path = REPO / "experiments/tahoe_drug_screen/validation/tahoe_cross_tumor_benchmark.json"
+    bm = json.loads(bm_path.read_text(encoding="utf-8"))["cell_lines"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 4.9))
+
+    # Panel A: Track 3 v2 Drift-Free 4096-token Effector/Exhaustion Ratio & Turn-3 Tumor Score (A549 arms + COLO205)
+    arms_a = [
+        ("A549_Binimetinib_0.25uM", "A549\nBini 0.25µM", "#1d4ed8"),
+        ("A549_Afatinib_0.5uM", "A549\nAfat 0.5µM", "#047857"),
+        ("A549_Untreated", "A549\nUntreated", "#64748b"),
+        ("A549_Panobinostat_0.5uM", "A549\nPano 0.5µM", "#dc2626"),
+        ("COLO205_Binimetinib_0.25uM", "COLO 205\nBini 0.25µM", "#7c3aed"),
+    ]
+    x = np.arange(len(arms_a))
+    ratios = [float(by_key[(k, 3)]["tcell_eff_exh_ratio_mean"]) for k, _, _ in arms_a]
+    engs = [float(by_key[(k, 3)]["tcell_engaged_pct"]) for k, _, _ in arms_a]
+    cols = [c for _, _, c in arms_a]
+
+    bars = ax1.bar(x, ratios, width=0.55, color=cols, edgecolor="white")
+    for b, r_val, eng in zip(bars, ratios, engs):
+        ax1.text(
+            b.get_x() + b.get_width() / 2,
+            r_val + 0.35,
+            f"{r_val:.1f}x\n({eng:.0f}% eng)",
+            ha="center",
+            va="bottom",
+            fontsize=8.0,
+            color="#1e293b",
+        )
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([lbl for _, lbl, _ in arms_a], fontsize=8.5)
+    ax1.set_ylabel("CD8+ T-Cell Effector / Exhaustion Ratio (Turn 3)")
+    ax1.set_title("A. Track 3 v2 (Drift-Free, 4096-tok): T-Cell Preservation", fontweight="bold", pad=10)
+    ax1.set_ylim(0, 16.5)
+
+    # Panel B: Experimental Tahoe-100M 0.5 uM Cross-Tumor Benchmark (B2M vs CD274 across A549, COLO 205, HT-29)
+    drugs = ["Trametinib", "Binimetinib", "Afatinib", "Panobinostat"]
+    lines = [
+        ("A549_CVCL_0023", "A549", "#1d4ed8", "o"),
+        ("COLO205_CVCL_0218", "COLO 205", "#047857", "s"),
+        ("HT29_CVCL_0320", "HT-29 (held-out)", "#ea580c", "D"),
+    ]
+    ax2.axhline(0.0, color="#334155", linestyle="--", linewidth=0.9)
+    ax2.axvline(0.0, color="#334155", linestyle="--", linewidth=0.9)
+    ax2.axvspan(0.0, 1.2, ymin=0.0, ymax=0.9 / 3.2, color="#dcfce7", alpha=0.50, label="Ideal quadrant (B2M ↑, CD274 ↓)")
+
+    lbl_offsets = {
+        ("A549", "Trametinib"): (6, -3),
+        ("COLO 205", "Trametinib"): (6, -4),
+        ("HT-29 (held-out)", "Trametinib"): (-28, -14),
+        ("A549", "Binimetinib"): (6, 3),
+        ("COLO 205", "Binimetinib"): (6, 3),
+        ("HT-29 (held-out)", "Binimetinib"): (6, -3),
+        ("A549", "Afatinib"): (-28, 6),
+        ("COLO 205", "Afatinib"): (-30, -10),
+        ("HT-29 (held-out)", "Afatinib"): (6, -4),
+        ("A549", "Panobinostat"): (7, -4),
+        ("COLO 205", "Panobinostat"): (7, 4),
+    }
+
+    for lkey, lname, lcol, mk in lines:
+        for d in drugs:
+            entry = bm[lkey].get(d)
+            if not entry or entry.get("B2M") is None or entry.get("CD274") is None:
+                continue
+            bx, by = entry["B2M"], entry["CD274"]
+            ax2.scatter(bx, by, s=75, color=lcol, marker=mk, edgecolor="white", linewidth=0.8, zorder=4)
+            dx, dy = lbl_offsets.get((lname, d), (6, 4))
+            short_d = d[:4] if d != "Panobinostat" else "Pano"
+            ax2.annotate(f"{short_d}", (bx, by), xytext=(dx, dy), textcoords="offset points", fontsize=7.8, color=lcol, fontweight="bold")
+        ax2.scatter([], [], s=60, color=lcol, marker=mk, label=lname)
+
+    ax2.set_xlabel("Experimental Tahoe-100M B2M log2FC (0.5 µM)")
+    ax2.set_ylabel("Experimental Tahoe-100M CD274 (PD-L1) log2FC")
+    ax2.set_title("B. Experimental Cross-Tumor Benchmark (A549, COLO 205, HT-29)", fontweight="bold", pad=10)
+    ax2.set_xlim(-2.1, 1.2)
+    ax2.set_ylim(-0.9, 2.3)
+    ax2.legend(frameon=False, loc="upper left", fontsize=7.8)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig5_v2_coevolution_and_benchmark.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_fig6():
+    r3 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round3_ifng_factorial_summary.csv", ("cell_line", "label"))
+    r4 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round4_colo205_summary.csv", ("cell_line", "label"))
+    r6 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round6_ht29_summary.csv", ("cell_line", "label"))
+    r8 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round8_pancreas_melanoma_summary.csv", ("cell_line", "label"))
+    all_d = {**r3, **r4, **r6, **r8}
+
+    lines = [
+        ("A549", "A549\n(Lung NSCLC)"),
+        ("LoVo", "LoVo\n(KRAS Colon)"),
+        ("Hs766T", "Hs 766T\n(Pancreas)"),
+        ("COLO205", "COLO 205\n(BRAF Colon)"),
+        ("LOX_IMVI", "LOX-IMVI\n(BRAF Melanoma)"),
+        ("HT29", "HT-29\n(BRAF Colon)"),
+    ]
+    cols = [
+        ("IFNG_alone", "IFN-γ alone"),
+        ("Binimetinib_0.5uM", "Binimetinib\n0.5 µM"),
+        ("Combo_Binimetinib+IFNG", "Binimetinib\n+ IFN-γ"),
+        ("Afatinib_0.5uM", "Afatinib\n0.5 µM"),
+        ("Combo_Afatinib+IFNG", "Afatinib\n+ IFN-γ"),
+        ("Trametinib_0.5uM", "Trametinib\n0.5 µM"),
+        ("Combo_Trametinib+IFNG", "Trametinib\n+ IFN-γ"),
+    ]
+
+    mat = np.full((len(lines), len(cols)), np.nan)
+    for i, (cl, _) in enumerate(lines):
+        for j, (lbl, _) in enumerate(cols):
+            if (cl, lbl) in all_d:
+                mat[i, j] = float(all_d[(cl, lbl)]["immune_score"])
+
+    fig, ax = plt.subplots(figsize=(10.2, 5.2))
+    cmap = plt.cm.YlGnBu.copy()
+    cmap.set_bad(color="#f1f5f9")
+    im = ax.imshow(mat, cmap=cmap, aspect="auto", vmin=0.0, vmax=0.70)
+
+    for i in range(len(lines)):
+        for j in range(len(cols)):
+            v = mat[i, j]
+            if np.isnan(v):
+                ax.text(j, i, "—", ha="center", va="center", color="#94a3b8", fontsize=9)
+            else:
+                txt_col = "white" if v > 0.40 else "#0f172a"
+                ax.text(j, i, f"{v:+.3f}", ha="center", va="center", color=txt_col, fontsize=8.8, fontweight="bold")
+
+    ax.set_xticks(np.arange(len(cols)))
+    ax.set_xticklabels([c[1] for c in cols], fontsize=8.8)
+    ax.set_yticks(np.arange(len(lines)))
+    ax.set_yticklabels([l[1] for l in lines], fontsize=8.8, fontweight="bold")
+    ax.set_title("Pan-Cancer MHC-I Immune Score Across 6 Tumor Lines & 4 Organ Lineages (4096-Token)", fontweight="bold", pad=12)
+    cbar = fig.colorbar(im, ax=ax, shrink=0.88, pad=0.02)
+    cbar.set_label("Composite MHC-I Immune Score (LFC)", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig6_pancancer_6line_heatmap.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    make_fig1()
+    make_fig2()
+    make_fig3()
+    make_fig4()
+    make_fig5()
+    make_fig6()
+    print("Generated 6 figures in", FIG_DIR)

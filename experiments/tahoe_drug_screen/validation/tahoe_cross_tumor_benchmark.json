@@ -1,0 +1,31 @@
+{
+  "dataset": "tahoebio/Tahoe-100M",
+  "config": "pseudobulk_differential_expression",
+  "concentration_uM": 0.5,
+  "metric": "mean_log2FoldChange",
+  "cell_lines": {
+    "A549_CVCL_0023": {
+      "Binimetinib": {"B2M": 0.723, "HLA-A": 0.191, "HLA-B": 0.408, "CD274": 0.785},
+      "Afatinib": {"B2M": 0.214, "HLA-A": 0.211, "HLA-B": -0.034, "CD274": 0.324},
+      "Trametinib": {"B2M": 0.865, "HLA-A": 0.408, "HLA-B": 0.503, "CD274": 0.283},
+      "Panobinostat": {"B2M": -0.694, "HLA-A": -0.736, "HLA-B": -1.581, "CD274": 1.947}
+    },
+    "COLO205_CVCL_0218": {
+      "Binimetinib": {"B2M": 0.486, "HLA-A": 0.234, "HLA-B": 0.322, "CD274": 0.948},
+      "Afatinib": {"B2M": 0.186, "HLA-A": 0.172, "HLA-B": -0.007, "CD274": -0.242},
+      "Trametinib": {"B2M": 0.411, "HLA-A": 0.293, "HLA-B": 0.113, "CD274": -0.582},
+      "Panobinostat": {"B2M": -1.85, "HLA-A": -1.181, "HLA-B": -1.864, "CD274": 0.04}
+    },
+    "HT29_CVCL_0320": {
+      "Binimetinib": {"B2M": 0.843, "HLA-A": 0.23, "HLA-B": 1.153, "CD274": 0.566},
+      "Afatinib": {"B2M": 0.329, "HLA-A": 0.171, "HLA-B": -0.068, "CD274": 0.317},
+      "Trametinib": {"B2M": 0.978, "HLA-A": 0.191, "HLA-B": 0.87, "CD274": -0.238}
+    }
+  },
+  "key_insights": [
+    "In held-out HT-29 (BRAF-mutant colon), MEK inhibitors Binimetinib (+0.843 B2M, +1.153 HLA-B) and Trametinib (+0.978 B2M, +0.870 HLA-B) strongly induce MHC-I.",
+    "CellGemma under-predicts CD274 (PD-L1) induction across tahoe (~0.001 predicted vs +0.566 to +0.948 measured for Binimetinib and +1.947 for Panobinostat in A549).",
+    "Experimentally, Trametinib outperforms Binimetinib on the MHC-I / PD-L1 selectivity index in both colon lines (suppressing CD274: -0.582 in COLO 205, -0.238 in HT-29), whereas Binimetinib pairs naturally with anti-PD-L1 blockade (Ebert et al., Immunity 2016).",
+    "CellGemma accurately captures gene-specific selectivity for Afatinib (B2M/HLA-A up, HLA-B mildly negative across all 3 lines)."
+  ]
+}

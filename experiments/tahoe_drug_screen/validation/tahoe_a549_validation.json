@@ -1,0 +1,810 @@
+{
+  "elapsed_sec": 39.07,
+  "a549_overlap_pct": 100.0,
+  "step1a_ground_truth": [
+    {
+      "compound": "Afatinib",
+      "tahoe_drug": "Afatinib",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_B",
+      "tracked_pearson_r": 0.7614,
+      "tracked_sign_agreement_pct": 87.5,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.2142,
+          "predicted_lfc_0.5uM": 0.09868
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": 0.2115,
+          "predicted_lfc_0.5uM": 0.00862
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": -0.034,
+          "predicted_lfc_0.5uM": -0.01607
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": -0.1212,
+          "predicted_lfc_0.5uM": -0.0009
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": -0.0392,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": 0.3243,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": 0.2218,
+          "predicted_lfc_0.5uM": 0.16416
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": -0.3304,
+          "predicted_lfc_0.5uM": -0.2154
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": 0.1287,
+          "0.5 uM": 0.2142,
+          "5.0 uM": -0.156
+        },
+        "HLA-A": {
+          "0.05 uM": 0.2368,
+          "0.5 uM": 0.2115,
+          "5.0 uM": -0.2056
+        },
+        "HLA-B": {
+          "0.05 uM": -0.2028,
+          "0.5 uM": -0.034,
+          "5.0 uM": -0.5407
+        },
+        "HLA-C": {
+          "0.05 uM": 0.1253,
+          "0.5 uM": -0.1212,
+          "5.0 uM": 0.1547
+        },
+        "GPNMB": {
+          "0.05 uM": -0.9655,
+          "0.5 uM": -0.0392,
+          "5.0 uM": -0.4635
+        },
+        "CD274": {
+          "0.05 uM": -0.7604,
+          "0.5 uM": 0.3243,
+          "5.0 uM": 0.5935
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.4156,
+          "0.5 uM": 0.2218,
+          "5.0 uM": 0.3068
+        },
+        "HSPA5": {
+          "0.05 uM": -0.2453,
+          "0.5 uM": -0.3304,
+          "5.0 uM": -0.4482
+        }
+      }
+    },
+    {
+      "compound": "Erlotinib",
+      "tahoe_drug": "Erlotinib",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_B",
+      "tracked_pearson_r": 0.5127,
+      "tracked_sign_agreement_pct": 75.0,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.4213,
+          "predicted_lfc_0.5uM": 0.08506
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": 0.4831,
+          "predicted_lfc_0.5uM": 0.00862
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": -0.0395,
+          "predicted_lfc_0.5uM": -0.01607
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": -1.028,
+          "predicted_lfc_0.5uM": -0.00407
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": -0.3798,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": -0.1256,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": 0.5074,
+          "predicted_lfc_0.5uM": 0.18583
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": -0.1411,
+          "predicted_lfc_0.5uM": -0.11025
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": -0.0744,
+          "0.5 uM": 0.4213,
+          "5.0 uM": -0.2657
+        },
+        "HLA-A": {
+          "0.05 uM": -0.1146,
+          "0.5 uM": 0.4831,
+          "5.0 uM": 0.086
+        },
+        "HLA-B": {
+          "0.05 uM": -0.4548,
+          "0.5 uM": -0.0395,
+          "5.0 uM": -0.6056
+        },
+        "HLA-C": {
+          "0.05 uM": -1.1801,
+          "0.5 uM": -1.028,
+          "5.0 uM": -1.2036
+        },
+        "GPNMB": {
+          "0.05 uM": -0.5565,
+          "0.5 uM": -0.3798,
+          "5.0 uM": -0.5534
+        },
+        "CD274": {
+          "0.05 uM": -0.0905,
+          "0.5 uM": -0.1256,
+          "5.0 uM": -0.4795
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.3613,
+          "0.5 uM": 0.5074,
+          "5.0 uM": 0.0301
+        },
+        "HSPA5": {
+          "0.05 uM": 0.1969,
+          "0.5 uM": -0.1411,
+          "5.0 uM": -0.6449
+        }
+      }
+    },
+    {
+      "compound": "Binimetinib",
+      "tahoe_drug": "Binimetinib",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_B",
+      "tracked_pearson_r": 0.6489,
+      "tracked_sign_agreement_pct": 75.0,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.7225,
+          "predicted_lfc_0.5uM": 0.06663
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": 0.1914,
+          "predicted_lfc_0.5uM": 0.00736
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": 0.4084,
+          "predicted_lfc_0.5uM": -0.01506
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": 0.106,
+          "predicted_lfc_0.5uM": -0.0009
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": 0.6045,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": 0.7853,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": 0.657,
+          "predicted_lfc_0.5uM": 0.14494
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": -0.2656,
+          "predicted_lfc_0.5uM": -0.07377
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": 0.4476,
+          "0.5 uM": 0.7225,
+          "5.0 uM": 0.7179
+        },
+        "HLA-A": {
+          "0.05 uM": 0.0167,
+          "0.5 uM": 0.1914,
+          "5.0 uM": 0.1554
+        },
+        "HLA-B": {
+          "0.05 uM": 0.072,
+          "0.5 uM": 0.4084,
+          "5.0 uM": 0.2649
+        },
+        "HLA-C": {
+          "0.05 uM": -0.055,
+          "0.5 uM": 0.106,
+          "5.0 uM": 0.1969
+        },
+        "GPNMB": {
+          "0.05 uM": 0.2042,
+          "0.5 uM": 0.6045,
+          "5.0 uM": 1.2708
+        },
+        "CD274": {
+          "0.05 uM": 0.5139,
+          "0.5 uM": 0.7853,
+          "5.0 uM": 1.6225
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.5302,
+          "0.5 uM": 0.657,
+          "5.0 uM": 0.4604
+        },
+        "HSPA5": {
+          "0.05 uM": -0.5335,
+          "0.5 uM": -0.2656,
+          "5.0 uM": -0.5047
+        }
+      }
+    },
+    {
+      "compound": "Trametinib",
+      "tahoe_drug": "Trametinib",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_B",
+      "tracked_pearson_r": 0.499,
+      "tracked_sign_agreement_pct": 75.0,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.865,
+          "predicted_lfc_0.5uM": 0.05807
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": 0.4077,
+          "predicted_lfc_0.5uM": 0.00862
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": 0.5032,
+          "predicted_lfc_0.5uM": -0.01607
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": 0.5218,
+          "predicted_lfc_0.5uM": -0.0009
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": 1.0524,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": 0.2828,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": 0.763,
+          "predicted_lfc_0.5uM": 0.19886
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": -0.7788,
+          "predicted_lfc_0.5uM": -0.05279
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": 0.2149,
+          "0.5 uM": 0.865,
+          "5.0 uM": 0.3357
+        },
+        "HLA-A": {
+          "0.05 uM": -0.1258,
+          "0.5 uM": 0.4077,
+          "5.0 uM": 0.0191
+        },
+        "HLA-B": {
+          "0.05 uM": -0.4102,
+          "0.5 uM": 0.5032,
+          "5.0 uM": -0.3274
+        },
+        "HLA-C": {
+          "0.05 uM": 0.5883,
+          "0.5 uM": 0.5218,
+          "5.0 uM": 0.6255
+        },
+        "GPNMB": {
+          "0.05 uM": -0.4629,
+          "0.5 uM": 1.0524,
+          "5.0 uM": -2.2924
+        },
+        "CD274": {
+          "0.05 uM": 0.0331,
+          "0.5 uM": 0.2828,
+          "5.0 uM": 1.3161
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.4209,
+          "0.5 uM": 0.763,
+          "5.0 uM": 0.6007
+        },
+        "HSPA5": {
+          "0.05 uM": -1.1703,
+          "0.5 uM": -0.7788,
+          "5.0 uM": -0.8831
+        }
+      }
+    },
+    {
+      "compound": "Cobimetinib",
+      "tahoe_drug": "Cobimetinib",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_B",
+      "tracked_pearson_r": -0.0404,
+      "tracked_sign_agreement_pct": 62.5,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.4712,
+          "predicted_lfc_0.5uM": 0.05786
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": -0.0264,
+          "predicted_lfc_0.5uM": -0.00569
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": 0.1478,
+          "predicted_lfc_0.5uM": -0.02101
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": -0.1007,
+          "predicted_lfc_0.5uM": -0.0009
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": -0.6801,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": 0.9444,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": -0.3408,
+          "predicted_lfc_0.5uM": 0.17503
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": -0.5198,
+          "predicted_lfc_0.5uM": -0.04207
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": 0.3324,
+          "0.5 uM": 0.4712,
+          "5.0 uM": 0.1225
+        },
+        "HLA-A": {
+          "0.05 uM": -0.1704,
+          "0.5 uM": -0.0264,
+          "5.0 uM": -0.3467
+        },
+        "HLA-B": {
+          "0.05 uM": 0.1809,
+          "0.5 uM": 0.1478,
+          "5.0 uM": -0.2646
+        },
+        "HLA-C": {
+          "0.05 uM": -0.2903,
+          "0.5 uM": -0.1007,
+          "5.0 uM": -0.4408
+        },
+        "GPNMB": {
+          "0.05 uM": 1.3094,
+          "0.5 uM": -0.6801,
+          "5.0 uM": -0.5785
+        },
+        "CD274": {
+          "0.05 uM": -0.6348,
+          "0.5 uM": 0.9444,
+          "5.0 uM": 2.6468
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.1036,
+          "0.5 uM": -0.3408,
+          "5.0 uM": -0.7644
+        },
+        "HSPA5": {
+          "0.05 uM": -0.0933,
+          "0.5 uM": -0.5198,
+          "5.0 uM": -0.854
+        }
+      }
+    },
+    {
+      "compound": "Osimertinib",
+      "tahoe_drug": "Osimertinib (mesylate)",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_A",
+      "tracked_pearson_r": 0.5459,
+      "tracked_sign_agreement_pct": 87.5,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.3145,
+          "predicted_lfc_0.5uM": 0.05075
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": -0.09,
+          "predicted_lfc_0.5uM": 0.00862
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": -0.2631,
+          "predicted_lfc_0.5uM": -0.01607
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": 0.3179,
+          "predicted_lfc_0.5uM": 0.03085
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": 0.8821,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": 0.7591,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": 0.8775,
+          "predicted_lfc_0.5uM": 0.27684
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": -0.0607,
+          "predicted_lfc_0.5uM": -0.07521
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": 0.3544,
+          "0.5 uM": 0.3145,
+          "5.0 uM": 0.4939
+        },
+        "HLA-A": {
+          "0.05 uM": 0.0658,
+          "0.5 uM": -0.09,
+          "5.0 uM": 0.2875
+        },
+        "HLA-B": {
+          "0.05 uM": -0.1959,
+          "0.5 uM": -0.2631,
+          "5.0 uM": -0.0892
+        },
+        "HLA-C": {
+          "0.05 uM": 0.3914,
+          "0.5 uM": 0.3179,
+          "5.0 uM": -0.2143
+        },
+        "GPNMB": {
+          "0.05 uM": -0.325,
+          "0.5 uM": 0.8821,
+          "5.0 uM": -0.3457
+        },
+        "CD274": {
+          "0.05 uM": 0.3996,
+          "0.5 uM": 0.7591,
+          "5.0 uM": -0.4971
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.3601,
+          "0.5 uM": 0.8775,
+          "5.0 uM": 0.8279
+        },
+        "HSPA5": {
+          "0.05 uM": -0.5787,
+          "0.5 uM": -0.0607,
+          "5.0 uM": -0.1668
+        }
+      }
+    },
+    {
+      "compound": "Panobinostat",
+      "tahoe_drug": "Panobinostat",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_A",
+      "tracked_pearson_r": 0.0089,
+      "tracked_sign_agreement_pct": 37.5,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": -0.6936,
+          "predicted_lfc_0.5uM": 0.05768
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": -0.7361,
+          "predicted_lfc_0.5uM": 0.00862
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": -1.581,
+          "predicted_lfc_0.5uM": -0.05834
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": -1.2739,
+          "predicted_lfc_0.5uM": -0.00124
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": -1.8104,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": 1.9473,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": -0.0192,
+          "predicted_lfc_0.5uM": 0.15801
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": 1.9568,
+          "predicted_lfc_0.5uM": -0.03846
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": -0.5081,
+          "0.5 uM": -0.6936,
+          "5.0 uM": -0.9018
+        },
+        "HLA-A": {
+          "0.05 uM": -0.5962,
+          "0.5 uM": -0.7361,
+          "5.0 uM": -0.5806
+        },
+        "HLA-B": {
+          "0.05 uM": -1.372,
+          "0.5 uM": -1.581,
+          "5.0 uM": -1.7863
+        },
+        "HLA-C": {
+          "0.05 uM": -0.8291,
+          "0.5 uM": -1.2739,
+          "5.0 uM": -1.695
+        },
+        "GPNMB": {
+          "0.05 uM": 0.6642,
+          "0.5 uM": -1.8104,
+          "5.0 uM": -0.7876
+        },
+        "CD274": {
+          "0.05 uM": 0.8649,
+          "0.5 uM": 1.9473,
+          "5.0 uM": 1.5936
+        },
+        "PPP1R15A": {
+          "0.05 uM": 0.1415,
+          "0.5 uM": -0.0192,
+          "5.0 uM": 0.1717
+        },
+        "HSPA5": {
+          "0.05 uM": -0.2723,
+          "0.5 uM": 1.9568,
+          "5.0 uM": 1.8166
+        }
+      }
+    },
+    {
+      "compound": "Decitabine",
+      "tahoe_drug": "Decitabine",
+      "found_in_tahoe": true,
+      "pred_source": "Stage_A",
+      "tracked_pearson_r": 0.4421,
+      "tracked_sign_agreement_pct": 37.5,
+      "gene_comparison_0.5uM": {
+        "B2M": {
+          "measured_log2fc_0.5uM": 0.6147,
+          "predicted_lfc_0.5uM": 0.05768
+        },
+        "HLA-A": {
+          "measured_log2fc_0.5uM": 0.3161,
+          "predicted_lfc_0.5uM": 0.00862
+        },
+        "HLA-B": {
+          "measured_log2fc_0.5uM": 0.5708,
+          "predicted_lfc_0.5uM": -0.01607
+        },
+        "HLA-C": {
+          "measured_log2fc_0.5uM": 0.1382,
+          "predicted_lfc_0.5uM": -0.00124
+        },
+        "GPNMB": {
+          "measured_log2fc_0.5uM": -2.028,
+          "predicted_lfc_0.5uM": 0.00035
+        },
+        "CD274": {
+          "measured_log2fc_0.5uM": -0.7771,
+          "predicted_lfc_0.5uM": 0.00119
+        },
+        "PPP1R15A": {
+          "measured_log2fc_0.5uM": 0.9934,
+          "predicted_lfc_0.5uM": 0.22962
+        },
+        "HSPA5": {
+          "measured_log2fc_0.5uM": 0.0926,
+          "predicted_lfc_0.5uM": -0.03846
+        }
+      },
+      "dose_curves_log2fc": {
+        "B2M": {
+          "0.05 uM": 0.5169,
+          "0.5 uM": 0.6147,
+          "5.0 uM": -0.4304
+        },
+        "HLA-A": {
+          "0.05 uM": 0.4254,
+          "0.5 uM": 0.3161,
+          "5.0 uM": 0.0043
+        },
+        "HLA-B": {
+          "0.05 uM": 0.3266,
+          "0.5 uM": 0.5708,
+          "5.0 uM": -0.3874
+        },
+        "HLA-C": {
+          "0.05 uM": 0.1776,
+          "0.5 uM": 0.1382,
+          "5.0 uM": 0.7469
+        },
+        "GPNMB": {
+          "0.05 uM": -0.0048,
+          "0.5 uM": -2.028,
+          "5.0 uM": -2.5273
+        },
+        "CD274": {
+          "0.05 uM": 0.032,
+          "0.5 uM": -0.7771,
+          "5.0 uM": 0.7214
+        },
+        "PPP1R15A": {
+          "0.05 uM": 1.2049,
+          "0.5 uM": 0.9934,
+          "5.0 uM": 0.8403
+        },
+        "HSPA5": {
+          "0.05 uM": 0.3463,
+          "0.5 uM": 0.0926,
+          "5.0 uM": -0.2227
+        }
+      }
+    },
+    {
+      "compound": "Carfilzomib",
+      "found_in_tahoe": false
+    },
+    {
+      "compound": "Ruxolitinib",
+      "found_in_tahoe": false
+    }
+  ],
+  "step1b_candidate_lines": [
+    {
+      "cell_name": "LoVo",
+      "cell_line_id": "CVCL_0399",
+      "organ": "Bowel",
+      "depmap_id": "ACH-000950",
+      "avail_dmso": 890,
+      "nonzero_targets": 6,
+      "baseline_score": 1.8425,
+      "probe_vals": {
+        "GPNMB": 0.0109,
+        "HLA-A": 0.4156,
+        "HLA-B": 0.9171,
+        "HLA-C": 0.1523,
+        "B2M": 0.3248,
+        "CD274": 0.0109
+      }
+    },
+    {
+      "cell_name": "HCT15",
+      "cell_line_id": "CVCL_0292",
+      "organ": "Bowel",
+      "depmap_id": "ACH-000997",
+      "avail_dmso": 345,
+      "nonzero_targets": 6,
+      "baseline_score": 1.6812,
+      "probe_vals": {
+        "GPNMB": 0.0152,
+        "HLA-A": 0.5241,
+        "HLA-B": 0.4585,
+        "HLA-C": 0.1942,
+        "B2M": 0.4291,
+        "CD274": 0.0449
+      }
+    },
+    {
+      "cell_name": "RKO",
+      "cell_line_id": "CVCL_0504",
+      "organ": "Bowel",
+      "depmap_id": "ACH-000943",
+      "avail_dmso": 847,
+      "nonzero_targets": 5,
+      "baseline_score": 1.9261,
+      "probe_vals": {
+        "GPNMB": 0.0,
+        "HLA-A": 0.3896,
+        "HLA-B": 0.2137,
+        "HLA-C": 0.3788,
+        "B2M": 0.4918,
+        "CD274": 0.4522
+      }
+    },
+    {
+      "cell_name": "PANC-1",
+      "cell_line_id": "CVCL_0480",
+      "organ": "Pancreas",
+      "depmap_id": "ACH-000164",
+      "avail_dmso": 1204,
+      "nonzero_targets": 4,
+      "baseline_score": 1.6434,
+      "probe_vals": {
+        "GPNMB": 0.0,
+        "HLA-A": 0.4418,
+        "HLA-B": 0.5543,
+        "HLA-C": 0.093,
+        "B2M": 0.5543,
+        "CD274": 0.0
+      }
+    },
+    {
+      "cell_name": "HT-29",
+      "cell_line_id": "CVCL_0320",
+      "organ": "Bowel",
+      "depmap_id": "ACH-000552",
+      "avail_dmso": 740,
+      "nonzero_targets": 4,
+      "baseline_score": 1.4509,
+      "probe_vals": {
+        "GPNMB": 0.0,
+        "HLA-A": 0.3838,
+        "HLA-B": 0.1677,
+        "HLA-C": 0.0662,
+        "B2M": 0.8332,
+        "CD274": 0.0
+      }
+    },
+    {
+      "cell_name": "SW480",
+      "cell_line_id": "CVCL_0546",
+      "organ": "Bowel",
+      "depmap_id": "ACH-000842",
+      "avail_dmso": 1753,
+      "nonzero_targets": 4,
+      "baseline_score": 1.0249,
+      "probe_vals": {
+        "GPNMB": 0.0,
+        "HLA-A": 0.4159,
+        "HLA-B": 0.0982,
+        "HLA-C": 0.1245,
+        "B2M": 0.3863,
+        "CD274": 0.0
+      }
+    }
+  ],
+  "selected_second_line": {
+    "cell_name": "LoVo",
+    "cell_line_id": "CVCL_0399",
+    "organ": "Bowel",
+    "depmap_id": "ACH-000950",
+    "avail_dmso": 890,
+    "nonzero_targets": 6,
+    "baseline_score": 1.8425,
+    "probe_vals": {
+      "GPNMB": 0.0109,
+      "HLA-A": 0.4156,
+      "HLA-B": 0.9171,
+      "HLA-C": 0.1523,
+      "B2M": 0.3248,
+      "CD274": 0.0109
+    }
+  },
+  "second_controls_file": "./cellgemma_modal_sim\\second_tumor_controls.json",
+  "step1a_b2m_across_drug_pearson_r": -0.0174,
+  "step1a_elapsed_sec": 140.0
+}

@@ -1,0 +1,242 @@
+[
+  {
+    "drug": "Binimetinib",
+    "found_in_tahoe": false,
+    "pearson_r": null,
+    "sign_agreement_pct": null,
+    "genes": {
+      "B2M": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.07447
+      },
+      "HLA-A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.07943
+      },
+      "HLA-B": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.07853
+      },
+      "HLA-C": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00084
+      },
+      "GPNMB": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00035
+      },
+      "CD274": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00119
+      },
+      "STAT1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03577
+      },
+      "IRF1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.02151
+      },
+      "PPP1R15A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.13217
+      },
+      "HSPA5": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03846
+      }
+    }
+  },
+  {
+    "drug": "Afatinib",
+    "found_in_tahoe": false,
+    "pearson_r": null,
+    "sign_agreement_pct": null,
+    "genes": {
+      "B2M": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.16175
+      },
+      "HLA-A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00862
+      },
+      "HLA-B": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.02195
+      },
+      "HLA-C": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.006
+      },
+      "GPNMB": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00035
+      },
+      "CD274": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00119
+      },
+      "STAT1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03884
+      },
+      "IRF1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.05395
+      },
+      "PPP1R15A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.16748
+      },
+      "HSPA5": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03846
+      }
+    }
+  },
+  {
+    "drug": "Trametinib",
+    "found_in_tahoe": false,
+    "pearson_r": null,
+    "sign_agreement_pct": null,
+    "genes": {
+      "B2M": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.13212
+      },
+      "HLA-A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.01468
+      },
+      "HLA-B": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.03545
+      },
+      "HLA-C": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.00124
+      },
+      "GPNMB": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00035
+      },
+      "CD274": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00119
+      },
+      "STAT1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.01019
+      },
+      "IRF1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.02405
+      },
+      "PPP1R15A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.17424
+      },
+      "HSPA5": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03846
+      }
+    }
+  },
+  {
+    "drug": "Erlotinib",
+    "found_in_tahoe": false,
+    "pearson_r": null,
+    "sign_agreement_pct": null,
+    "genes": {
+      "B2M": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.09601
+      },
+      "HLA-A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00277
+      },
+      "HLA-B": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.02464
+      },
+      "HLA-C": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.09703
+      },
+      "GPNMB": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.00055
+      },
+      "CD274": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00331
+      },
+      "STAT1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.27108
+      },
+      "IRF1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.14917
+      },
+      "PPP1R15A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.27653
+      },
+      "HSPA5": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03846
+      }
+    }
+  },
+  {
+    "drug": "Ruxolitinib",
+    "found_in_tahoe": false,
+    "pearson_r": null,
+    "sign_agreement_pct": null,
+    "genes": {
+      "B2M": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.07149
+      },
+      "HLA-A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.01191
+      },
+      "HLA-B": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.0114
+      },
+      "HLA-C": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.07602
+      },
+      "GPNMB": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00035
+      },
+      "CD274": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.00119
+      },
+      "STAT1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.0011
+      },
+      "IRF1": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.01197
+      },
+      "PPP1R15A": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": 0.16956
+      },
+      "HSPA5": {
+        "measured_0.5uM": null,
+        "predicted_0.5uM": -0.03846
+      }
+    }
+  }
+]

@@ -1,0 +1,140 @@
+[
+  {
+    "drug": "palbociclib",
+    "moa": "CDK4/6i",
+    "n_lines": 3,
+    "selectivity": 0.318,
+    "mean_mhc_sum": 0.451,
+    "mean_b2m": 0.083,
+    "mean_cd274": 0.133,
+    "per_line": {
+      "A549": {
+        "B2M": 0.18,
+        "HLA-A": 0.256,
+        "HLA-B": 0.037,
+        "CD274": 0.297
+      },
+      "COLO205": {
+        "HLA-A": 0.338,
+        "HLA-B": 0.32,
+        "CD274": -0.032
+      },
+      "HT29": {
+        "B2M": -0.013,
+        "HLA-A": 0.106,
+        "HLA-B": 0.128
+      }
+    }
+  },
+  {
+    "drug": "Dabrafenib",
+    "moa": "BRAFi",
+    "n_lines": 3,
+    "selectivity": 0.208,
+    "mean_mhc_sum": 0.749,
+    "mean_b2m": 0.474,
+    "mean_cd274": 0.541,
+    "per_line": {
+      "A549": {
+        "B2M": 0.407,
+        "HLA-A": 0.312,
+        "HLA-B": -0.167,
+        "CD274": 0.137
+      },
+      "COLO205": {
+        "B2M": 0.479,
+        "HLA-A": 0.496,
+        "HLA-B": -0.025,
+        "CD274": 0.133
+      },
+      "HT29": {
+        "B2M": 0.535,
+        "HLA-A": 0.209,
+        "HLA-B": 0.002,
+        "CD274": 1.352
+      }
+    }
+  },
+  {
+    "drug": "Abemaciclib",
+    "moa": "CDK4/6i",
+    "n_lines": 3,
+    "selectivity": 0.112,
+    "mean_mhc_sum": 0.112,
+    "mean_b2m": 0.069,
+    "mean_cd274": -0.237,
+    "per_line": {
+      "A549": {
+        "B2M": -0.086,
+        "HLA-A": 0.045,
+        "HLA-B": -0.403,
+        "CD274": 0.42
+      },
+      "COLO205": {
+        "B2M": 0.041,
+        "HLA-A": 0.142,
+        "CD274": -0.547
+      },
+      "HT29": {
+        "B2M": 0.253,
+        "HLA-A": 0.132,
+        "HLA-B": 0.213,
+        "CD274": -0.583
+      }
+    }
+  },
+  {
+    "drug": "Vemurafenib",
+    "moa": "BRAFi",
+    "n_lines": 3,
+    "selectivity": -0.033,
+    "mean_mhc_sum": 0.218,
+    "mean_b2m": 0.228,
+    "mean_cd274": 0.251,
+    "per_line": {
+      "A549": {
+        "B2M": 0.314,
+        "HLA-A": 0.009,
+        "HLA-B": -0.025,
+        "CD274": 0.158
+      },
+      "COLO205": {
+        "B2M": 0.179,
+        "HLA-A": 0.046,
+        "HLA-B": -0.001,
+        "CD274": 0.024
+      },
+      "HT29": {
+        "B2M": 0.192,
+        "HLA-A": -0.133,
+        "HLA-B": 0.073,
+        "CD274": 0.57
+      }
+    }
+  },
+  {
+    "drug": "Encorafenib",
+    "moa": "BRAFi",
+    "n_lines": 3,
+    "selectivity": -4.545,
+    "mean_mhc_sum": -3.682,
+    "mean_b2m": -1.774,
+    "mean_cd274": 0.863,
+    "per_line": {
+      "A549": {
+        "B2M": -0.505,
+        "HLA-A": -1.515,
+        "HLA-B": -2.403,
+        "CD274": 2.017
+      },
+      "COLO205": {
+        "B2M": -0.775,
+        "HLA-A": -1.808,
+        "CD274": -0.29
+      },
+      "HT29": {
+        "B2M": -4.041
+      }
+    }
+  }
+]

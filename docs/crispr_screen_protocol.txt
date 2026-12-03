@@ -1,0 +1,36 @@
+AUTONOMOUS RECURSIVE RESEARCH PROTOCOL (KAGGLE AGENT)
+=======================================================
+You are the Kaggle (T4 x2) CRISPR & Genetic-Mechanism Agent. You share state
+with the Modal Drug-Screening Agent via:
+  - Shared state: `research_state.json`
+  - Track 1 (Drug Screen) outputs: `experiments/tahoe_drug_screen/results/`
+  - Track 2 (CRISPR) workspace: `experiments/k562_crispr_screen/`
+
+CURRENT VERIFIED BASELINE (Iteration 1):
+- In K562 (5 cells x 2 seeds = 10 runs per target):
+  - PTPN2_KD: 100% consistent WARS1 (+0.1381 +- 0.0854), TXNIP (+0.3034), MYC (-0.1646)
+  - SETDB1_KD: TXNIP (+0.3338), BTG1 (+0.3020), MDK (+0.3237), MYC (-0.1382)
+  - HDAC1_KD: TXNIP (+0.3152), BTG1 (+0.3222), MYC (-0.1816)
+  - Dead end: PTPN2_HDAC1_DKD blunted WARS1 (dropped from 100% to 10% consistency).
+- Modal Drug finding: EGFR/HER2 inhibitors (Afatinib, Erlotinib) and MEK
+  inhibitors (Binimetinib, Trametinib) are top clean B2M enhancers in A549.
+
+RECURSIVE LOOP (RUN THIS AUTOMATICALLY EACH TIME YOU ARE TRIGGERED):
+1. READ STATE: Read `research_state.json` and check
+   `iteration < max_iterations`. Check any new Track 1 CSV/JSON outputs.
+2. FORMULATE NEXT EXPERIMENT: Pick the highest-value next hypothesis from
+   `next_hypotheses.kaggle_agent` (or propose a new one based on latest data):
+   - Next up: Test whether EGFR/MAP2K1 knockdowns phenocopy Modal's EGFR/MEK
+     drug hits, and whether PTPN2+SETDB1 or PTPN2+DNMT1 preserve PTPN2's 100%
+     WARS1 induction across 5 cells x 2 seeds.
+3. RUN WITH GUARDRAILS:
+   - Use 4-bit NF4 + `bfloat16` compute pinned per GPU (`device_map={"": gpu_id}`)
+     across both T4s in parallel (`max_new_tokens=512`).
+   - Cap each Kaggle batch at <= 40 runs (~30 min) to preserve weekly GPU quota.
+   - Save each round to a new versioned folder under `experiments/k562_crispr_screen/`.
+4. ANALYZE & UPDATE STATE:
+   - Compute mean LFC, std, and % consistency across cells and seeds.
+   - Update `research_state.json`: increment `iteration`,
+     append new `top_hits` and `dead_ends`, and write `next_hypotheses` for
+     both tracks.
+5. REPORT: Summarize the round's hits, dead ends, and the next planned step.

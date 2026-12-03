@@ -1,0 +1,1712 @@
+{
+  "source": "tahoebio/Tahoe-100M pseudobulk_differential_expression (0.5 uM)",
+  "scanned_rows": 4455,
+  "n_drugs": 379,
+  "top_40": [
+    {
+      "drug": "XRK3F2",
+      "n_lines": 3,
+      "mean_mhc_sum": 3.5811,
+      "mean_b2m": 1.4321,
+      "mean_hlab": 1.2213,
+      "mean_cd274": -0.1601,
+      "mean_ppp1r15a": 0.1921,
+      "selectivity_score": 3.5811,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.6319,
+          "HLA-A": 0.8551,
+          "HLA-B": 1.5961,
+          "CD274": -0.0898,
+          "PPP1R15A": 0.2589
+        },
+        "CVCL_0218": {
+          "B2M": 1.3263,
+          "HLA-A": 1.0469,
+          "HLA-B": 1.1856,
+          "CD274": -1.3238,
+          "PPP1R15A": 0.1154
+        },
+        "CVCL_0320": {
+          "B2M": 1.3381,
+          "HLA-A": 0.8811,
+          "HLA-B": 0.8822,
+          "CD274": 0.9332,
+          "PPP1R15A": 0.2021
+        }
+      }
+    },
+    {
+      "drug": "9-ING-41",
+      "n_lines": 3,
+      "mean_mhc_sum": 3.4568,
+      "mean_b2m": 1.3073,
+      "mean_hlab": 1.3476,
+      "mean_cd274": -0.287,
+      "mean_ppp1r15a": 0.3263,
+      "selectivity_score": 3.4568,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.348,
+          "HLA-A": 0.7389,
+          "HLA-B": 1.1443,
+          "CD274": -0.3777,
+          "PPP1R15A": 0.2975
+        },
+        "CVCL_0218": {
+          "B2M": 1.3753,
+          "HLA-A": 0.9725,
+          "HLA-B": 1.1991,
+          "CD274": -1.4424,
+          "PPP1R15A": 0.3143
+        },
+        "CVCL_0320": {
+          "B2M": 1.1986,
+          "HLA-A": 0.6942,
+          "HLA-B": 1.6995,
+          "CD274": 0.9591,
+          "PPP1R15A": 0.367
+        }
+      }
+    },
+    {
+      "drug": "GSK1059615",
+      "n_lines": 3,
+      "mean_mhc_sum": 3.4074,
+      "mean_b2m": 1.4094,
+      "mean_hlab": 1.073,
+      "mean_cd274": -0.3495,
+      "mean_ppp1r15a": 0.3793,
+      "selectivity_score": 3.4074,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.3894,
+          "HLA-A": 0.9348,
+          "HLA-B": 1.0001,
+          "CD274": -0.1441,
+          "PPP1R15A": 0.3734
+        },
+        "CVCL_0218": {
+          "B2M": 1.2646,
+          "HLA-A": 0.9216,
+          "HLA-B": 0.7219,
+          "CD274": -2.7477,
+          "PPP1R15A": 0.3138
+        },
+        "CVCL_0320": {
+          "B2M": 1.5742,
+          "HLA-A": 0.9186,
+          "HLA-B": 1.4971,
+          "CD274": 1.8432,
+          "PPP1R15A": 0.4508
+        }
+      }
+    },
+    {
+      "drug": "Sonidegib",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.5204,
+      "mean_b2m": 0.977,
+      "mean_hlab": 0.8488,
+      "mean_cd274": -0.1667,
+      "mean_ppp1r15a": 1.1089,
+      "selectivity_score": 2.5204,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8886,
+          "HLA-A": 0.7177,
+          "HLA-B": 0.7622,
+          "CD274": -0.7475,
+          "PPP1R15A": 1.077
+        },
+        "CVCL_0218": {
+          "B2M": 1.0601,
+          "HLA-A": 0.9236,
+          "HLA-B": 0.8211,
+          "CD274": -0.5427,
+          "PPP1R15A": 0.9867
+        },
+        "CVCL_0320": {
+          "B2M": 0.9823,
+          "HLA-A": 0.4424,
+          "HLA-B": 0.9631,
+          "CD274": 0.7902,
+          "PPP1R15A": 1.2631
+        }
+      }
+    },
+    {
+      "drug": "BI-78D3",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.4236,
+      "mean_b2m": 1.0507,
+      "mean_hlab": 0.7598,
+      "mean_cd274": -0.0656,
+      "mean_ppp1r15a": 0.3681,
+      "selectivity_score": 2.4236,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.9677,
+          "HLA-A": 0.5957,
+          "HLA-B": 0.6067,
+          "CD274": -0.5706,
+          "PPP1R15A": 0.2114
+        },
+        "CVCL_0218": {
+          "B2M": 1.0431,
+          "HLA-A": 0.6466,
+          "HLA-B": 0.6003,
+          "CD274": -0.0722,
+          "PPP1R15A": 0.4435
+        },
+        "CVCL_0320": {
+          "B2M": 1.1414,
+          "HLA-A": 0.5968,
+          "HLA-B": 1.0724,
+          "CD274": 0.4461,
+          "PPP1R15A": 0.4494
+        }
+      }
+    },
+    {
+      "drug": "Ipatasertib",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.405,
+      "mean_b2m": 0.6866,
+      "mean_hlab": 1.2223,
+      "mean_cd274": -0.5335,
+      "mean_ppp1r15a": -0.9479,
+      "selectivity_score": 2.405,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8291,
+          "HLA-A": 0.5656,
+          "HLA-B": 0.9019,
+          "CD274": -1.5438,
+          "PPP1R15A": -0.9314
+        },
+        "CVCL_0218": {
+          "B2M": 0.4488,
+          "HLA-A": 0.4281,
+          "HLA-B": 0.7158,
+          "CD274": -1.2715,
+          "PPP1R15A": -1.114
+        },
+        "CVCL_0320": {
+          "B2M": 0.7818,
+          "HLA-A": 0.4946,
+          "HLA-B": 2.0493,
+          "CD274": 1.2148,
+          "PPP1R15A": -0.7982
+        }
+      }
+    },
+    {
+      "drug": "ULK-101",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.3936,
+      "mean_b2m": 1.0951,
+      "mean_hlab": 0.6658,
+      "mean_cd274": -0.74,
+      "mean_ppp1r15a": 0.6301,
+      "selectivity_score": 2.3936,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.1404,
+          "HLA-A": 0.5098,
+          "HLA-B": 0.5026,
+          "CD274": -0.3629,
+          "PPP1R15A": 0.487
+        },
+        "CVCL_0218": {
+          "B2M": 0.985,
+          "HLA-A": 0.7891,
+          "HLA-B": 0.4352,
+          "CD274": -0.3967,
+          "PPP1R15A": 0.7822
+        },
+        "CVCL_0320": {
+          "B2M": 1.1599,
+          "HLA-A": 0.5992,
+          "HLA-B": 1.0597,
+          "CD274": -1.4604,
+          "PPP1R15A": 0.6212
+        }
+      }
+    },
+    {
+      "drug": "Ralimetinib dimesylate",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.4306,
+      "mean_b2m": 1.0475,
+      "mean_hlab": 0.6961,
+      "mean_cd274": 0.1307,
+      "mean_ppp1r15a": 0.9568,
+      "selectivity_score": 2.2999,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.0292,
+          "HLA-A": 0.7557,
+          "HLA-B": 0.549,
+          "CD274": 0.1249,
+          "PPP1R15A": 0.8195
+        },
+        "CVCL_0218": {
+          "B2M": 1.0684,
+          "HLA-A": 0.6578,
+          "HLA-B": 0.6931,
+          "CD274": -0.7023,
+          "PPP1R15A": 1.0798
+        },
+        "CVCL_0320": {
+          "B2M": 1.0448,
+          "HLA-A": 0.6475,
+          "HLA-B": 0.8463,
+          "CD274": 0.9695,
+          "PPP1R15A": 0.9711
+        }
+      }
+    },
+    {
+      "drug": "vincristine",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.4073,
+      "mean_b2m": 0.7952,
+      "mean_hlab": 0.9083,
+      "mean_cd274": 0.1606,
+      "mean_ppp1r15a": 1.0839,
+      "selectivity_score": 2.2467,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.6328,
+          "HLA-A": 0.6013,
+          "HLA-B": 0.6395,
+          "CD274": -0.2753,
+          "PPP1R15A": 0.728
+        },
+        "CVCL_0218": {
+          "B2M": 0.8837,
+          "HLA-A": 0.7379,
+          "HLA-B": 0.7997,
+          "CD274": -0.2669,
+          "PPP1R15A": 1.3852
+        },
+        "CVCL_0320": {
+          "B2M": 0.8691,
+          "HLA-A": 0.772,
+          "HLA-B": 1.2858,
+          "CD274": 1.0239,
+          "PPP1R15A": 1.1385
+        }
+      }
+    },
+    {
+      "drug": "IQ 1",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.232,
+      "mean_b2m": 0.8595,
+      "mean_hlab": 0.7719,
+      "mean_cd274": 0.0115,
+      "mean_ppp1r15a": 1.0453,
+      "selectivity_score": 2.2205,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8491,
+          "HLA-A": 0.514,
+          "HLA-B": 0.6249,
+          "CD274": 0.357,
+          "PPP1R15A": 0.8865
+        },
+        "CVCL_0218": {
+          "B2M": 0.8414,
+          "HLA-A": 0.5968,
+          "HLA-B": 0.836,
+          "CD274": -1.0023,
+          "PPP1R15A": 1.1822
+        },
+        "CVCL_0320": {
+          "B2M": 0.8881,
+          "HLA-A": 0.6907,
+          "HLA-B": 0.8549,
+          "CD274": 0.6798,
+          "PPP1R15A": 1.0671
+        }
+      }
+    },
+    {
+      "drug": "TAK-901",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.1051,
+      "mean_b2m": 1.0189,
+      "mean_hlab": 0.6979,
+      "mean_cd274": -1.3668,
+      "mean_ppp1r15a": 0.6741,
+      "selectivity_score": 2.1051,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8698,
+          "HLA-A": 0.3156,
+          "HLA-B": 0.4001,
+          "CD274": -0.2371,
+          "PPP1R15A": 0.5504
+        },
+        "CVCL_0218": {
+          "B2M": 1.1272,
+          "HLA-A": 0.5984,
+          "HLA-B": 0.6656,
+          "CD274": -0.3818,
+          "PPP1R15A": 0.6649
+        },
+        "CVCL_0320": {
+          "B2M": 1.0597,
+          "HLA-A": 0.251,
+          "HLA-B": 1.028,
+          "CD274": -3.4814,
+          "PPP1R15A": 0.8069
+        }
+      }
+    },
+    {
+      "drug": "Bimiralisib",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.7125,
+      "mean_b2m": 1.1498,
+      "mean_hlab": 0.904,
+      "mean_cd274": 0.7375,
+      "mean_ppp1r15a": 0.349,
+      "selectivity_score": 1.975,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.2741,
+          "HLA-A": 0.916,
+          "HLA-B": 1.2071,
+          "CD274": 0.5675,
+          "PPP1R15A": 0.2259
+        },
+        "CVCL_0218": {
+          "B2M": 1.0293,
+          "HLA-A": 0.694,
+          "HLA-B": 0.5927,
+          "CD274": 0.0936,
+          "PPP1R15A": 0.2065
+        },
+        "CVCL_0320": {
+          "B2M": 1.1459,
+          "HLA-A": 0.366,
+          "HLA-B": 0.9123,
+          "CD274": 1.5515,
+          "PPP1R15A": 0.6146
+        }
+      }
+    },
+    {
+      "drug": "Temuterkib",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.9554,
+      "mean_b2m": 1.0174,
+      "mean_hlab": 0.5711,
+      "mean_cd274": -0.092,
+      "mean_ppp1r15a": 1.2447,
+      "selectivity_score": 1.9554,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 1.0232,
+          "HLA-A": 0.3188,
+          "HLA-B": 0.4266,
+          "CD274": -0.107,
+          "PPP1R15A": 1.0667
+        },
+        "CVCL_0218": {
+          "B2M": 1.051,
+          "HLA-A": 0.4516,
+          "HLA-B": 0.4723,
+          "CD274": 0.1145,
+          "PPP1R15A": 1.4185
+        },
+        "CVCL_0320": {
+          "B2M": 0.9781,
+          "HLA-A": 0.3303,
+          "HLA-B": 0.8143,
+          "CD274": -0.2835,
+          "PPP1R15A": 1.249
+        }
+      }
+    },
+    {
+      "drug": "Celecoxib",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.2741,
+      "mean_b2m": 0.8563,
+      "mean_hlab": 0.905,
+      "mean_cd274": 0.404,
+      "mean_ppp1r15a": 0.6311,
+      "selectivity_score": 1.8701,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.7842,
+          "HLA-A": 0.6951,
+          "HLA-B": 0.6358,
+          "CD274": -0.1273,
+          "PPP1R15A": 0.5363
+        },
+        "CVCL_0218": {
+          "B2M": 0.9023,
+          "HLA-A": 0.4925,
+          "HLA-B": 0.5896,
+          "CD274": -0.0423,
+          "PPP1R15A": 0.6467
+        },
+        "CVCL_0320": {
+          "B2M": 0.8823,
+          "HLA-A": 0.3509,
+          "HLA-B": 1.4896,
+          "CD274": 1.3816,
+          "PPP1R15A": 0.7103
+        }
+      }
+    },
+    {
+      "drug": "Pimitespib",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.855,
+      "mean_b2m": 0.8177,
+      "mean_hlab": 0.557,
+      "mean_cd274": 0.0111,
+      "mean_ppp1r15a": 0.9161,
+      "selectivity_score": 1.8439,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.9261,
+          "HLA-A": 0.5807,
+          "HLA-B": 0.4984,
+          "CD274": 0.4306,
+          "PPP1R15A": 0.7461
+        },
+        "CVCL_0218": {
+          "B2M": 0.7342,
+          "HLA-A": 0.4528,
+          "HLA-B": 0.4779,
+          "CD274": -0.4066,
+          "PPP1R15A": 1.0551
+        },
+        "CVCL_0320": {
+          "B2M": 0.7928,
+          "HLA-A": 0.4074,
+          "HLA-B": 0.6948,
+          "CD274": 0.0094,
+          "PPP1R15A": 0.947
+        }
+      }
+    },
+    {
+      "drug": "LY-2584702 (tosylate salt)",
+      "n_lines": 3,
+      "mean_mhc_sum": 2.1091,
+      "mean_b2m": 0.9875,
+      "mean_hlab": 0.6662,
+      "mean_cd274": 0.2933,
+      "mean_ppp1r15a": 0.5553,
+      "selectivity_score": 1.8158,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8982,
+          "HLA-A": 0.3686,
+          "HLA-B": 0.4465,
+          "CD274": 0.3723,
+          "PPP1R15A": 0.5148
+        },
+        "CVCL_0218": {
+          "B2M": 1.0301,
+          "HLA-A": 0.5679,
+          "HLA-B": 0.7674,
+          "CD274": 0.0438,
+          "PPP1R15A": 0.6548
+        },
+        "CVCL_0320": {
+          "B2M": 1.0343,
+          "HLA-A": 0.4295,
+          "HLA-B": 0.7848,
+          "CD274": 0.4638,
+          "PPP1R15A": 0.4964
+        }
+      }
+    },
+    {
+      "drug": "LJI308",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.7199,
+      "mean_b2m": 0.756,
+      "mean_hlab": 0.5266,
+      "mean_cd274": -0.6477,
+      "mean_ppp1r15a": 0.7408,
+      "selectivity_score": 1.7199,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8173,
+          "HLA-A": 0.2181,
+          "HLA-B": 0.3857,
+          "CD274": -0.4437,
+          "PPP1R15A": 0.6444
+        },
+        "CVCL_0218": {
+          "B2M": 0.7758,
+          "HLA-A": 0.571,
+          "HLA-B": 0.5886,
+          "CD274": -1.7238,
+          "PPP1R15A": 0.6319
+        },
+        "CVCL_0320": {
+          "B2M": 0.6749,
+          "HLA-A": 0.523,
+          "HLA-B": 0.6054,
+          "CD274": 0.2243,
+          "PPP1R15A": 0.946
+        }
+      }
+    },
+    {
+      "drug": "AZD-7648",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.7032,
+      "mean_b2m": 0.8299,
+      "mean_hlab": 0.5488,
+      "mean_cd274": -0.2469,
+      "mean_ppp1r15a": 0.8336,
+      "selectivity_score": 1.7032,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8048,
+          "HLA-A": 0.1423,
+          "HLA-B": 0.4705,
+          "CD274": -2.0484,
+          "PPP1R15A": 0.7938
+        },
+        "CVCL_0218": {
+          "B2M": 0.9208,
+          "HLA-A": 0.4611,
+          "HLA-B": 0.5953,
+          "CD274": -0.4648,
+          "PPP1R15A": 0.8591
+        },
+        "CVCL_0320": {
+          "B2M": 0.7641,
+          "HLA-A": 0.3702,
+          "HLA-B": 0.5805,
+          "CD274": 1.7724,
+          "PPP1R15A": 0.848
+        }
+      }
+    },
+    {
+      "drug": "Bentamapimod",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.82,
+      "mean_b2m": 0.8662,
+      "mean_hlab": 0.3841,
+      "mean_cd274": 0.1426,
+      "mean_ppp1r15a": 0.425,
+      "selectivity_score": 1.6774,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8533,
+          "HLA-A": 0.4737,
+          "HLA-B": 0.107,
+          "CD274": 0.5791,
+          "PPP1R15A": 0.4015
+        },
+        "CVCL_0218": {
+          "B2M": 0.8833,
+          "HLA-A": 0.6247,
+          "HLA-B": 0.3042,
+          "CD274": -0.8412,
+          "PPP1R15A": 0.3984
+        },
+        "CVCL_0320": {
+          "B2M": 0.8619,
+          "HLA-A": 0.6108,
+          "HLA-B": 0.7411,
+          "CD274": 0.69,
+          "PPP1R15A": 0.4751
+        }
+      }
+    },
+    {
+      "drug": "BAY1125976",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.611,
+      "mean_b2m": 0.5832,
+      "mean_hlab": 0.5895,
+      "mean_cd274": -0.313,
+      "mean_ppp1r15a": 1.658,
+      "selectivity_score": 1.611,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.5589,
+          "HLA-A": 0.3697,
+          "HLA-B": 0.3392,
+          "CD274": -0.2859,
+          "PPP1R15A": 1.6803
+        },
+        "CVCL_0218": {
+          "B2M": 0.5052,
+          "HLA-A": 0.6955,
+          "HLA-B": 0.3831,
+          "CD274": -0.555,
+          "PPP1R15A": 1.6077
+        },
+        "CVCL_0320": {
+          "B2M": 0.6854,
+          "HLA-A": 0.2499,
+          "HLA-B": 1.0461,
+          "CD274": -0.0982,
+          "PPP1R15A": 1.686
+        }
+      }
+    },
+    {
+      "drug": "Sapanisertib",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.72,
+      "mean_b2m": 0.6766,
+      "mean_hlab": 0.5052,
+      "mean_cd274": 0.1117,
+      "mean_ppp1r15a": 0.3104,
+      "selectivity_score": 1.6083,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.6791,
+          "HLA-A": 0.4058,
+          "HLA-B": 0.2968,
+          "CD274": 0.1707,
+          "PPP1R15A": 0.3706
+        },
+        "CVCL_0218": {
+          "B2M": 0.5623,
+          "HLA-A": 0.6546,
+          "HLA-B": 0.3252,
+          "CD274": -0.894,
+          "PPP1R15A": 0.2895
+        },
+        "CVCL_0320": {
+          "B2M": 0.7884,
+          "HLA-A": 0.5542,
+          "HLA-B": 0.8935,
+          "CD274": 1.0584,
+          "PPP1R15A": 0.2711
+        }
+      }
+    },
+    {
+      "drug": "Futibatinib",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.617,
+      "mean_b2m": 0.4799,
+      "mean_hlab": 0.3109,
+      "mean_cd274": 0.0604,
+      "mean_ppp1r15a": 0.4596,
+      "selectivity_score": 1.5566,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.487,
+          "HLA-A": 0.8889,
+          "HLA-B": 0.0463,
+          "CD274": -0.4323,
+          "PPP1R15A": 0.4839
+        },
+        "CVCL_0218": {
+          "B2M": 0.4529,
+          "HLA-A": 0.7667,
+          "HLA-B": 0.3226,
+          "CD274": -0.3142,
+          "PPP1R15A": 0.2662
+        },
+        "CVCL_0320": {
+          "B2M": 0.4997,
+          "HLA-A": 0.823,
+          "HLA-B": 0.5639,
+          "CD274": 0.9276,
+          "PPP1R15A": 0.6287
+        }
+      }
+    },
+    {
+      "drug": "Trametinib",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.544,
+      "mean_b2m": 0.7513,
+      "mean_hlab": 0.4956,
+      "mean_cd274": -0.1791,
+      "mean_ppp1r15a": 0.9899,
+      "selectivity_score": 1.544,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.865,
+          "HLA-A": 0.4077,
+          "HLA-B": 0.5032,
+          "CD274": 0.2828,
+          "PPP1R15A": 0.763
+        },
+        "CVCL_0218": {
+          "B2M": 0.4113,
+          "HLA-A": 0.2928,
+          "HLA-B": 0.1135,
+          "CD274": -0.5817,
+          "PPP1R15A": 0.8428
+        },
+        "CVCL_0320": {
+          "B2M": 0.9776,
+          "HLA-A": 0.1908,
+          "HLA-B": 0.8701,
+          "CD274": -0.2383,
+          "PPP1R15A": 1.364
+        }
+      }
+    },
+    {
+      "drug": "PH-797804",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.9106,
+      "mean_b2m": 0.7436,
+      "mean_hlab": 0.754,
+      "mean_cd274": 0.383,
+      "mean_ppp1r15a": 0.4333,
+      "selectivity_score": 1.5276,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.7379,
+          "HLA-A": 0.4811,
+          "HLA-B": 0.7323,
+          "CD274": -0.4496,
+          "PPP1R15A": 0.5532
+        },
+        "CVCL_0218": {
+          "B2M": 0.7247,
+          "HLA-A": 0.4629,
+          "HLA-B": 0.3375,
+          "CD274": 0.0396,
+          "PPP1R15A": 0.1414
+        },
+        "CVCL_0320": {
+          "B2M": 0.7681,
+          "HLA-A": 0.2953,
+          "HLA-B": 1.1921,
+          "CD274": 1.5589,
+          "PPP1R15A": 0.6054
+        }
+      }
+    },
+    {
+      "drug": "ML264",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.5,
+      "mean_b2m": 0.6416,
+      "mean_hlab": 0.4134,
+      "mean_cd274": -0.61,
+      "mean_ppp1r15a": 1.0161,
+      "selectivity_score": 1.5,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.6536,
+          "HLA-A": 0.4724,
+          "HLA-B": 0.2519,
+          "CD274": 0.2458,
+          "PPP1R15A": 0.9192
+        },
+        "CVCL_0218": {
+          "B2M": 0.6534,
+          "HLA-A": 0.5409,
+          "HLA-B": 0.4845,
+          "CD274": -1.9149,
+          "PPP1R15A": 1.0653
+        },
+        "CVCL_0320": {
+          "B2M": 0.6178,
+          "HLA-A": 0.3216,
+          "HLA-B": 0.5039,
+          "CD274": -0.161,
+          "PPP1R15A": 1.0639
+        }
+      }
+    },
+    {
+      "drug": "Decitabine",
+      "n_lines": 2,
+      "mean_mhc_sum": 1.4738,
+      "mean_b2m": 0.5182,
+      "mean_hlab": 0.5189,
+      "mean_cd274": -0.1276,
+      "mean_ppp1r15a": 1.0807,
+      "selectivity_score": 1.4738,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": 0.4218,
+          "HLA-A": 0.5573,
+          "HLA-B": 0.4669,
+          "CD274": 0.5218,
+          "PPP1R15A": 1.1681
+        },
+        "CVCL_0023": {
+          "B2M": 0.6147,
+          "HLA-A": 0.3161,
+          "HLA-B": 0.5708,
+          "CD274": -0.7771,
+          "PPP1R15A": 0.9934
+        }
+      }
+    },
+    {
+      "drug": "Hydroxyfasudil",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.4065,
+      "mean_b2m": 0.7655,
+      "mean_hlab": 0.2636,
+      "mean_cd274": -0.0293,
+      "mean_ppp1r15a": 0.6866,
+      "selectivity_score": 1.4065,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8299,
+          "HLA-A": 0.2524,
+          "HLA-B": 0.2778,
+          "CD274": 0.4602,
+          "PPP1R15A": 0.5941
+        },
+        "CVCL_0218": {
+          "B2M": 0.764,
+          "HLA-A": 0.4808,
+          "HLA-B": 0.2729,
+          "CD274": -0.7221,
+          "PPP1R15A": 0.7522
+        },
+        "CVCL_0320": {
+          "B2M": 0.7026,
+          "HLA-A": 0.3989,
+          "HLA-B": 0.2402,
+          "CD274": 0.1741,
+          "PPP1R15A": 0.7136
+        }
+      }
+    },
+    {
+      "drug": "MK-3903",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.4045,
+      "mean_b2m": 0.7165,
+      "mean_hlab": 0.4589,
+      "mean_cd274": -0.109,
+      "mean_ppp1r15a": 0.7789,
+      "selectivity_score": 1.4045,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.7036,
+          "HLA-A": 0.1412,
+          "HLA-B": 0.2153,
+          "CD274": -0.1202,
+          "PPP1R15A": 0.7403
+        },
+        "CVCL_0218": {
+          "B2M": 0.7609,
+          "HLA-A": 0.3982,
+          "HLA-B": 0.4492,
+          "CD274": -1.0308,
+          "PPP1R15A": 0.6899
+        },
+        "CVCL_0320": {
+          "B2M": 0.6849,
+          "HLA-A": 0.1479,
+          "HLA-B": 0.7122,
+          "CD274": 0.8239,
+          "PPP1R15A": 0.9066
+        }
+      }
+    },
+    {
+      "drug": "Cabozantinib (S-malate)",
+      "n_lines": 2,
+      "mean_mhc_sum": 1.403,
+      "mean_b2m": 0.2618,
+      "mean_hlab": 0.6022,
+      "mean_cd274": 0.0015,
+      "mean_ppp1r15a": 0.5286,
+      "selectivity_score": 1.4015,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": 0.1389,
+          "HLA-A": 0.5398,
+          "HLA-B": 0.5376,
+          "CD274": -0.3659,
+          "PPP1R15A": 0.4678
+        },
+        "CVCL_0023": {
+          "B2M": 0.3848,
+          "HLA-A": 0.5379,
+          "HLA-B": 0.6669,
+          "CD274": 0.3688,
+          "PPP1R15A": 0.5894
+        }
+      }
+    },
+    {
+      "drug": "Methylprednisolone succinate",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.7602,
+      "mean_b2m": 0.7858,
+      "mean_hlab": 0.5743,
+      "mean_cd274": 0.4006,
+      "mean_ppp1r15a": 0.8039,
+      "selectivity_score": 1.3596,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.82,
+          "HLA-A": 0.3842,
+          "HLA-B": 0.3165,
+          "CD274": 0.1863,
+          "PPP1R15A": 0.6106
+        },
+        "CVCL_0218": {
+          "B2M": 0.8018,
+          "HLA-A": 0.4568,
+          "HLA-B": 0.3925,
+          "CD274": 0.0434,
+          "PPP1R15A": 0.8683
+        },
+        "CVCL_0320": {
+          "B2M": 0.7355,
+          "HLA-A": 0.3595,
+          "HLA-B": 1.0138,
+          "CD274": 0.972,
+          "PPP1R15A": 0.9327
+        }
+      }
+    },
+    {
+      "drug": "PF-06260933",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.3316,
+      "mean_b2m": 0.5383,
+      "mean_hlab": 0.5816,
+      "mean_cd274": -0.1357,
+      "mean_ppp1r15a": 0.8256,
+      "selectivity_score": 1.3316,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.5576,
+          "HLA-A": 0.1122,
+          "HLA-B": 0.3547,
+          "CD274": 0.1004,
+          "PPP1R15A": 0.6905
+        },
+        "CVCL_0218": {
+          "B2M": 0.5541,
+          "HLA-A": 0.1886,
+          "HLA-B": 0.7083,
+          "CD274": -1.1742,
+          "PPP1R15A": 0.9239
+        },
+        "CVCL_0320": {
+          "B2M": 0.5033,
+          "HLA-A": 0.3343,
+          "HLA-B": 0.6818,
+          "CD274": 0.6666,
+          "PPP1R15A": 0.8624
+        }
+      }
+    },
+    {
+      "drug": "NVP-BHG712",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.7033,
+      "mean_b2m": 0.8878,
+      "mean_hlab": 0.3636,
+      "mean_cd274": 0.3759,
+      "mean_ppp1r15a": 0.9474,
+      "selectivity_score": 1.3274,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.8922,
+          "HLA-A": 0.519,
+          "HLA-B": 0.3148,
+          "CD274": 0.2475,
+          "PPP1R15A": 0.7869
+        },
+        "CVCL_0218": {
+          "B2M": 0.9159,
+          "HLA-A": 0.4626,
+          "HLA-B": 0.4651,
+          "CD274": -0.6324,
+          "PPP1R15A": 0.8954
+        },
+        "CVCL_0320": {
+          "B2M": 0.8554,
+          "HLA-A": 0.3741,
+          "HLA-B": 0.3109,
+          "CD274": 1.5127,
+          "PPP1R15A": 1.1599
+        }
+      }
+    },
+    {
+      "drug": "ERK5-IN-2",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.3183,
+      "mean_b2m": 0.5859,
+      "mean_hlab": 0.3327,
+      "mean_cd274": -0.2383,
+      "mean_ppp1r15a": 1.4973,
+      "selectivity_score": 1.3183,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.5055,
+          "HLA-A": 0.2422,
+          "HLA-B": 0.3809,
+          "CD274": -0.4452,
+          "PPP1R15A": 1.4733
+        },
+        "CVCL_0218": {
+          "B2M": 0.5819,
+          "HLA-A": 0.5007,
+          "HLA-B": 0.3085,
+          "CD274": -0.6958,
+          "PPP1R15A": 1.5185
+        },
+        "CVCL_0320": {
+          "B2M": 0.6704,
+          "HLA-A": 0.4562,
+          "HLA-B": 0.3086,
+          "CD274": 0.4262,
+          "PPP1R15A": 1.5001
+        }
+      }
+    },
+    {
+      "drug": "Belzutifan",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.3139,
+      "mean_b2m": 0.5126,
+      "mean_hlab": 0.2313,
+      "mean_cd274": -0.4834,
+      "mean_ppp1r15a": 0.273,
+      "selectivity_score": 1.3139,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.5341,
+          "HLA-A": 0.5894,
+          "HLA-B": 0.2142,
+          "CD274": 0.0341,
+          "PPP1R15A": 0.2608
+        },
+        "CVCL_0218": {
+          "B2M": 0.4731,
+          "HLA-A": 0.5298,
+          "HLA-B": 0.2352,
+          "CD274": -0.1148,
+          "PPP1R15A": 0.1359
+        },
+        "CVCL_0320": {
+          "B2M": 0.5305,
+          "HLA-A": 0.591,
+          "HLA-B": 0.2444,
+          "CD274": -1.3696,
+          "PPP1R15A": 0.4224
+        }
+      }
+    },
+    {
+      "drug": "RMC-6236",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.2811,
+      "mean_b2m": 0.766,
+      "mean_hlab": 0.2925,
+      "mean_cd274": -0.3608,
+      "mean_ppp1r15a": 0.8124,
+      "selectivity_score": 1.2811,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.9415,
+          "HLA-A": 0.2439,
+          "HLA-B": 0.3926,
+          "CD274": -0.2559,
+          "PPP1R15A": 0.7784
+        },
+        "CVCL_0218": {
+          "B2M": 0.7025,
+          "HLA-A": 0.3879,
+          "HLA-B": 0.1746,
+          "CD274": -0.6705,
+          "PPP1R15A": 0.7667
+        },
+        "CVCL_0320": {
+          "B2M": 0.6541,
+          "HLA-A": 0.0358,
+          "HLA-B": 0.3104,
+          "CD274": -0.1561,
+          "PPP1R15A": 0.8921
+        }
+      }
+    },
+    {
+      "drug": "Tomivosertib",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.2731,
+      "mean_b2m": 0.7041,
+      "mean_hlab": 0.2181,
+      "mean_cd274": -0.1535,
+      "mean_ppp1r15a": 0.4475,
+      "selectivity_score": 1.2731,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.5984,
+          "HLA-A": 0.3763,
+          "HLA-B": 0.1422,
+          "CD274": 0.1009,
+          "PPP1R15A": 0.3668
+        },
+        "CVCL_0218": {
+          "B2M": 0.7728,
+          "HLA-A": 0.3097,
+          "HLA-B": 0.2897,
+          "CD274": -0.8119,
+          "PPP1R15A": 0.5281
+        },
+        "CVCL_0320": {
+          "B2M": 0.7411,
+          "HLA-A": 0.3667,
+          "HLA-B": 0.2225,
+          "CD274": 0.2505,
+          "PPP1R15A": 0.4475
+        }
+      }
+    },
+    {
+      "drug": "CP21R7",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.1885,
+      "mean_b2m": 0.6803,
+      "mean_hlab": 0.2482,
+      "mean_cd274": -0.5124,
+      "mean_ppp1r15a": 0.9369,
+      "selectivity_score": 1.1885,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.684,
+          "HLA-A": 0.1736,
+          "HLA-B": 0.2111,
+          "CD274": -0.2543,
+          "PPP1R15A": 0.9287
+        },
+        "CVCL_0218": {
+          "B2M": 0.7739,
+          "HLA-A": 0.2527,
+          "HLA-B": 0.2171,
+          "CD274": 0.238,
+          "PPP1R15A": 0.8116
+        },
+        "CVCL_0320": {
+          "B2M": 0.583,
+          "HLA-A": 0.3536,
+          "HLA-B": 0.3164,
+          "CD274": -1.5208,
+          "PPP1R15A": 1.0705
+        }
+      }
+    },
+    {
+      "drug": "Sivelestat (sodium tetrahydrate)",
+      "n_lines": 2,
+      "mean_mhc_sum": 1.1805,
+      "mean_b2m": 0.5297,
+      "mean_hlab": 0.2543,
+      "mean_cd274": -0.0024,
+      "mean_ppp1r15a": 0.9357,
+      "selectivity_score": 1.1805,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": 0.4345,
+          "HLA-A": 0.537,
+          "HLA-B": 0.2056,
+          "CD274": -0.7112,
+          "PPP1R15A": 0.8902
+        },
+        "CVCL_0023": {
+          "B2M": 0.6249,
+          "HLA-A": 0.256,
+          "HLA-B": 0.3031,
+          "CD274": 0.7065,
+          "PPP1R15A": 0.9812
+        }
+      }
+    },
+    {
+      "drug": "Raltitrexed",
+      "n_lines": 2,
+      "mean_mhc_sum": 1.1692,
+      "mean_b2m": 0.3606,
+      "mean_hlab": 0.4123,
+      "mean_cd274": -0.1503,
+      "mean_ppp1r15a": 0.9687,
+      "selectivity_score": 1.1692,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.3806,
+          "HLA-A": 0.3874,
+          "HLA-B": 0.4173,
+          "CD274": -0.8211,
+          "PPP1R15A": 0.8952
+        },
+        "CVCL_0218": {
+          "B2M": 0.3406,
+          "HLA-A": 0.4053,
+          "HLA-B": 0.4072,
+          "CD274": 0.5206,
+          "PPP1R15A": 1.0421
+        }
+      }
+    },
+    {
+      "drug": "AZD2858",
+      "n_lines": 3,
+      "mean_mhc_sum": 1.234,
+      "mean_b2m": 0.7525,
+      "mean_hlab": 0.1336,
+      "mean_cd274": 0.0803,
+      "mean_ppp1r15a": 1.2366,
+      "selectivity_score": 1.1537,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.6028,
+          "HLA-A": 0.0296,
+          "HLA-B": -0.0677,
+          "CD274": -1.3503,
+          "PPP1R15A": 0.9164
+        },
+        "CVCL_0218": {
+          "B2M": 0.7836,
+          "HLA-A": 0.5016,
+          "HLA-B": 0.2621,
+          "CD274": 0.7154,
+          "PPP1R15A": 1.5899
+        },
+        "CVCL_0320": {
+          "B2M": 0.871,
+          "HLA-A": 0.5127,
+          "HLA-B": 0.2064,
+          "CD274": 0.8758,
+          "PPP1R15A": 1.2034
+        }
+      }
+    }
+  ],
+  "bottom_15": [
+    {
+      "drug": "Ixazomib citrate",
+      "n_lines": 2,
+      "mean_mhc_sum": -0.9795,
+      "mean_b2m": -0.138,
+      "mean_hlab": -0.4859,
+      "mean_cd274": 0.075,
+      "mean_ppp1r15a": 1.338,
+      "selectivity_score": -1.0545,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.0164,
+          "HLA-A": -0.2073,
+          "HLA-B": -0.3171,
+          "CD274": -0.7931,
+          "PPP1R15A": 1.335
+        },
+        "CVCL_0218": {
+          "B2M": -0.2924,
+          "HLA-A": -0.504,
+          "HLA-B": -0.6546,
+          "CD274": 0.9431,
+          "PPP1R15A": 1.341
+        }
+      }
+    },
+    {
+      "drug": "Pemetrexed",
+      "n_lines": 2,
+      "mean_mhc_sum": -0.8668,
+      "mean_b2m": -0.3244,
+      "mean_hlab": -0.596,
+      "mean_cd274": 0.192,
+      "mean_ppp1r15a": 0.6511,
+      "selectivity_score": -1.0588,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": -0.3442,
+          "HLA-A": 0.1135,
+          "HLA-B": -0.6302,
+          "CD274": -0.5186,
+          "PPP1R15A": 0.5974
+        },
+        "CVCL_0023": {
+          "B2M": -0.3045,
+          "HLA-A": -0.0063,
+          "HLA-B": -0.5619,
+          "CD274": 0.9025,
+          "PPP1R15A": 0.7048
+        }
+      }
+    },
+    {
+      "drug": "Fingolimod (hydrochloride)",
+      "n_lines": 2,
+      "mean_mhc_sum": -0.6172,
+      "mean_b2m": -0.0597,
+      "mean_hlab": -0.2332,
+      "mean_cd274": 0.4545,
+      "mean_ppp1r15a": 0.0531,
+      "selectivity_score": -1.0717,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.0039,
+          "HLA-A": -0.3294,
+          "HLA-B": -0.1117,
+          "CD274": 1.0007,
+          "PPP1R15A": 0.1659
+        },
+        "CVCL_0218": {
+          "B2M": -0.1155,
+          "HLA-A": -0.3193,
+          "HLA-B": -0.3546,
+          "CD274": -0.0916,
+          "PPP1R15A": -0.0596
+        }
+      }
+    },
+    {
+      "drug": "Clofarabine",
+      "n_lines": 2,
+      "mean_mhc_sum": -1.1351,
+      "mean_b2m": -0.3369,
+      "mean_hlab": -0.5322,
+      "mean_cd274": -0.4439,
+      "mean_ppp1r15a": 0.3983,
+      "selectivity_score": -1.1351,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": -0.2353,
+          "HLA-A": -0.2584,
+          "HLA-B": -0.5897,
+          "CD274": -0.0288,
+          "PPP1R15A": 0.442
+        },
+        "CVCL_0023": {
+          "B2M": -0.4385,
+          "HLA-A": -0.2736,
+          "HLA-B": -0.4746,
+          "CD274": -0.859,
+          "PPP1R15A": 0.3546
+        }
+      }
+    },
+    {
+      "drug": "Fluvoxamine",
+      "n_lines": 2,
+      "mean_mhc_sum": -1.1601,
+      "mean_b2m": -0.3491,
+      "mean_hlab": -0.5102,
+      "mean_cd274": 0.0552,
+      "mean_ppp1r15a": 0.3287,
+      "selectivity_score": -1.2153,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": -0.4165,
+          "HLA-A": -0.2638,
+          "HLA-B": -0.5206,
+          "CD274": -0.3002,
+          "PPP1R15A": 0.1597
+        },
+        "CVCL_0023": {
+          "B2M": -0.2818,
+          "HLA-A": -0.3376,
+          "HLA-B": -0.4998,
+          "CD274": 0.4106,
+          "PPP1R15A": 0.4977
+        }
+      }
+    },
+    {
+      "drug": "Dexamethasone",
+      "n_lines": 2,
+      "mean_mhc_sum": -1.2575,
+      "mean_b2m": -0.2103,
+      "mean_hlab": -0.5301,
+      "mean_cd274": -0.5593,
+      "mean_ppp1r15a": -0.3187,
+      "selectivity_score": -1.2575,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.2713,
+          "HLA-A": -0.7736,
+          "HLA-B": -0.7056,
+          "CD274": -1.0165,
+          "PPP1R15A": -0.2264
+        },
+        "CVCL_0218": {
+          "B2M": -0.1493,
+          "HLA-A": -0.2607,
+          "HLA-B": -0.3546,
+          "CD274": -0.1021,
+          "PPP1R15A": -0.411
+        }
+      }
+    },
+    {
+      "drug": "Lactate (calcium)",
+      "n_lines": 2,
+      "mean_mhc_sum": -0.8827,
+      "mean_b2m": -0.403,
+      "mean_hlab": -0.259,
+      "mean_cd274": 0.5663,
+      "mean_ppp1r15a": -0.0026,
+      "selectivity_score": -1.449,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.3779,
+          "HLA-A": -0.1011,
+          "HLA-B": -0.0852,
+          "CD274": 0.5597,
+          "PPP1R15A": -0.0133
+        },
+        "CVCL_0218": {
+          "B2M": -0.4281,
+          "HLA-A": -0.3403,
+          "HLA-B": -0.4328,
+          "CD274": 0.5729,
+          "PPP1R15A": 0.008
+        }
+      }
+    },
+    {
+      "drug": "Homoharringtonine",
+      "n_lines": 2,
+      "mean_mhc_sum": -0.9168,
+      "mean_b2m": -0.2739,
+      "mean_hlab": -0.4608,
+      "mean_cd274": 0.8824,
+      "mean_ppp1r15a": 3.5812,
+      "selectivity_score": -1.7992,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.3426,
+          "HLA-A": 0.0956,
+          "HLA-B": -0.4658,
+          "CD274": 1.0672,
+          "PPP1R15A": 3.6348
+        },
+        "CVCL_0218": {
+          "B2M": -0.8904,
+          "HLA-A": -0.4599,
+          "HLA-B": -0.4558,
+          "CD274": 0.6976,
+          "PPP1R15A": 3.5277
+        }
+      }
+    },
+    {
+      "drug": "Tofacitinib",
+      "n_lines": 2,
+      "mean_mhc_sum": -2.105,
+      "mean_b2m": -0.6905,
+      "mean_hlab": -1.0961,
+      "mean_cd274": -1.6865,
+      "mean_ppp1r15a": 0.3241,
+      "selectivity_score": -2.105,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.8408,
+          "HLA-A": -0.241,
+          "HLA-B": -1.425,
+          "CD274": -1.635,
+          "PPP1R15A": 0.454
+        },
+        "CVCL_0218": {
+          "B2M": -0.5401,
+          "HLA-A": -0.3959,
+          "HLA-B": -0.7672,
+          "CD274": -1.7379,
+          "PPP1R15A": 0.1941
+        }
+      }
+    },
+    {
+      "drug": "Tofacitinib (citrate)",
+      "n_lines": 2,
+      "mean_mhc_sum": -2.1568,
+      "mean_b2m": -0.7804,
+      "mean_hlab": -0.9224,
+      "mean_cd274": -2.6193,
+      "mean_ppp1r15a": 0.3512,
+      "selectivity_score": -2.1568,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.8834,
+          "HLA-A": -0.2837,
+          "HLA-B": -0.895,
+          "CD274": -1.9521,
+          "PPP1R15A": 0.5908
+        },
+        "CVCL_0218": {
+          "B2M": -0.6774,
+          "HLA-A": -0.6242,
+          "HLA-B": -0.9498,
+          "CD274": -3.2866,
+          "PPP1R15A": 0.1116
+        }
+      }
+    },
+    {
+      "drug": "Belinostat",
+      "n_lines": 2,
+      "mean_mhc_sum": -1.6974,
+      "mean_b2m": -0.418,
+      "mean_hlab": -0.9498,
+      "mean_cd274": 0.7392,
+      "mean_ppp1r15a": -0.0623,
+      "selectivity_score": -2.4366,
+      "per_line": {
+        "CVCL_0218": {
+          "B2M": -0.485,
+          "HLA-A": -0.4701,
+          "HLA-B": -0.978,
+          "CD274": -0.2628,
+          "PPP1R15A": -0.1161
+        },
+        "CVCL_0023": {
+          "B2M": -0.351,
+          "HLA-A": -0.1891,
+          "HLA-B": -0.9216,
+          "CD274": 1.7412,
+          "PPP1R15A": -0.0085
+        }
+      }
+    },
+    {
+      "drug": "SBI-0640756",
+      "n_lines": 3,
+      "mean_mhc_sum": -1.7329,
+      "mean_b2m": -0.104,
+      "mean_hlab": -0.7599,
+      "mean_cd274": 1.1329,
+      "mean_ppp1r15a": -0.3532,
+      "selectivity_score": -2.8658,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": 0.0483,
+          "HLA-A": -2.0972,
+          "HLA-B": 0.147,
+          "CD274": 0.262,
+          "PPP1R15A": 0.2765
+        },
+        "CVCL_0218": {
+          "B2M": -0.4129,
+          "HLA-A": -0.5546,
+          "HLA-B": -1.5667,
+          "CD274": 0.8016,
+          "PPP1R15A": -2.592
+        },
+        "CVCL_0320": {
+          "B2M": 0.0525,
+          "HLA-A": 0.0448,
+          "HLA-B": -0.8599,
+          "CD274": 2.3351,
+          "PPP1R15A": 1.2559
+        }
+      }
+    },
+    {
+      "drug": "Panobinostat",
+      "n_lines": 2,
+      "mean_mhc_sum": -3.9531,
+      "mean_b2m": -1.2719,
+      "mean_hlab": -1.7228,
+      "mean_cd274": 0.9937,
+      "mean_ppp1r15a": -0.1966,
+      "selectivity_score": -4.9468,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.6936,
+          "HLA-A": -0.7361,
+          "HLA-B": -1.581,
+          "CD274": 1.9473,
+          "PPP1R15A": -0.0192
+        },
+        "CVCL_0218": {
+          "B2M": -1.8503,
+          "HLA-A": -1.1807,
+          "HLA-B": -1.8645,
+          "CD274": 0.04,
+          "PPP1R15A": -0.3739
+        }
+      }
+    },
+    {
+      "drug": "Encorafenib",
+      "n_lines": 3,
+      "mean_mhc_sum": -4.2682,
+      "mean_b2m": -1.7736,
+      "mean_hlab": -0.8057,
+      "mean_cd274": 1.8614,
+      "mean_ppp1r15a": -2.344,
+      "selectivity_score": -6.1296,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -0.5054,
+          "HLA-A": -1.515,
+          "HLA-B": -2.4033,
+          "CD274": 2.0174,
+          "PPP1R15A": -2.735
+        },
+        "CVCL_0218": {
+          "B2M": -0.7749,
+          "HLA-A": -1.8079,
+          "HLA-B": -0.3753,
+          "CD274": -0.29,
+          "PPP1R15A": -1.4686
+        },
+        "CVCL_0320": {
+          "B2M": -4.0406,
+          "HLA-A": -1.7437,
+          "HLA-B": 0.3614,
+          "CD274": 3.8568,
+          "PPP1R15A": -2.8283
+        }
+      }
+    },
+    {
+      "drug": "Erdafitinib ",
+      "n_lines": 3,
+      "mean_mhc_sum": -7.0798,
+      "mean_b2m": -1.5874,
+      "mean_hlab": -2.6994,
+      "mean_cd274": 1.5713,
+      "mean_ppp1r15a": -2.2301,
+      "selectivity_score": -8.6511,
+      "per_line": {
+        "CVCL_0023": {
+          "B2M": -1.0208,
+          "HLA-A": -2.3818,
+          "HLA-B": -3.3371,
+          "CD274": 1.0004,
+          "PPP1R15A": -1.8277
+        },
+        "CVCL_0218": {
+          "B2M": -1.2807,
+          "HLA-A": -3.9147,
+          "HLA-B": -3.8897,
+          "CD274": 0.5229,
+          "PPP1R15A": -2.7054
+        },
+        "CVCL_0320": {
+          "B2M": -2.4606,
+          "HLA-A": -2.0824,
+          "HLA-B": -0.8715,
+          "CD274": 3.1907,
+          "PPP1R15A": -2.1572
+        }
+      }
+    }
+  ]
+}

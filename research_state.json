@@ -1,0 +1,305 @@
+{
+  "project": "CellGemma T-Cell <-> Tumor Sensitization Loop",
+  "iteration": 9,
+  "max_iterations": 15,
+  "verified_findings": {
+    "modal_a549_drug_screen_v3": {
+      "dataset": "tahoe",
+      "tumor": "A549 (NSCLC)",
+      "n_obs_per_stage_b_compound": 60,
+      "top_hits": [
+        {"rank": 1, "compound": "Afatinib", "b2m_mean_lfc": 0.0987, "pct_gt_0_05": 80.0, "tstat": 6.505, "stress_flagged": false},
+        {"rank": 2, "compound": "Erlotinib", "b2m_mean_lfc": 0.0851, "pct_gt_0_05": 95.0, "tstat": 6.86, "stress_flagged": false},
+        {"rank": 3, "compound": "Binimetinib", "b2m_mean_lfc": 0.0666, "pct_gt_0_05": 85.0, "tstat": 10.379, "stress_flagged": false}
+      ],
+      "tahoe_ground_truth_a549_0.5uM": {
+        "Erlotinib": {"b2m_measured_log2fc": 0.4213, "hla_a_measured_log2fc": 0.4831, "cd274_measured_log2fc": -0.1256, "pearson_r": 0.5127},
+        "Decitabine": {"b2m_measured_log2fc": 0.6147, "cd274_measured_log2fc": -0.7771, "pearson_r": 0.4421},
+        "Afatinib": {"b2m_measured_log2fc": 0.2142, "hla_a_measured_log2fc": 0.2115, "cd274_measured_log2fc": 0.3243, "pearson_r": 0.7614},
+        "Binimetinib": {"b2m_measured_log2fc": 0.7225, "cd274_measured_log2fc": 0.7853, "pearson_r": 0.6489},
+        "Panobinostat": {"b2m_measured_log2fc": -0.6936, "cd274_measured_log2fc": 1.9473, "pearson_r": 0.0089}
+      }
+    },
+    "modal_v4_dose_lovo_synergy": {
+      "runtime_sec": 441.66,
+      "n_jobs": 660,
+      "lovo_colorectal_hits": [
+        {"compound": "Binimetinib_0.5uM", "immune_score": 0.23243, "b2m": 0.07447, "hla_a": 0.07943, "hla_b": 0.07853, "stress_flagged": false},
+        {"compound": "Afatinib_0.5uM", "immune_score": 0.19748, "b2m": 0.16175, "hla_b": 0.02195, "stress_flagged": false},
+        {"compound": "Trametinib_0.5uM", "immune_score": 0.18017, "b2m": 0.13212, "hla_b": 0.03545, "stress_flagged": false}
+      ],
+      "a549_synergy_hits_4096tok": [
+        {"combo": "Combo_Afatinib+IFNG", "b2m": 0.1992, "synergy_over_afatinib": 0.04632, "hla_a_delta": 0.01821, "hla_b_delta": 0.02376, "hla_c_delta": 0.00612},
+        {"combo": "Combo_Trametinib+IFNG", "b2m": 0.18058, "irf1": 0.01534}
+      ],
+      "dead_ends": [
+        "Erlotinib failed in LoVo colorectal (immune_score=-0.02675, suppressed HLA-C -0.0970 and STAT1 -0.2711, stress_flagged=True)",
+        "Drug-drug combos (Afatinib+Binimetinib, Erlotinib+Binimetinib, Erlotinib+Decitabine) showed negative synergy on B2M in A549",
+        "Binimetinib 5.0 uM collapsed MHC-I in A549 (B2M -0.0475, HLA-B -0.0828); 0.5 uM is optimal",
+        "2048 max_new_tokens truncated 93-100% of A549/LoVo outputs; 4096 max_new_tokens achieved 0.0% truncation"
+      ]
+    },
+    "kaggle_k562_crispr_validation": {
+      "dataset": "k562",
+      "n_obs_per_target": 10,
+      "top_hits": [
+        {"target": "PTPN2_KD", "wars1_mean_lfc": 0.1381, "wars1_pct_gt_0_05": 100.0, "txnip_mean_lfc": 0.3034, "myc_mean_lfc": -0.1646},
+        {"target": "SETDB1_KD", "txnip_mean_lfc": 0.3338, "btg1_mean_lfc": 0.302, "mdk_mean_lfc": 0.3237, "myc_mean_lfc": -0.1382},
+        {"target": "HDAC1_KD", "txnip_mean_lfc": 0.3152, "btg1_mean_lfc": 0.3222, "myc_mean_lfc": -0.1816}
+      ],
+      "dead_ends": [
+        "PTPN2_HDAC1_DKD blunted PTPN2_KD's WARS1 induction (dropped from 100% to 10% consistency)"
+      ]
+    },
+    "modal_v5_ifng_factorial": {
+      "runtime_sec": 522.85,
+      "n_jobs": 450,
+      "max_new_tokens": 4096,
+      "truncation_pct": 0.0,
+      "lovo_best_combo": {
+        "combo": "Combo_Binimetinib+IFNG",
+        "immune_score": 0.4279,
+        "synergy_over_max_single": 0.20765,
+        "b2m_mean": 0.13938,
+        "hla_a_mean": 0.11376,
+        "hla_b_mean": 0.16775,
+        "cd274_mean": 0.00119,
+        "stress_flagged": false
+      },
+      "a549_best_combo": {
+        "combo": "Combo_Afatinib+IFNG",
+        "immune_score": 0.19892,
+        "synergy_over_max_single": 0.12237,
+        "b2m_mean": 0.18201,
+        "hla_a_mean": 0.0198,
+        "cd274_mean": 0.00119,
+        "stress_flagged": false
+      },
+      "negative_control": "Panobinostat_0.5uM in A549: immune_score=-0.06924, HLA-B=-0.13465, STAT1=-0.10288"
+    },
+    "kaggle_k562_crispr_round2": {
+      "dataset": "k562",
+      "n_obs_per_target": 10,
+      "hits": [
+        {"target": "PTPN2_SETDB1_DKD", "wars1_mean_lfc": 0.1224, "wars1_pct_gt_0_05": 70.0, "txnip_mean_lfc": 0.3068, "myc_mean_lfc": -0.1286},
+        {"target": "PTPN2_DNMT1_DKD", "wars1_mean_lfc": 0.0725, "wars1_pct_gt_0_05": 30.0, "myc_mean_lfc": -0.2828, "txnip_mean_lfc": 0.2942},
+        {"target": "MAP2K1_KD", "wars1_mean_lfc": 0.0935, "wars1_pct_gt_0_05": 50.0, "txnip_mean_lfc": 0.2934, "myc_mean_lfc": -0.1382},
+        {"target": "EGFR_KD", "wars1_mean_lfc": 0.0784, "wars1_pct_gt_0_05": 40.0, "txnip_mean_lfc": 0.348, "myc_mean_lfc": -0.1382}
+      ],
+      "takeaways": [
+        "PTPN2_SETDB1_DKD preserves most of PTPN2_KD's WARS1 induction (70% vs 100%, unlike PTPN2_HDAC1_DKD which dropped to 10%)",
+        "PTPN2_DNMT1_DKD gave strongest MYC repression (-0.2828, 100% < -0.05) but partially blunted WARS1 (30%)",
+        "MAP2K1_KD and EGFR_KD partially phenocopy WARS1/TXNIP/MYC axis (MAP2K1_KD 50% > 0.05 vs EGFR_KD 40%)"
+      ]
+    },
+    "modal_v6_colo205_factorial": {
+      "runtime_sec": 430.69,
+      "n_jobs": 300,
+      "cell_line": "COLO 205 (CVCL_0218, BRAF-mutant colon)",
+      "max_new_tokens": 4096,
+      "best_combo": {
+        "combo": "Combo_Binimetinib+IFNG",
+        "immune_score": 0.45825,
+        "b2m_mean": 0.18631,
+        "b2m_synergy_over_max_single": 0.07169,
+        "hla_a_mean": 0.18841,
+        "hla_a_synergy_over_max_single": 0.03288,
+        "cd274_mean": 0.00119,
+        "stress_flagged": true,
+        "ppp1r15a_mean": 0.23914
+      },
+      "single_drug_best": {
+        "drug": "Binimetinib_0.5uM",
+        "immune_score": 0.29232,
+        "stress_flagged": false
+      },
+      "tahoe_ground_truth_0.5uM": {
+        "across_drug_b2m_pearson_r": 0.3865,
+        "across_drug_b2m_n": 6,
+        "afatinib_pearson_r": 0.8214,
+        "afatinib_sign_agree_pct": 72.7
+      }
+    },
+    "kaggle_k562_crispr_round3": {
+      "dataset": "k562",
+      "n_obs_per_target": 10,
+      "hits": [
+        {"target": "PTPN2_EGFR_DKD", "wars1_mean_lfc": 0.185, "wars1_pct_gt_0_05": 90.0, "txnip_mean_lfc": 0.3051, "myc_mean_lfc": -0.1482},
+        {"target": "PTPN2_MAP2K1_DKD", "wars1_mean_lfc": 0.1209, "wars1_pct_gt_0_05": 80.0, "txnip_mean_lfc": 0.2958, "myc_mean_lfc": -0.1734}
+      ],
+      "negative_controls": [
+        {"target": "STAT1_KD", "wars1_mean_lfc": 0.0408, "wars1_pct_gt_0_05": 0.0, "stat1_mean_lfc": -0.0115},
+        {"target": "MYC_KD", "wars1_mean_lfc": 0.0408, "wars1_pct_gt_0_05": 0.0, "myc_mean_lfc": -0.1325}
+      ],
+      "takeaways": [
+        "PTPN2_EGFR_DKD exceeded PTPN2_KD alone on WARS1 (0.1850 vs 0.1381, 90% > 0.05), showing genetic synergy",
+        "STAT1_KD and MYC_KD produced 0.0% WARS1 > 0.05, confirming WARS1 is not a generic MYC-repression artifact"
+      ]
+    },
+    "modal_v7_lowdose_titration": {
+      "runtime_sec": 453.04,
+      "n_jobs": 360,
+      "max_new_tokens": 4096,
+      "a549_stress_cleared_hit": {
+        "combo": "Combo_Binimetinib_0.25uM+IFNG",
+        "immune_score": 0.16769,
+        "b2m_mean": 0.15114,
+        "b2m_pct_gt_0_05": 100.0,
+        "b2m_tstat": 5.986,
+        "ppp1r15a_mean": 0.18352,
+        "stress_flagged": false
+      },
+      "colo205_stress_cleared_hit": {
+        "combo": "Combo_Afatinib_0.25uM+IFNG",
+        "immune_score": 0.16575,
+        "b2m_mean": 0.15259,
+        "b2m_pct_gt_0_05": 100.0,
+        "b2m_tstat": 7.019,
+        "ppp1r15a_mean": 0.19401,
+        "stress_flagged": false,
+        "cd274_mean": 0.00119
+      },
+      "colo205_max_b2m_hit": {
+        "combo": "Combo_Binimetinib_0.1uM+IFNG",
+        "immune_score": 0.42078,
+        "b2m_mean": 0.22943,
+        "b2m_tstat": 11.846,
+        "stress_flagged": true
+      }
+    },
+    "kaggle_k562_crispr_round4": {
+      "dataset": "k562",
+      "n_obs_per_target": 10,
+      "epistasis_results": [
+        {"target": "PTPN2_EGFR_DKD", "wars1_mean_lfc": 0.185, "wars1_pct_gt_0_05": 90.0},
+        {"target": "PTPN2_KD", "wars1_mean_lfc": 0.1381, "wars1_pct_gt_0_05": 100.0},
+        {"target": "PTPN2_STAT1_DKD", "wars1_mean_lfc": 0.1159, "wars1_pct_gt_0_05": 60.0},
+        {"target": "PTPN2_EGFR_STAT1_TKD", "wars1_mean_lfc": 0.0911, "wars1_pct_gt_0_05": 50.0, "txnip_mean_lfc": 0.3484, "myc_mean_lfc": -0.1504}
+      ],
+      "takeaway": "STAT1 knockdown reduced PTPN2+EGFR WARS1 synergy by ~51% (0.1850 -> 0.0911, 90% -> 50%), demonstrating STAT1 dependence of the WARS1 axis while TXNIP/BTG1/MYC remained STAT1-independent."
+    },
+    "round6_ht29_factorial": {
+      "runtime_sec": 461.3,
+      "n_jobs": 300,
+      "cell_line": "HT-29 (CVCL_0320, BRAF-mutant colon)",
+      "max_new_tokens": 4096,
+      "ifng_alone_immune_score": 0.49587,
+      "best_single_drug": {
+        "drug": "Trametinib_0.5uM",
+        "immune_score": 0.3023,
+        "b2m_mean": 0.25217,
+        "b2m_pct_gt_0_05": 90.0
+      },
+      "best_combo": {
+        "combo": "Combo_Binimetinib+IFNG",
+        "immune_score": 0.33878,
+        "b2m_mean": 0.17882
+      },
+      "tahoe_ground_truth_0.5uM": {
+        "across_drug_b2m_pearson_r": 0.9374,
+        "across_drug_b2m_n": 3,
+        "afatinib_r": 0.6124,
+        "trametinib_r": 0.5565,
+        "binimetinib_r": 0.3351,
+        "sign_agreement_all_3_pct": 72.7
+      },
+      "biomarker_discovery": "Drug+IFNG synergy scales inversely with baseline IFNG responsiveness across 4 tumor lines: A549 (IFNG=0.032, 6.3x gain) > LoVo (0.220, 1.94x) > COLO 205 (0.367, 1.25x) > HT-29 (0.496, ceiling saturated)."
+    },
+    "kaggle_k562_crispr_round5": {
+      "dataset": "k562",
+      "n_obs_per_target": 10,
+      "hits": [
+        {"target": "PTPN2_ADAR_DKD", "wars1_mean_lfc": 0.1487, "wars1_pct_gt_0_05": 100.0, "myc_mean_lfc": -0.2335, "txnip_mean_lfc": 0.2961},
+        {"target": "SOCS1_KD", "wars1_mean_lfc": 0.1052, "wars1_pct_gt_0_05": 70.0, "txnip_mean_lfc": 0.3379, "myc_mean_lfc": -0.1391},
+        {"target": "ADAR_KD", "wars1_mean_lfc": 0.0554, "wars1_pct_gt_0_05": 30.0, "myc_mean_lfc": -0.2365},
+        {"target": "KDM1A_KD", "wars1_mean_lfc": 0.0686, "wars1_pct_gt_0_05": 20.0, "txnip_mean_lfc": 0.3683, "btg1_mean_lfc": 0.307}
+      ],
+      "takeaways": [
+        "PTPN2_ADAR_DKD combined 100% consistent WARS1 (+0.1487) with deep MYC repression (-0.2335, 100% < -0.05)",
+        "SOCS1_KD emerged as #2 single-gene WARS1 inducer (+0.1052, 70% > 0.05), validating the JAK-STAT negative-regulator axis alongside PTPN2"
+      ]
+    },
+    "round7_cdk46_braf_screen": {
+      "runtime_sec": 470.76,
+      "n_jobs": 420,
+      "max_new_tokens": 4096,
+      "a549_hits": [
+        {"label": "Combo_Abemaciclib+IFNG", "immune_score": 0.09085, "b2m_mean": 0.10712, "stress_flagged": false},
+        {"label": "Combo_Dabrafenib+IFNG", "immune_score": 0.09058, "b2m_mean": 0.11198, "b2m_pct_gt_0_05": 100.0, "stress_flagged": false},
+        {"label": "Vemurafenib_0.5uM", "immune_score": 0.0924, "b2m_mean": 0.10709, "stress_flagged": false}
+      ],
+      "model_failure_mode": "CellGemma predicted Encorafenib 0.5uM as #1 in COLO 205 (+0.24963, 76.7% truncation), whereas Tahoe-100M measures severe MHC-I collapse (-0.775 B2M, -1.808 HLA-A in COLO 205; -4.041 B2M in HT-29; +2.017 CD274 in A549), exposing positive mean_delta_global default-shift bias under truncation/cytotoxicity."
+    },
+    "round8_pancreas_melanoma": {
+      "runtime_sec": 519.54,
+      "n_jobs": 360,
+      "max_new_tokens": 4096,
+      "lox_imvi_melanoma": {
+        "best_combo": "Combo_Trametinib+IFNG",
+        "immune_score": 0.6951,
+        "b2m_mean": 0.31605,
+        "hla_a_mean": 0.17048,
+        "hla_b_mean": 0.2058,
+        "truncation_pct": 0.0,
+        "runner_up_combo": {"label": "Combo_Binimetinib+IFNG", "immune_score": 0.55591, "ppp1r15a": 0.20308},
+        "best_unflagged_single": {"label": "Binimetinib_0.5uM", "immune_score": 0.38303, "stress_flagged": false},
+        "dabrafenib_unflagged": {"label": "Dabrafenib_0.5uM", "immune_score": 0.34695, "stress_flagged": false}
+      },
+      "hs766t_pancreas": {
+        "best_combo": "Combo_Binimetinib+IFNG",
+        "immune_score": 0.37333,
+        "ifng_alone": 0.2474,
+        "b2m_mean": 0.16095,
+        "hla_a_mean": 0.10144,
+        "hla_b_mean": 0.0759,
+        "ppp1r15a": 0.21187,
+        "truncation_pct": 0.0
+      }
+    },
+    "track3_v3_pancancer_coevolution": {
+      "runtime_sec": 663.25,
+      "n_jobs": 360,
+      "max_new_tokens": 4096,
+      "tumor_truncation_pct_all_arms": 0.0,
+      "tcell_truncation_pct_all_arms": 0.0,
+      "lox_imvi_melanoma": {
+        "untreated_t3": {"tumor_score": 0.74677, "ppp1r15a": 0.50452, "tcell_eff": 5.93159, "ratio": 8.2406, "escape_pct": 0.0},
+        "trametinib_0.25uM_t3": {"tumor_score": 0.29617, "ppp1r15a": 0.17991, "tcell_eff": 8.11553, "ratio": 8.0398, "engaged_pct": 90.0},
+        "binimetinib_0.25uM_t3": {"tumor_score": 0.37122, "ppp1r15a": 0.22014, "tcell_eff": 8.68046, "ratio": 8.2637, "engaged_pct": 100.0, "reinforced_pct": 100.0, "escape_pct": 0.0},
+        "dabrafenib_0.25uM_t3": {"tumor_score": 0.12599, "ppp1r15a": 0.21594, "tcell_eff": 8.48621, "ratio": 7.0759, "engaged_pct": 90.0}
+      },
+      "hs766t_pancreas": {
+        "untreated_t3": {"tumor_score": 0.32916, "ppp1r15a": 0.37579, "tcell_eff": 6.35644, "ratio": 6.5295, "escape_pct": 20.0},
+        "binimetinib_0.25uM_t3": {"tumor_score": 0.17159, "ppp1r15a": 0.41182, "tcell_eff": 7.04134, "ratio": 5.4849, "escape_pct": 0.0}
+      },
+      "takeaways": [
+        "0.0% truncation across all 360 tumor and CD8+ T-cell generations",
+        "In IFN-gamma-hot LOX-IMVI melanoma, low-dose 0.25 uM Trametinib cleared ER stress all 3 turns (PPP1R15A=0.180 vs 0.505 Untreated) and Binimetinib 0.25 uM drove peak T-cell effector output (+8.68 vs +5.93 Untreated, +46.3%, 100% engaged/reinforced, 0% escape)",
+        "In cold Hs 766T PDAC, Binimetinib 0.25 uM abolished tumor escape (0% vs 20% Untreated) and raised T-cell effector output (+7.04 vs +6.36) but underperformed 0.5 uM on raw MHC-I amplitude"
+      ]
+    },
+    "tahoe_full_library_mining_379_drugs": {
+      "n_drugs": 379,
+      "scanned_rows": 4455,
+      "dose": "0.5 uM",
+      "top_experimental_superstars": [
+        {"rank": 1, "drug": "XRK3F2", "pathway": "p62/SQSTM1 autophagy", "mhc_sum": 3.581, "b2m": 1.432, "cd274": -0.16, "ppp1r15a": 0.192},
+        {"rank": 2, "drug": "9-ING-41", "pathway": "GSK-3b (Elraglusib)", "mhc_sum": 3.457, "b2m": 1.307, "cd274": -0.287, "ppp1r15a": 0.326},
+        {"rank": 3, "drug": "GSK1059615", "pathway": "PI3K/mTOR", "mhc_sum": 3.407, "b2m": 1.409, "cd274": -0.349, "ppp1r15a": 0.379},
+        {"rank": 6, "drug": "Ipatasertib", "pathway": "AKT", "mhc_sum": 2.405, "b2m": 0.687, "cd274": -0.533, "ppp1r15a": -0.948},
+        {"rank": 7, "drug": "ULK-101", "pathway": "ULK1 autophagy", "mhc_sum": 2.394, "b2m": 1.095, "cd274": -0.74, "ppp1r15a": 0.63}
+      ],
+      "bottom_negative_controls": [
+        {"drug": "Tofacitinib (citrate)", "mhc_sum": -2.157, "cd274": -2.619},
+        {"drug": "Panobinostat", "mhc_sum": -3.953, "cd274": 0.994},
+        {"drug": "Encorafenib", "mhc_sum": -4.268, "cd274": 1.861},
+        {"drug": "Erdafitinib", "mhc_sum": -7.08, "cd274": 1.571}
+      ]
+    }
+  },
+  "next_hypotheses": {
+    "modal_agent_ready": "Iteration 10 (compiled, paused per user request): (A) round9_tahoe_superstars_screen.py (420 jobs) benchmarking CellGemma on XRK3F2, 9-ING-41, GSK1059615, Ipatasertib, ULK-101 vs Tofacitinib & Erdafitinib +/- IFNG; (B) run_direct_tcell_drug_safety.py (360 jobs) testing direct CD8+ T-cell drug safety/potentiation across MEKi, EGFRi, BRAFi, CDK4/6i, AKTi, GSK-3bi vs Panobinostat; (C) 3 additional organ lineages already extracted (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric).",
+    "kaggle_agent": "K562 Round 6 queued (PTPN2_SOCS1_DKD, PTPN2_EGFR_ADAR_TKD, SOCS1_EGFR_DKD, SOCS1_STAT1_DKD)."
+  },
+  "in_flight": {}
+}

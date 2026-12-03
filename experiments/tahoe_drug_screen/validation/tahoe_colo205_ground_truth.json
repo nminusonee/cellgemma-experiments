@@ -1,0 +1,2312 @@
+[
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.17911283671855927,
+    "padj": 0.0029934770427644253
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.9033145904541016,
+    "padj": 0.0
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.3004949986934662,
+    "padj": 0.016193978488445282
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.3002248704433441,
+    "padj": 7.069687890659537e-11
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.06769073754549026,
+    "padj": 0.3792804777622223
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.3971148133277893,
+    "padj": 1.1971308072991106e-14
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.48722589015960693,
+    "padj": 0.05227258801460266
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.007329193875193596,
+    "padj": 0.9765231609344482
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.48979607224464417,
+    "padj": 0.3359495997428894
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.2230311930179596,
+    "padj": 0.16691192984580994
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.3613860309123993,
+    "padj": 0.007019125856459141
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": 0.4366224408149719,
+    "padj": 0.00011738765169866383
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.7921455502510071,
+    "padj": null
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 1.5722849369049072,
+    "padj": 0.13800357282161713
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -1.5422286987304688,
+    "padj": null
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.37280982732772827,
+    "padj": null
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.9467160701751709,
+    "padj": null
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 2.0923712253570557,
+    "padj": 0.036877937614917755
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.06975716352462769,
+    "padj": 0.6144996881484985
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.8490325212478638,
+    "padj": 1.0663881313511858e-42
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.15770411491394043,
+    "padj": 0.5043261051177979
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.08448357880115509,
+    "padj": 0.6149734854698181
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.20579414069652557,
+    "padj": 0.04948188364505768
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.07033072412014008,
+    "padj": 0.42369237542152405
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.5114296674728394,
+    "padj": 4.822827301230589e-15
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.6122707724571228,
+    "padj": 6.939567951661312e-30
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.37780699133872986,
+    "padj": 0.07085169106721878
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.12817487120628357,
+    "padj": 0.4258621335029602
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": 0.3147013485431671,
+    "padj": 5.890796091989614e-05
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": 0.21025389432907104,
+    "padj": 3.7636759770975914e-06
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.3952786326408386,
+    "padj": 0.684285581111908
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.28049930930137634,
+    "padj": 0.6291584968566895
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": -2.0556747913360596,
+    "padj": null
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.07694442570209503,
+    "padj": 0.956766664981842
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": 1.61452054977417,
+    "padj": 0.0004744575126096606
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.22760598361492157,
+    "padj": 0.6846562623977661
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.010437777265906334,
+    "padj": 0.9858589768409729
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.07247500121593475,
+    "padj": 0.8804980516433716
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.6427237391471863,
+    "padj": null
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.7910038232803345,
+    "padj": 0.228567436337471
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -1.2196933031082153,
+    "padj": 0.002707504667341709
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.9934921264648438,
+    "padj": 0.0073463572189211845
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.3909730315208435,
+    "padj": 4.795089694198396e-07
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 1.1082627773284912,
+    "padj": 0.0
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.14814366400241852,
+    "padj": 0.6702427864074707
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.0657157152891159,
+    "padj": 0.7673664689064026
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.4123222827911377,
+    "padj": 4.051913492730819e-05
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.02675095573067665,
+    "padj": 0.8395711779594421
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.3170495331287384,
+    "padj": 0.07634465396404266
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.15337814390659332,
+    "padj": 0.12679456174373627
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.8970019221305847,
+    "padj": 7.148032455006614e-05
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.0743078738451004,
+    "padj": 0.8905360102653503
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.2120027393102646,
+    "padj": 0.08132573962211609
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.14958752691745758,
+    "padj": 0.6282469034194946
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.1190069168806076,
+    "padj": 0.7890545129776001
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.1515013426542282,
+    "padj": 0.48380035161972046
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.1274358183145523,
+    "padj": 0.6148759126663208
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.05156887695193291,
+    "padj": 0.8139652013778687
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.6307222843170166,
+    "padj": 3.420210250218702e-16
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.26098060607910156,
+    "padj": 0.5357217788696289
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.02767309918999672,
+    "padj": 0.9407104253768921
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.10760526359081268,
+    "padj": 0.547802746295929
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.12501752376556396,
+    "padj": 0.39839619398117065
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.2192053645849228,
+    "padj": 0.00044073289609514177
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.2857380509376526,
+    "padj": 1.6306412532643248e-14
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": -1.191212773323059,
+    "padj": 7.681099137811509e-13
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.08987731486558914,
+    "padj": 0.6589260697364807
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.18521538376808167,
+    "padj": 0.00045845273416489363
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.030810954049229622,
+    "padj": 0.8951570391654968
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.027566926553845406,
+    "padj": 0.9002289175987244
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.0864577442407608,
+    "padj": 0.37169092893600464
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.08569450676441193,
+    "padj": 0.5148974061012268
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.06418026983737946,
+    "padj": 0.7589020133018494
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.5709814429283142,
+    "padj": 2.2261936760172019e-13
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.011650731787085533,
+    "padj": 0.9816529750823975
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.12207550555467606,
+    "padj": 0.5014466643333435
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.10252918303012848,
+    "padj": 0.61888587474823
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.0013763349270448089,
+    "padj": 0.9943972826004028
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -0.10738486051559448,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -1.0554604530334473,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -0.16214101016521454,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 1.1627604961395264,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.28433147072792053,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -1.5946587324142456,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.24489139020442963,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.4109199345111847,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -0.8541724681854248,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.5641548037528992,
+    "padj": 0.00035048561403527856
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.05009790137410164,
+    "padj": 0.8196433782577515
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.9464986324310303,
+    "padj": 0.0014704613713547587
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.8143863677978516,
+    "padj": 0.02968359738588333
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.03829856589436531,
+    "padj": 0.8970116376876831
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.33025088906288147,
+    "padj": 0.2926774322986603
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.7644829154014587,
+    "padj": 4.3516324694792274e-06
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.7003000378608704,
+    "padj": 0.005409830249845982
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -1.0896893739700317,
+    "padj": 5.664993756211711e-13
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.3384113609790802,
+    "padj": 1.8745271290754317e-07
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.2898460626602173,
+    "padj": 2.8679147598409394e-11
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.45046716928482056,
+    "padj": 0.02012426219880581
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.22970741987228394,
+    "padj": 0.22360068559646606
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": 0.047176431864500046,
+    "padj": 0.7761701941490173
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.07159967720508575,
+    "padj": 0.8255575299263
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.1534433513879776,
+    "padj": 0.2770978808403015
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.1601550430059433,
+    "padj": 0.3598405122756958
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.19802381098270416,
+    "padj": 0.2872334122657776
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.24865689873695374,
+    "padj": 0.08097369968891144
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.019079335033893585,
+    "padj": 0.9438183307647705
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -1.3262524604797363,
+    "padj": 1.6558495019580732e-07
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.31211769580841064,
+    "padj": 0.29641494154930115
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.16182027757167816,
+    "padj": 0.35424792766571045
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.41626596450805664,
+    "padj": 0.15440095961093903
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.05849487707018852,
+    "padj": 0.9159010052680969
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.036370422691106796,
+    "padj": 0.9334394931793213
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.14353010058403015,
+    "padj": 0.7121005058288574
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.4012950360774994,
+    "padj": 0.03298504650592804
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.747838020324707,
+    "padj": 6.843513169346727e-12
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.1353047788143158,
+    "padj": 0.8373962044715881
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 1.1538976430892944,
+    "padj": 0.0009073732071556151
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.7811786532402039,
+    "padj": 7.302879384951666e-05
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.6596598625183105,
+    "padj": 0.043441083282232285
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.16417185962200165,
+    "padj": 0.7651703357696533
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.9637556076049805,
+    "padj": 0.005409830249845982
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.1004239171743393,
+    "padj": 0.8885895609855652
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.026538493111729622,
+    "padj": 0.8156285285949707
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.8045694828033447,
+    "padj": 0.0
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.47411665320396423,
+    "padj": 0.0031440937891602516
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.07660497725009918,
+    "padj": 0.28206950426101685
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.017999662086367607,
+    "padj": 0.8863375782966614
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.14641618728637695,
+    "padj": 0.0014210586668923497
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": 0.24217507243156433,
+    "padj": 0.7196977734565735
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": 0.2527301013469696,
+    "padj": 0.37422430515289307
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -2.386655807495117,
+    "padj": 0.00346295814961195
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.2889311611652374,
+    "padj": 0.8095619082450867
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.521691083908081,
+    "padj": 0.20866946876049042
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.29610592126846313,
+    "padj": 0.8126068711280823
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.4711604714393616,
+    "padj": 0.6393516063690186
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": 0.1512601673603058,
+    "padj": 0.9114201068878174
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.10592356324195862,
+    "padj": 0.92852383852005
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.17720945179462433,
+    "padj": 0.22370119392871857
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.7443757057189941,
+    "padj": 7.987446815072019e-11
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.8184902667999268,
+    "padj": 0.0013347916537895799
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.13650695979595184,
+    "padj": 0.3182847201824188
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.1586947739124298,
+    "padj": 0.4295530319213867
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.01692979969084263,
+    "padj": 0.9555730819702148
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.540215015411377,
+    "padj": 6.8842835078408715e-12
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.43847665190696716,
+    "padj": 9.884169038798518e-10
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -1.0649539232254028,
+    "padj": 2.356320250029853e-09
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.22793054580688477,
+    "padj": 0.005242612212896347
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.211547389626503,
+    "padj": 0.03648829087615013
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.004821047652512789,
+    "padj": 0.9768801331520081
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -1.5132664442062378,
+    "padj": null
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 2.1361119747161865,
+    "padj": 0.09487583488225937
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -3.5673913955688477,
+    "padj": null
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -2.282586097717285,
+    "padj": null
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 3.3050949573516846,
+    "padj": null
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 0.3532436788082123,
+    "padj": null
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.15290236473083496,
+    "padj": 0.362820029258728
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.422226220369339,
+    "padj": 0.00013547584239859134
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.7573792934417725,
+    "padj": 0.03691861405968666
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.19342905282974243,
+    "padj": 0.15359796583652496
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.32044702768325806,
+    "padj": 0.04893726855516434
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.08734171837568283,
+    "padj": 0.5363772511482239
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.27537214756011963,
+    "padj": 0.0023469282314181328
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.05906852334737778,
+    "padj": 0.5139259099960327
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -1.1599832773208618,
+    "padj": 2.3905404294543436e-15
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.399810791015625,
+    "padj": 0.005188032519072294
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.27838245034217834,
+    "padj": 0.010469420813024044
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.6178529262542725,
+    "padj": 4.133184120291844e-05
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.05128197744488716,
+    "padj": 0.878522515296936
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.19768036901950836,
+    "padj": 0.18233400583267212
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.09570027887821198,
+    "padj": 0.743877112865448
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.19481860101222992,
+    "padj": 0.868132472038269
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.23927399516105652,
+    "padj": 0.6730546355247498
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": 1.308372974395752,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.9742723107337952,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.23290574550628662,
+    "padj": 0.8218376040458679
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.6988092064857483,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.9036266803741455,
+    "padj": 0.335340291261673
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.7208495736122131,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.19033893942832947,
+    "padj": null
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.27954432368278503,
+    "padj": 0.0021077520214021206
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.10219813138246536,
+    "padj": 0.26339489221572876
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.06126028671860695,
+    "padj": 0.8655695915222168
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.40756067633628845,
+    "padj": 0.01151193492114544
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.4976831078529358,
+    "padj": 7.589419544207221e-13
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.09226804971694946,
+    "padj": 0.7661240696907043
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.2053150236606598,
+    "padj": 0.037310387939214706
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.11206801235675812,
+    "padj": 0.31971749663352966
+  },
+  {
+    "drug": "Afatinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.006123021710664034,
+    "padj": 0.98884117603302
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.7374958992004395,
+    "padj": 2.5309673219453543e-06
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.22938433289527893,
+    "padj": 0.26368284225463867
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -1.671950340270996,
+    "padj": 0.001727910595946014
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.8213241696357727,
+    "padj": 2.4553263866522457e-09
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.39036697149276733,
+    "padj": 0.0018181689083576202
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": 0.02033730037510395,
+    "padj": 0.9376265406608582
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.109834685921669,
+    "padj": 0.9189198017120361
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.44662269949913025,
+    "padj": 0.6387372016906738
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.0669383555650711,
+    "padj": null
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.1974409818649292,
+    "padj": 0.7971751093864441
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.7166823744773865,
+    "padj": 0.4421330392360687
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.8265084028244019,
+    "padj": 0.04232194647192955
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.6339074373245239,
+    "padj": 4.895852725894656e-06
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 1.3220397233963013,
+    "padj": 2.558664228999829e-31
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.509192168712616,
+    "padj": 0.23429128527641296
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.35011526942253113,
+    "padj": 0.10154785215854645
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.3635287284851074,
+    "padj": 0.07543198019266129
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.8606756925582886,
+    "padj": 1.0716383336273339e-09
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": 0.5486271381378174,
+    "padj": 0.28577426075935364
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": 0.4031699597835541,
+    "padj": 0.2853160798549652
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.880304753780365,
+    "padj": 0.28287795186042786
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -1.5894986391067505,
+    "padj": 1.6259373296634294e-05
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -1.190454125404358,
+    "padj": 0.023533720523118973
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.5804347395896912,
+    "padj": 0.09072254598140717
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.31091636419296265,
+    "padj": 0.0012230267748236656
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.17877046763896942,
+    "padj": 0.08222520351409912
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.19731876254081726,
+    "padj": 0.516137957572937
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.008408895693719387,
+    "padj": 0.9551053643226624
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.14357274770736694,
+    "padj": 0.15565238893032074
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.07901610434055328,
+    "padj": 0.5003054141998291
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.2430349737405777,
+    "padj": 0.011493001133203506
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.4680977463722229,
+    "padj": 3.7617161358743195e-29
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.15963999927043915,
+    "padj": 0.2391384243965149
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.354239284992218,
+    "padj": 1.0818295237413622e-07
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.688399076461792,
+    "padj": 2.92151041668203e-19
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.6425638198852539,
+    "padj": 0.0008591992664150894
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.9030507206916809,
+    "padj": 0.0
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.17787782847881317,
+    "padj": 0.0991266593337059
+  },
+  {
+    "drug": "Trametinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.22441615164279938,
+    "padj": 0.0009472586098127067
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.5160219669342041,
+    "padj": 0.0029934770427644253
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 1.0417447090148926,
+    "padj": 1.9497950129454544e-11
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.1706494688987732,
+    "padj": 0.819362998008728
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 1.2322160005569458,
+    "padj": 3.967062409907657e-13
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.683978796005249,
+    "padj": 7.556301966360479e-07
+  },
+  {
+    "drug": "Binimetinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.8682024478912354,
+    "padj": 1.2542076752164455e-12
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.7102718353271484,
+    "padj": 9.214488616571259e-10
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.02544286660850048,
+    "padj": 0.8918372988700867
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.46967267990112305,
+    "padj": 8.804832032183185e-05
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.5781406760215759,
+    "padj": 0.002084046835079789
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.1751709133386612,
+    "padj": 0.4481852948665619
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.4345227777957916,
+    "padj": 0.0445324182510376
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": 0.0661449134349823,
+    "padj": 0.8299254775047302
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.029591882601380348,
+    "padj": 0.8104318380355835
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.23608574271202087,
+    "padj": 0.4808657765388489
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.36181172728538513,
+    "padj": 0.2182110846042633
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": 0.17649230360984802,
+    "padj": 0.34152019023895264
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -1.4958133697509766,
+    "padj": 2.5549312665518187e-11
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.16293200850486755,
+    "padj": 0.43221747875213623
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.006042997818440199,
+    "padj": 0.9785518050193787
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": -0.009814618155360222,
+    "padj": 0.979501485824585
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 1.5619560480117798,
+    "padj": null
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 1.1547398567199707,
+    "padj": null
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -2.3640925884246826,
+    "padj": null
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.8533577919006348,
+    "padj": null
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.5777860283851624,
+    "padj": 0.11266876757144928
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.3187132477760315,
+    "padj": 0.8167852163314819
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.6908167004585266,
+    "padj": null
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.5236433148384094,
+    "padj": 0.49035516381263733
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": -1.5731468200683594,
+    "padj": null
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.6693339943885803,
+    "padj": 2.0058414520462975e-05
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.5573016405105591,
+    "padj": 3.2464200216963945e-08
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.2377353012561798,
+    "padj": 0.3291994035243988
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.14136971533298492,
+    "padj": 0.27997860312461853
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": 0.42184287309646606,
+    "padj": 3.2288828728799235e-12
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.16349202394485474,
+    "padj": 0.5295171141624451
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.407043993473053,
+    "padj": 0.0017932147020474076
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": 0.4669487178325653,
+    "padj": 4.5144579741140944e-10
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.32653167843818665,
+    "padj": 0.02641582116484642
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 2.3114702701568604,
+    "padj": null
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": 1.7338062524795532,
+    "padj": 0.34141767024993896
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -3.4540786743164062,
+    "padj": null
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.1663638949394226,
+    "padj": 0.8446885347366333
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.7353636026382446,
+    "padj": 3.874782851198688e-05
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.17808568477630615,
+    "padj": 0.7757735252380371
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.336919367313385,
+    "padj": 0.09283851832151413
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.3935789167881012,
+    "padj": 5.4619093134533614e-05
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -0.2974565029144287,
+    "padj": 0.04660068452358246
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.03512139245867729,
+    "padj": 0.9233309030532837
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": 0.23472362756729126,
+    "padj": 0.24490989744663239
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.11610822379589081,
+    "padj": 0.7391917705535889
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": 0.2657858729362488,
+    "padj": 0.42791739106178284
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.4133269488811493,
+    "padj": 0.019061047583818436
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.6518641710281372,
+    "padj": 0.002093993127346039
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 1.1685625314712524,
+    "padj": 8.879042434273288e-05
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 1.1681145429611206,
+    "padj": 6.1820934656176e-12
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.8851935267448425,
+    "padj": 0.00040914909914135933
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.0980578362941742,
+    "padj": null
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.5217533707618713,
+    "padj": 0.5243671536445618
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.38093215227127075,
+    "padj": 0.8232274055480957
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.13292434811592102,
+    "padj": 0.9076552987098694
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -0.9242783784866333,
+    "padj": 0.05864277482032776
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": 0.5564155578613281,
+    "padj": 0.4092833399772644
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.42887693643569946,
+    "padj": 0.029260369017720222
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.37716948986053467,
+    "padj": 2.6016857646027347e-07
+  },
+  {
+    "drug": "Decitabine",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.13834361732006073,
+    "padj": 0.4549913704395294
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.6333053708076477,
+    "padj": 1.818643085016447e-07
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -1.1806950569152832,
+    "padj": 8.140881223021558e-26
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -1.0137919187545776,
+    "padj": 1.7624433985182972e-21
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "CD274",
+    "log2FoldChange": -0.3490312099456787,
+    "padj": 0.5877659916877747
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "CD274",
+    "log2FoldChange": 0.040043748915195465,
+    "padj": 0.9637629985809326
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "CD274",
+    "log2FoldChange": -1.8898273706436157,
+    "padj": 0.0008351992582902312
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "B2M",
+    "log2FoldChange": -0.8974174857139587,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "B2M",
+    "log2FoldChange": -1.8503448963165283,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "B2M",
+    "log2FoldChange": -2.0001583099365234,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.7897626757621765,
+    "padj": 1.9196656921849353e-06
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "IRF1",
+    "log2FoldChange": -1.307726502418518,
+    "padj": 1.2857540395646506e-22
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "IRF1",
+    "log2FoldChange": -0.7787118554115295,
+    "padj": 4.05320079721605e-08
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 0.03213692456483841,
+    "padj": 0.7536094784736633
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 1.188427209854126,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "HSPA5",
+    "log2FoldChange": 1.4764230251312256,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -0.9832791090011597,
+    "padj": 1.780935225188449e-28
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -1.86447012424469,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "HLA-B",
+    "log2FoldChange": -1.7453722953796387,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -1.412298560142517,
+    "padj": null
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -1.1483094692230225,
+    "padj": null
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "GPNMB",
+    "log2FoldChange": -0.376425176858902,
+    "padj": null
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -0.9525455236434937,
+    "padj": 2.086888578611834e-10
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -1.6239060163497925,
+    "padj": 9.555493715357493e-27
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "HLA-C",
+    "log2FoldChange": -1.6993907690048218,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "STAT1",
+    "log2FoldChange": -1.0627003908157349,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "STAT1",
+    "log2FoldChange": -1.1394720077514648,
+    "padj": 3.886851064214269e-31
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "STAT1",
+    "log2FoldChange": -1.4221179485321045,
+    "padj": 0.0
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": 0.27462056279182434,
+    "padj": 0.29041728377342224
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.37393414974212646,
+    "padj": 0.11684980243444443
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "PPP1R15A",
+    "log2FoldChange": -0.09541578590869904,
+    "padj": 0.6553301811218262
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.05000000074505806,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.11297474801540375,
+    "padj": 0.783440351486206
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 0.5,
+    "gene_name": "HLA-A",
+    "log2FoldChange": 0.48446276783943176,
+    "padj": 6.880049419066836e-09
+  },
+  {
+    "drug": "Erlotinib",
+    "concentration": 5.0,
+    "gene_name": "HLA-A",
+    "log2FoldChange": -0.2657637298107147,
+    "padj": 0.3911425471305847
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.05000000074505806,
+    "gene_name": "MYC",
+    "log2FoldChange": -1.634144902229309,
+    "padj": 4.091622031410225e-06
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 0.5,
+    "gene_name": "MYC",
+    "log2FoldChange": -4.918400287628174,
+    "padj": 1.5414227164001204e-05
+  },
+  {
+    "drug": "Panobinostat",
+    "concentration": 5.0,
+    "gene_name": "MYC",
+    "log2FoldChange": -4.364234447479248,
+    "padj": 1.2411659255917584e-08
+  }
+]

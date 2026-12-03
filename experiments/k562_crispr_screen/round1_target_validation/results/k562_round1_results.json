@@ -1,0 +1,2551 @@
+{
+  "config": {
+    "dataset": "k562",
+    "max_new_tokens": 512,
+    "temperature": 0.7,
+    "cell_indices": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "seeds": [
+      42,
+      1337
+    ],
+    "track_genes": [
+      "WARS1",
+      "TXNIP",
+      "BTG1",
+      "MDK",
+      "MYC",
+      "STAT1",
+      "IRF1",
+      "GPNMB",
+      "CD274"
+    ],
+    "tasks": [
+      {
+        "label": "PTPN2_KD",
+        "genes": [
+          "PTPN2"
+        ]
+      },
+      {
+        "label": "SETDB1_KD",
+        "genes": [
+          "SETDB1"
+        ]
+      },
+      {
+        "label": "HDAC1_KD",
+        "genes": [
+          "HDAC1"
+        ]
+      },
+      {
+        "label": "PTPN2_HDAC1_DKD",
+        "genes": [
+          "PTPN2",
+          "HDAC1"
+        ]
+      }
+    ]
+  },
+  "timings_sec": {
+    "deps": 14.92,
+    "snapshot_download": 75.28,
+    "workers": [
+      {
+        "gpu_id": 0,
+        "load_sec": 42.6
+      },
+      {
+        "gpu_id": 1,
+        "load_sec": 42.6
+      }
+    ],
+    "total": 2006.46
+  },
+  "aggregated": [
+    {
+      "label": "PTPN2_KD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.1381,
+          "std_lfc": 0.0854,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3034,
+          "std_lfc": 0.0602,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.2928,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.18,
+          "std_lfc": 0.0743,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.1646,
+          "std_lfc": 0.1339,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 90.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    },
+    {
+      "label": "SETDB1_KD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.0408,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3338,
+          "std_lfc": 0.0947,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.302,
+          "std_lfc": 0.0819,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.3237,
+          "std_lfc": 0.0922,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.1382,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 100.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    },
+    {
+      "label": "HDAC1_KD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.0408,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3152,
+          "std_lfc": 0.1074,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.3222,
+          "std_lfc": 0.0573,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.2249,
+          "std_lfc": 0.1057,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.1816,
+          "std_lfc": 0.1302,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 100.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    },
+    {
+      "label": "PTPN2_HDAC1_DKD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.0561,
+          "std_lfc": 0.0459,
+          "pct_pos_gt_0_05": 10.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3056,
+          "std_lfc": 0.0204,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.2781,
+          "std_lfc": 0.0911,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.273,
+          "std_lfc": 0.1041,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.1685,
+          "std_lfc": 0.0709,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 100.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_KD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 85.49,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 1.0154,
+          "lfc": 0.1432
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.8908,
+          "lfc": 0.4481
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1651,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 0.9465,
+          "lfc": 0.198
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_KD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 84.25,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.9963,
+          "lfc": 0.1435
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2879,
+          "lfc": 0.301
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_KD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 85.38,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0626,
+          "lfc": 0.0626
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2438,
+          "lfc": 0.1727
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.3649,
+          "lfc": -0.5454
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_KD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 86.12,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6014,
+          "lfc": 0.0829
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 0.9561,
+          "lfc": 0.0979
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4176,
+          "lfc": -0.1379
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_KD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 86.48,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0716,
+          "lfc": 0.0716
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.4785,
+          "lfc": 0.2111
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8672,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.521,
+          "lfc": -0.1377
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "SETDB1_KD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 87.04,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.745,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.3168,
+          "lfc": 0.4446
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.1736,
+          "lfc": 0.4251
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "SETDB1_KD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 87.84,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6471,
+          "lfc": 0.1733
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "SETDB1_KD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 88.36,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.383,
+          "lfc": 0.312
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "SETDB1_KD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 88.11,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2302,
+          "lfc": 0.3719
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "SETDB1_KD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 89.32,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8494,
+          "lfc": 0.2751
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.5176,
+          "lfc": 0.2502
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "HDAC1_KD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 87.36,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.682,
+          "lfc": 0.2392
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.2108,
+          "lfc": 0.3386
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 0.8989,
+          "lfc": 0.1504
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "HDAC1_KD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 87.87,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2058,
+          "lfc": 0.2189
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7723,
+          "lfc": 0.2985
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.563,
+          "lfc": 0.0891
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "HDAC1_KD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 87.61,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7617,
+          "lfc": 0.2681
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.3701,
+          "lfc": 0.299
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.3381,
+          "lfc": -0.5722
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "HDAC1_KD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 87.91,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2563,
+          "lfc": 0.398
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "HDAC1_KD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 87.89,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8518,
+          "lfc": 0.2775
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4767,
+          "lfc": 0.2093
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 90.64,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.745,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.0841,
+          "lfc": 0.2119
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.2034,
+          "lfc": 0.4549
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 90.9,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6829,
+          "lfc": 0.2091
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 90.65,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2912,
+          "lfc": 0.2201
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.5541,
+          "lfc": -0.3563
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 91.21,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.3771,
+          "lfc": 0.2657
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8086,
+          "lfc": 0.2531
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2049,
+          "lfc": 0.3466
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.3104,
+          "lfc": -0.2451
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 90.28,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.772,
+          "lfc": 0.1977
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4406,
+          "lfc": 0.1732
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5421,
+          "lfc": -0.1166
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_KD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 87.69,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 1.0104,
+          "lfc": 0.1382
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.6675,
+          "lfc": 0.2247
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1651,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.1377,
+          "lfc": 0.3892
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_KD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 90.22,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 1.2164,
+          "lfc": 0.3635
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.307,
+          "lfc": 0.3201
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_KD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 90.65,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.1406,
+          "lfc": 0.1406
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3913,
+          "lfc": 0.3203
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2002,
+          "lfc": 0.1291
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_KD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 90.7,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6993,
+          "lfc": 0.1808
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.0355,
+          "lfc": 0.1772
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.5601,
+          "lfc": 0.0047
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_KD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 91.12,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0539,
+          "lfc": 0.0539
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8672,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "SETDB1_KD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 92.37,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 1.0605,
+          "lfc": 0.6178
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.3336,
+          "lfc": 0.4614
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.1903,
+          "lfc": 0.4418
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "SETDB1_KD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 93.24,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.675,
+          "lfc": 0.2011
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.699,
+          "lfc": 0.2252
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "SETDB1_KD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 92.87,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7092,
+          "lfc": 0.2155
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.4477,
+          "lfc": 0.3767
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "SETDB1_KD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 92.54,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2827,
+          "lfc": 0.4245
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "SETDB1_KD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 92.62,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8253,
+          "lfc": 0.2509
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.5038,
+          "lfc": 0.2363
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "HDAC1_KD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 92.65,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 1.0587,
+          "lfc": 0.6159
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.3317,
+          "lfc": 0.4594
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 0.9242,
+          "lfc": 0.1757
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "HDAC1_KD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 91.83,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.3297,
+          "lfc": 0.3428
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.8692,
+          "lfc": 0.3954
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.5458,
+          "lfc": 0.072
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "HDAC1_KD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 91.74,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2912,
+          "lfc": 0.2201
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "HDAC1_KD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 90.74,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8639,
+          "lfc": 0.3085
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2431,
+          "lfc": 0.3848
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "HDAC1_KD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 91.7,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.491,
+          "lfc": 0.2236
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8653,
+          "lfc": 0.2909
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.5176,
+          "lfc": 0.2502
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 95.53,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.7962,
+          "lfc": 0.3535
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.3983,
+          "lfc": 0.5261
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.1377,
+          "lfc": 0.3892
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 95.96,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.6824,
+          "lfc": 0.2085
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6349,
+          "lfc": 0.1611
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 95.1,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7062,
+          "lfc": 0.2126
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.3006,
+          "lfc": 0.2296
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 94.42,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.7123,
+          "lfc": 0.1938
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4318,
+          "lfc": 0.3204
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2431,
+          "lfc": 0.3848
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_HDAC1_DKD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 92.56,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8672,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4284,
+          "lfc": 0.161
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      }
+    }
+  ]
+}

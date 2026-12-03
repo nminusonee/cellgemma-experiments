@@ -1,0 +1,4312 @@
+{
+  "config": {
+    "round": 5,
+    "dataset": "k562",
+    "max_new_tokens": 512,
+    "temperature": 0.7,
+    "cell_indices": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "seeds": [
+      42,
+      1337
+    ],
+    "track_genes": [
+      "WARS1",
+      "TXNIP",
+      "BTG1",
+      "MDK",
+      "MYC",
+      "STAT1",
+      "IRF1",
+      "GPNMB",
+      "CD274"
+    ],
+    "tasks": [
+      {
+        "label": "ADAR_KD",
+        "genes": [
+          "ADAR"
+        ]
+      },
+      {
+        "label": "PTPN2_ADAR_DKD",
+        "genes": [
+          "PTPN2",
+          "ADAR"
+        ]
+      },
+      {
+        "label": "KDM1A_KD",
+        "genes": [
+          "KDM1A"
+        ]
+      },
+      {
+        "label": "SOCS1_KD",
+        "genes": [
+          "SOCS1"
+        ]
+      }
+    ]
+  },
+  "timings_sec": {
+    "deps": 30.1,
+    "snapshot_download": 74.8,
+    "workers": [
+      {
+        "gpu_id": 0,
+        "load_sec": 41.11
+      },
+      {
+        "gpu_id": 1,
+        "load_sec": 41.11
+      }
+    ],
+    "total": 1979.13
+  },
+  "aggregated": [
+    {
+      "label": "ADAR_KD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.0554,
+          "std_lfc": 0.0361,
+          "pct_pos_gt_0_05": 30.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3232,
+          "std_lfc": 0.0457,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.2888,
+          "std_lfc": 0.0345,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.2193,
+          "std_lfc": 0.0999,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.2365,
+          "std_lfc": 0.1275,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 100.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    },
+    {
+      "label": "PTPN2_ADAR_DKD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.1487,
+          "std_lfc": 0.0756,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.2961,
+          "std_lfc": 0.0653,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.2928,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.1739,
+          "std_lfc": 0.0741,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.2335,
+          "std_lfc": 0.1386,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 100.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.038,
+          "std_lfc": 0.0116,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    },
+    {
+      "label": "KDM1A_KD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.0686,
+          "std_lfc": 0.056,
+          "pct_pos_gt_0_05": 20.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3683,
+          "std_lfc": 0.1102,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.307,
+          "std_lfc": 0.0524,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.1976,
+          "std_lfc": 0.1656,
+          "pct_pos_gt_0_05": 90.0,
+          "pct_neg_lt_neg0_05": 10.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.1604,
+          "std_lfc": 0.1397,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 90.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    },
+    {
+      "label": "SOCS1_KD",
+      "n_runs": 10,
+      "genes": {
+        "WARS1": {
+          "n": 10,
+          "mean_lfc": 0.1052,
+          "std_lfc": 0.0687,
+          "pct_pos_gt_0_05": 70.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "TXNIP": {
+          "n": 10,
+          "mean_lfc": 0.3379,
+          "std_lfc": 0.0941,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "BTG1": {
+          "n": 10,
+          "mean_lfc": 0.2796,
+          "std_lfc": 0.0335,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MDK": {
+          "n": 10,
+          "mean_lfc": 0.154,
+          "std_lfc": 0.0099,
+          "pct_pos_gt_0_05": 100.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "MYC": {
+          "n": 10,
+          "mean_lfc": -0.1391,
+          "std_lfc": 0.0027,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 100.0
+        },
+        "STAT1": {
+          "n": 10,
+          "mean_lfc": 0.0347,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "IRF1": {
+          "n": 10,
+          "mean_lfc": 0.0419,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "GPNMB": {
+          "n": 10,
+          "mean_lfc": 0.0013,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        },
+        "CD274": {
+          "n": 10,
+          "mean_lfc": 0.0,
+          "std_lfc": 0.0,
+          "pct_pos_gt_0_05": 0.0,
+          "pct_neg_lt_neg0_05": 0.0
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "gpu_id": 0,
+      "label": "ADAR_KD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 88.28,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9543,
+          "lfc": 0.0821
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.8908,
+          "lfc": 0.4481
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1836,
+          "lfc": 0.3114
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.0728,
+          "lfc": 0.3243
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8454,
+          "lfc": -0.1369
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "TXNIP",
+          "lfc": 0.4481
+        },
+        {
+          "gene": "FAM83A",
+          "lfc": 0.4347
+        },
+        {
+          "gene": "SOCS2",
+          "lfc": 0.4058
+        },
+        {
+          "gene": "PIM1",
+          "lfc": 0.3882
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3512
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "NOLC1",
+          "lfc": -0.5983
+        },
+        {
+          "gene": "MDN1",
+          "lfc": -0.5434
+        },
+        {
+          "gene": "MARCKSL1",
+          "lfc": -0.4905
+        },
+        {
+          "gene": "TOMM40",
+          "lfc": -0.4743
+        },
+        {
+          "gene": "NCL",
+          "lfc": -0.412
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "ADAR_KD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 87.27,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8937,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4668
+        },
+        {
+          "gene": "FAM83A",
+          "lfc": 0.4498
+        },
+        {
+          "gene": "BHLHE40",
+          "lfc": 0.4144
+        },
+        {
+          "gene": "BTG2",
+          "lfc": 0.4005
+        },
+        {
+          "gene": "ACSM3",
+          "lfc": 0.3467
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5339
+        },
+        {
+          "gene": "CCDC85B",
+          "lfc": -0.4809
+        },
+        {
+          "gene": "NOP56",
+          "lfc": -0.4773
+        },
+        {
+          "gene": "NHP2",
+          "lfc": -0.4454
+        },
+        {
+          "gene": "MDH2",
+          "lfc": -0.422
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "ADAR_KD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 87.38,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7578,
+          "lfc": 0.2642
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2299,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.3785,
+          "lfc": -0.5318
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5243
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4728
+        },
+        {
+          "gene": "GDF15",
+          "lfc": 0.4689
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.4546
+        },
+        {
+          "gene": "JUN",
+          "lfc": 0.4441
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TFRC",
+          "lfc": -0.5739
+        },
+        {
+          "gene": "EIF4G1",
+          "lfc": -0.5569
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "MYC",
+          "lfc": -0.5318
+        },
+        {
+          "gene": "PTMA",
+          "lfc": -0.5048
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "ADAR_KD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 86.67,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5993,
+          "lfc": 0.0808
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.0566,
+          "lfc": 0.1984
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.3635,
+          "lfc": -0.1919
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4201
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3354
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3269
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3023
+        },
+        {
+          "gene": "ANAPC16",
+          "lfc": 0.296
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TFRC",
+          "lfc": -0.5096
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.4725
+        },
+        {
+          "gene": "NCL",
+          "lfc": -0.457
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4039
+        },
+        {
+          "gene": "HBG1",
+          "lfc": -0.3926
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "ADAR_KD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 87.68,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.6333,
+          "lfc": 0.3659
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8881,
+          "lfc": 0.3138
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5344,
+          "lfc": -0.1244
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5105
+        },
+        {
+          "gene": "GDF15",
+          "lfc": 0.4681
+        },
+        {
+          "gene": "JUN",
+          "lfc": 0.4562
+        },
+        {
+          "gene": "PPP1R15A",
+          "lfc": 0.4327
+        },
+        {
+          "gene": "SAT1",
+          "lfc": 0.4158
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "PTMA",
+          "lfc": -0.5456
+        },
+        {
+          "gene": "TUBA1C",
+          "lfc": -0.5307
+        },
+        {
+          "gene": "MARCKSL1",
+          "lfc": -0.5228
+        },
+        {
+          "gene": "SRM",
+          "lfc": -0.5092
+        },
+        {
+          "gene": "SNRPD1",
+          "lfc": -0.5057
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 90.5,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 1.0154,
+          "lfc": 0.1432
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.8908,
+          "lfc": 0.4481
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1651,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 0.9191,
+          "lfc": 0.1706
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "TXNIP",
+          "lfc": 0.4481
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4159
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.4014
+        },
+        {
+          "gene": "RGS16",
+          "lfc": 0.3627
+        },
+        {
+          "gene": "PHGDH",
+          "lfc": 0.3578
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5016
+        },
+        {
+          "gene": "MRTO4",
+          "lfc": -0.445
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4439
+        },
+        {
+          "gene": "NME4",
+          "lfc": -0.4368
+        },
+        {
+          "gene": "H2AC6",
+          "lfc": -0.4158
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 91.68,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.9963,
+          "lfc": 0.1435
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "S100A11",
+          "lfc": 0.4009
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.4001
+        },
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.3912
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3847
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3393
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5339
+        },
+        {
+          "gene": "NOP16",
+          "lfc": -0.4881
+        },
+        {
+          "gene": "ARL2",
+          "lfc": -0.4711
+        },
+        {
+          "gene": "H2BC11",
+          "lfc": -0.4396
+        },
+        {
+          "gene": "MT-ND4L",
+          "lfc": -0.4377
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 91.88,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.1181,
+          "lfc": 0.1181
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.2844,
+          "lfc": 0.2134
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.1824,
+          "lfc": 0.1113
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.3649,
+          "lfc": -0.5454
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.3947
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3847
+        },
+        {
+          "gene": "COLGALT2",
+          "lfc": 0.3399
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3393
+        },
+        {
+          "gene": "MAP1B",
+          "lfc": 0.2974
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "MYC",
+          "lfc": -0.5454
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "TFRC",
+          "lfc": -0.5297
+        },
+        {
+          "gene": "UBE2S",
+          "lfc": -0.4602
+        },
+        {
+          "gene": "HDGF",
+          "lfc": -0.4326
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 90.37,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6734,
+          "lfc": 0.1549
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.3361,
+          "lfc": 0.2247
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.0296,
+          "lfc": 0.1714
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.2799,
+          "lfc": -0.2756
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.2956,
+          "lfc": 0.0031
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4201
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.4001
+        },
+        {
+          "gene": "COLGALT2",
+          "lfc": 0.3553
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3393
+        },
+        {
+          "gene": "PHGDH",
+          "lfc": 0.3108
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TFRC",
+          "lfc": -0.5391
+        },
+        {
+          "gene": "PABPC4",
+          "lfc": -0.4809
+        },
+        {
+          "gene": "NME4",
+          "lfc": -0.4253
+        },
+        {
+          "gene": "ATP5F1D",
+          "lfc": -0.4201
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4039
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 89.77,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0716,
+          "lfc": 0.0716
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8672,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5017,
+          "lfc": -0.1571
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3847
+        },
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.355
+        },
+        {
+          "gene": "COLGALT2",
+          "lfc": 0.3536
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3393
+        },
+        {
+          "gene": "ANXA3",
+          "lfc": 0.3147
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "MRTO4",
+          "lfc": -0.5349
+        },
+        {
+          "gene": "MARCKSL1",
+          "lfc": -0.4942
+        },
+        {
+          "gene": "GAL",
+          "lfc": -0.4712
+        },
+        {
+          "gene": "C1QBP",
+          "lfc": -0.4073
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4053
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "KDM1A_KD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 88.39,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 1.0213,
+          "lfc": 0.5786
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.3207,
+          "lfc": 0.4484
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.2295,
+          "lfc": 0.481
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "TXNIP",
+          "lfc": 0.5786
+        },
+        {
+          "gene": "MDK",
+          "lfc": 0.481
+        },
+        {
+          "gene": "TSC22D1",
+          "lfc": 0.4749
+        },
+        {
+          "gene": "BTG1",
+          "lfc": 0.4484
+        },
+        {
+          "gene": "CHI3L2",
+          "lfc": 0.3524
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5454
+        },
+        {
+          "gene": "RRM2",
+          "lfc": -0.4967
+        },
+        {
+          "gene": "H2BC11",
+          "lfc": -0.4637
+        },
+        {
+          "gene": "HMGA1",
+          "lfc": -0.4528
+        },
+        {
+          "gene": "H2AZ1",
+          "lfc": -0.4152
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "KDM1A_KD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 87.21,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 1.0467,
+          "lfc": 0.1939
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.3425,
+          "lfc": 0.3556
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.602,
+          "lfc": 0.1281
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 1.0341,
+          "lfc": 0.0472
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5184
+        },
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4177
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.4001
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3847
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3556
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-3",
+          "lfc": -0.5757
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5339
+        },
+        {
+          "gene": "TIMM13",
+          "lfc": -0.4843
+        },
+        {
+          "gene": "TOMM5",
+          "lfc": -0.4669
+        },
+        {
+          "gene": "MRPL16",
+          "lfc": -0.4616
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "KDM1A_KD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 87.27,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2299,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.3649,
+          "lfc": -0.5454
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5243
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.4678
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4598
+        },
+        {
+          "gene": "CLCA1",
+          "lfc": 0.4351
+        },
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4343
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TFRC",
+          "lfc": -0.5739
+        },
+        {
+          "gene": "MYC",
+          "lfc": -0.5454
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "NME1",
+          "lfc": -0.4766
+        },
+        {
+          "gene": "RPS26",
+          "lfc": -0.4585
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "KDM1A_KD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 87.65,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.0296,
+          "lfc": 0.1714
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5183
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4201
+        },
+        {
+          "gene": "BBLN",
+          "lfc": 0.3864
+        },
+        {
+          "gene": "TIMP1",
+          "lfc": 0.3864
+        },
+        {
+          "gene": "CLCA1",
+          "lfc": 0.3754
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "STIP1",
+          "lfc": -0.5168
+        },
+        {
+          "gene": "SRM",
+          "lfc": -0.5137
+        },
+        {
+          "gene": "HSPE1",
+          "lfc": -0.4978
+        },
+        {
+          "gene": "TCP1",
+          "lfc": -0.4901
+        },
+        {
+          "gene": "HSP90AA1",
+          "lfc": -0.4779
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "KDM1A_KD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 88.15,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8159,
+          "lfc": 0.2416
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.3984,
+          "lfc": 0.131
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.4988
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.4524
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4124
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3636
+        },
+        {
+          "gene": "GRN",
+          "lfc": 0.3447
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "PTMA",
+          "lfc": -0.5341
+        },
+        {
+          "gene": "C1QBP",
+          "lfc": -0.5149
+        },
+        {
+          "gene": "HMGB1",
+          "lfc": -0.4703
+        },
+        {
+          "gene": "HSPE1",
+          "lfc": -0.4489
+        },
+        {
+          "gene": "SRM",
+          "lfc": -0.42
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "SOCS1_KD",
+      "cell_idx": 0,
+      "seed": 42,
+      "elapsed_sec": 87.61,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9543,
+          "lfc": 0.0821
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.745,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1704,
+          "lfc": 0.2982
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 0.8854,
+          "lfc": 0.1369
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4431
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4159
+        },
+        {
+          "gene": "MAP1B",
+          "lfc": 0.3195
+        },
+        {
+          "gene": "ANAPC16",
+          "lfc": 0.3114
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3105
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5454
+        },
+        {
+          "gene": "NOLC1",
+          "lfc": -0.518
+        },
+        {
+          "gene": "H2BC11",
+          "lfc": -0.4637
+        },
+        {
+          "gene": "NCL",
+          "lfc": -0.4547
+        },
+        {
+          "gene": "MT-ND4L",
+          "lfc": -0.4266
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "SOCS1_KD",
+      "cell_idx": 1,
+      "seed": 42,
+      "elapsed_sec": 87.65,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.9589,
+          "lfc": 0.106
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4831
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4407
+        },
+        {
+          "gene": "S100A11",
+          "lfc": 0.4009
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.4001
+        },
+        {
+          "gene": "ATF4",
+          "lfc": 0.352
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "FKBP4",
+          "lfc": -0.565
+        },
+        {
+          "gene": "GP1BB",
+          "lfc": -0.5327
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5039
+        },
+        {
+          "gene": "CKB",
+          "lfc": -0.4918
+        },
+        {
+          "gene": "PAICS",
+          "lfc": -0.4839
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "SOCS1_KD",
+      "cell_idx": 2,
+      "seed": 42,
+      "elapsed_sec": 87.36,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0045,
+          "lfc": 0.0045
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2299,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4865
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3319
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.3304
+        },
+        {
+          "gene": "SARS1",
+          "lfc": 0.3092
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3023
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "HSPA8",
+          "lfc": -0.5833
+        },
+        {
+          "gene": "NT5DC2",
+          "lfc": -0.5367
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "LBR",
+          "lfc": -0.5293
+        },
+        {
+          "gene": "TUBB4B",
+          "lfc": -0.4777
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "SOCS1_KD",
+      "cell_idx": 3,
+      "seed": 42,
+      "elapsed_sec": 88.31,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6734,
+          "lfc": 0.1549
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.0171,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4201
+        },
+        {
+          "gene": "CEBPB",
+          "lfc": 0.4062
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3269
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3023
+        },
+        {
+          "gene": "BTG1",
+          "lfc": 0.2928
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "HSPA8",
+          "lfc": -0.4966
+        },
+        {
+          "gene": "TUBB4B",
+          "lfc": -0.4725
+        },
+        {
+          "gene": "NME4",
+          "lfc": -0.4253
+        },
+        {
+          "gene": "HBA1",
+          "lfc": -0.4085
+        },
+        {
+          "gene": "HSP90AA1",
+          "lfc": -0.4008
+        }
+      ]
+    },
+    {
+      "gpu_id": 0,
+      "label": "SOCS1_KD",
+      "cell_idx": 4,
+      "seed": 42,
+      "elapsed_sec": 87.81,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8019,
+          "lfc": 0.2275
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.5108
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.4631
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4498
+        },
+        {
+          "gene": "KRT8",
+          "lfc": 0.3961
+        },
+        {
+          "gene": "MAP1B",
+          "lfc": 0.3553
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "ISOC2",
+          "lfc": -0.5701
+        },
+        {
+          "gene": "LBR",
+          "lfc": -0.5288
+        },
+        {
+          "gene": "SPN",
+          "lfc": -0.5234
+        },
+        {
+          "gene": "SRM",
+          "lfc": -0.5092
+        },
+        {
+          "gene": "TOMM5",
+          "lfc": -0.4846
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "ADAR_KD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 88.92,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.745,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.2072,
+          "lfc": 0.335
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.1377,
+          "lfc": 0.3892
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "FAM83A",
+          "lfc": 0.4347
+        },
+        {
+          "gene": "BHLHE40",
+          "lfc": 0.4065
+        },
+        {
+          "gene": "MDK",
+          "lfc": 0.3892
+        },
+        {
+          "gene": "TCF4",
+          "lfc": 0.3655
+        },
+        {
+          "gene": "CST3",
+          "lfc": 0.3425
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "NOLC1",
+          "lfc": -0.5854
+        },
+        {
+          "gene": "PRMT1",
+          "lfc": -0.5501
+        },
+        {
+          "gene": "CKB",
+          "lfc": -0.5049
+        },
+        {
+          "gene": "DDX39A",
+          "lfc": -0.4886
+        },
+        {
+          "gene": "RRP1B",
+          "lfc": -0.4394
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "ADAR_KD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 88.2,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 0.8565,
+          "lfc": 0.0036
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.5752,
+          "lfc": 0.1013
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "FAM83A",
+          "lfc": 0.4498
+        },
+        {
+          "gene": "S100A11",
+          "lfc": 0.4403
+        },
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4308
+        },
+        {
+          "gene": "BHLHE40",
+          "lfc": 0.4144
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3484
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5191
+        },
+        {
+          "gene": "FKBP4",
+          "lfc": -0.5179
+        },
+        {
+          "gene": "PTMA",
+          "lfc": -0.508
+        },
+        {
+          "gene": "APOC1",
+          "lfc": -0.4467
+        },
+        {
+          "gene": "MDH2",
+          "lfc": -0.4371
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "ADAR_KD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 87.58,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2299,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.5949,
+          "lfc": -0.3154
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "HBZ",
+          "lfc": 0.4234
+        },
+        {
+          "gene": "AAMDC",
+          "lfc": 0.3315
+        },
+        {
+          "gene": "GABARAP",
+          "lfc": 0.3235
+        },
+        {
+          "gene": "RNF181",
+          "lfc": 0.314
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3023
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "NT5DC2",
+          "lfc": -0.5367
+        },
+        {
+          "gene": "TFRC",
+          "lfc": -0.5146
+        },
+        {
+          "gene": "CALR",
+          "lfc": -0.5046
+        },
+        {
+          "gene": "HSPA8",
+          "lfc": -0.5027
+        },
+        {
+          "gene": "PLK1",
+          "lfc": -0.4974
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "ADAR_KD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 88.84,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6617,
+          "lfc": 0.1432
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.2431,
+          "lfc": 0.3848
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.229,
+          "lfc": -0.3265
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "DDIT3",
+          "lfc": 0.4396
+        },
+        {
+          "gene": "MDK",
+          "lfc": 0.3848
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3742
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.3517
+        },
+        {
+          "gene": "PIM1",
+          "lfc": 0.3483
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "PHB1",
+          "lfc": -0.4965
+        },
+        {
+          "gene": "EBNA1BP2",
+          "lfc": -0.4583
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.4575
+        },
+        {
+          "gene": "TIMM13",
+          "lfc": -0.4562
+        },
+        {
+          "gene": "PRKAR2B",
+          "lfc": -0.4505
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "ADAR_KD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 88.21,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.7742,
+          "lfc": 0.1998
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.3353,
+          "lfc": -0.3235
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "FAM83A",
+          "lfc": 0.453
+        },
+        {
+          "gene": "GYPB",
+          "lfc": 0.3888
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.3462
+        },
+        {
+          "gene": "GYPA",
+          "lfc": 0.3425
+        },
+        {
+          "gene": "LAPTM4B",
+          "lfc": 0.3292
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TOMM5",
+          "lfc": -0.5569
+        },
+        {
+          "gene": "SNRPD1",
+          "lfc": -0.5057
+        },
+        {
+          "gene": "EIF4G1",
+          "lfc": -0.4851
+        },
+        {
+          "gene": "RRP9",
+          "lfc": -0.4553
+        },
+        {
+          "gene": "APOC1",
+          "lfc": -0.4498
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 93.0,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 1.0395,
+          "lfc": 0.1672
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 0.7835,
+          "lfc": 0.3408
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1651,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.1377,
+          "lfc": 0.3892
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "DDIT3",
+          "lfc": 0.4346
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4029
+        },
+        {
+          "gene": "MDK",
+          "lfc": 0.3892
+        },
+        {
+          "gene": "ANXA3",
+          "lfc": 0.3825
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3755
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.531
+        },
+        {
+          "gene": "MRTO4",
+          "lfc": -0.4726
+        },
+        {
+          "gene": "EBNA1BP2",
+          "lfc": -0.4689
+        },
+        {
+          "gene": "APOC1",
+          "lfc": -0.4419
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4316
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 91.71,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 1.2033,
+          "lfc": 0.3504
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.2893,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3847
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3743
+        },
+        {
+          "gene": "WARS1",
+          "lfc": 0.3504
+        },
+        {
+          "gene": "RGS16",
+          "lfc": 0.3495
+        },
+        {
+          "gene": "CEBPB",
+          "lfc": 0.3217
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5339
+        },
+        {
+          "gene": "EBNA1BP2",
+          "lfc": -0.4672
+        },
+        {
+          "gene": "APOC1",
+          "lfc": -0.4608
+        },
+        {
+          "gene": "FKBP4",
+          "lfc": -0.4528
+        },
+        {
+          "gene": "NCL",
+          "lfc": -0.4343
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 91.22,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.1406,
+          "lfc": 0.1406
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.2933,
+          "lfc": 0.2222
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2002,
+          "lfc": 0.1291
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.4649,
+          "lfc": -0.4454
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3715
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3318
+        },
+        {
+          "gene": "GDF15",
+          "lfc": 0.3132
+        },
+        {
+          "gene": "CEBPB",
+          "lfc": 0.3126
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.302
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "EIF4G1",
+          "lfc": -0.5703
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "TFRC",
+          "lfc": -0.5146
+        },
+        {
+          "gene": "GTF3A",
+          "lfc": -0.4785
+        },
+        {
+          "gene": "MT-ND4L",
+          "lfc": -0.4758
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 91.6,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6617,
+          "lfc": 0.1432
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 0.99,
+          "lfc": 0.1317
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.3757,
+          "lfc": -0.1797
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "DDIT3",
+          "lfc": 0.4396
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4072
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3023
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.302
+        },
+        {
+          "gene": "CEBPB",
+          "lfc": 0.3015
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TFRC",
+          "lfc": -0.5244
+        },
+        {
+          "gene": "HSPA8",
+          "lfc": -0.4966
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4172
+        },
+        {
+          "gene": "STIP1",
+          "lfc": -0.4121
+        },
+        {
+          "gene": "NME4",
+          "lfc": -0.4104
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "PTPN2_ADAR_DKD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 91.41,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0539,
+          "lfc": 0.0539
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8672,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.4799,
+          "lfc": -0.1788
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "DDIT3",
+          "lfc": 0.4479
+        },
+        {
+          "gene": "ANXA3",
+          "lfc": 0.3794
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3715
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3379
+        },
+        {
+          "gene": "GDF15",
+          "lfc": 0.3124
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "PTMA",
+          "lfc": -0.5085
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.4888
+        },
+        {
+          "gene": "C1QBP",
+          "lfc": -0.4798
+        },
+        {
+          "gene": "MARCKSL1",
+          "lfc": -0.4647
+        },
+        {
+          "gene": "APOC1",
+          "lfc": -0.4498
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "KDM1A_KD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 89.37,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 0.9131,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 1.0353,
+          "lfc": 0.5926
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.2154,
+          "lfc": 0.3432
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 1.2041,
+          "lfc": 0.4556
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "TXNIP",
+          "lfc": 0.5926
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.476
+        },
+        {
+          "gene": "MDK",
+          "lfc": 0.4556
+        },
+        {
+          "gene": "TSC22D1",
+          "lfc": 0.4381
+        },
+        {
+          "gene": "BTG2",
+          "lfc": 0.3884
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.4878
+        },
+        {
+          "gene": "NCL",
+          "lfc": -0.4771
+        },
+        {
+          "gene": "PTMA",
+          "lfc": -0.4678
+        },
+        {
+          "gene": "CALR",
+          "lfc": -0.4376
+        },
+        {
+          "gene": "HSPE1",
+          "lfc": -0.4191
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "KDM1A_KD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 89.39,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 1.0189,
+          "lfc": 0.1661
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.3291,
+          "lfc": 0.3421
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7667,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.3346,
+          "lfc": -0.1393
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5036
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3828
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3421
+        },
+        {
+          "gene": "NOP53",
+          "lfc": 0.3312
+        },
+        {
+          "gene": "GDF15",
+          "lfc": 0.3123
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "ARL2",
+          "lfc": -0.5693
+        },
+        {
+          "gene": "DKC1",
+          "lfc": -0.4721
+        },
+        {
+          "gene": "FAM136A",
+          "lfc": -0.4648
+        },
+        {
+          "gene": "PSMD11",
+          "lfc": -0.4578
+        },
+        {
+          "gene": "CSE1L",
+          "lfc": -0.4432
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "KDM1A_KD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 89.24,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7865,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2766,
+          "lfc": 0.2055
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "BTG2",
+          "lfc": 0.5372
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.4942
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4857
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3715
+        },
+        {
+          "gene": "TIMP1",
+          "lfc": 0.3543
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "TFRC",
+          "lfc": -0.5739
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "HSPA8",
+          "lfc": -0.5192
+        },
+        {
+          "gene": "PTMA",
+          "lfc": -0.5048
+        },
+        {
+          "gene": "NFIA",
+          "lfc": -0.4838
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "KDM1A_KD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 89.14,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.5593,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8357,
+          "lfc": 0.2803
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 1.0171,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4582
+        },
+        {
+          "gene": "BTG2",
+          "lfc": 0.4581
+        },
+        {
+          "gene": "SH3BGRL3",
+          "lfc": 0.4437
+        },
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.3724
+        },
+        {
+          "gene": "TIMP1",
+          "lfc": 0.3281
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "HSPD1",
+          "lfc": -0.4509
+        },
+        {
+          "gene": "SRM",
+          "lfc": -0.4201
+        },
+        {
+          "gene": "PTMA",
+          "lfc": -0.4138
+        },
+        {
+          "gene": "HSPE1",
+          "lfc": -0.397
+        },
+        {
+          "gene": "DDX39A",
+          "lfc": -0.3946
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "KDM1A_KD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 89.05,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0408,
+          "lfc": 0.0408
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.8672,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.492,
+          "lfc": 0.2246
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5206,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "LGALS1",
+          "lfc": 0.502
+        },
+        {
+          "gene": "BTG2",
+          "lfc": 0.4976
+        },
+        {
+          "gene": "ITM2B",
+          "lfc": 0.3569
+        },
+        {
+          "gene": "TIMP1",
+          "lfc": 0.3355
+        },
+        {
+          "gene": "GMPR",
+          "lfc": 0.332
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "HSPE1",
+          "lfc": -0.5455
+        },
+        {
+          "gene": "PTMA",
+          "lfc": -0.5085
+        },
+        {
+          "gene": "TRMT10C",
+          "lfc": -0.502
+        },
+        {
+          "gene": "EEF1E1",
+          "lfc": -0.5015
+        },
+        {
+          "gene": "BCAT1",
+          "lfc": -0.4992
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "SOCS1_KD",
+      "cell_idx": 0,
+      "seed": 1337,
+      "elapsed_sec": 88.59,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8722,
+          "pred": 1.0524,
+          "lfc": 0.1802
+        },
+        "TXNIP": {
+          "ctrl": 0.4427,
+          "pred": 1.0605,
+          "lfc": 0.6178
+        },
+        "BTG1": {
+          "ctrl": 0.8722,
+          "pred": 1.1828,
+          "lfc": 0.3106
+        },
+        "MDK": {
+          "ctrl": 0.7485,
+          "pred": 0.9074,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9823,
+          "pred": 0.8441,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.6072,
+          "pred": 0.6419,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "TXNIP",
+          "lfc": 0.6178
+        },
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4562
+        },
+        {
+          "gene": "BHLHE40",
+          "lfc": 0.4065
+        },
+        {
+          "gene": "ANAPC16",
+          "lfc": 0.3503
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3496
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.5016
+        },
+        {
+          "gene": "HBG1",
+          "lfc": -0.4706
+        },
+        {
+          "gene": "CALR",
+          "lfc": -0.4537
+        },
+        {
+          "gene": "ATP5MC1",
+          "lfc": -0.4315
+        },
+        {
+          "gene": "HBG2",
+          "lfc": -0.4261
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "SOCS1_KD",
+      "cell_idx": 1,
+      "seed": 1337,
+      "elapsed_sec": 88.73,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.8529,
+          "pred": 1.0467,
+          "lfc": 0.1939
+        },
+        "TXNIP": {
+          "ctrl": 0.9869,
+          "pred": 1.3297,
+          "lfc": 0.3428
+        },
+        "BTG1": {
+          "ctrl": 1.4738,
+          "pred": 1.7745,
+          "lfc": 0.3007
+        },
+        "MDK": {
+          "ctrl": 1.4738,
+          "pred": 1.6327,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 0.9869,
+          "pred": 0.8487,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.5147,
+          "pred": 0.5494,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4831
+        },
+        {
+          "gene": "TMBIM6",
+          "lfc": 0.3563
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3428
+        },
+        {
+          "gene": "S100A11",
+          "lfc": 0.3229
+        },
+        {
+          "gene": "DDIT3",
+          "lfc": 0.31
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "ISOC2",
+          "lfc": -0.5697
+        },
+        {
+          "gene": "GP1BB",
+          "lfc": -0.5327
+        },
+        {
+          "gene": "CALR",
+          "lfc": -0.5187
+        },
+        {
+          "gene": "CKB",
+          "lfc": -0.5063
+        },
+        {
+          "gene": "SDF2L1",
+          "lfc": -0.4957
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "SOCS1_KD",
+      "cell_idx": 2,
+      "seed": 1337,
+      "elapsed_sec": 89.24,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.1069,
+          "lfc": 0.1069
+        },
+        "TXNIP": {
+          "ctrl": 1.071,
+          "pred": 1.3734,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.4936,
+          "pred": 1.7795,
+          "lfc": 0.2859
+        },
+        "MDK": {
+          "ctrl": 1.071,
+          "pred": 1.2299,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.9103,
+          "pred": 1.7721,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.4865
+        },
+        {
+          "gene": "GDF15",
+          "lfc": 0.456
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.4469
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3318
+        },
+        {
+          "gene": "CEBPB",
+          "lfc": 0.3126
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "HSPA8",
+          "lfc": -0.5989
+        },
+        {
+          "gene": "NCL",
+          "lfc": -0.5449
+        },
+        {
+          "gene": "H1-2",
+          "lfc": -0.5365
+        },
+        {
+          "gene": "EIF4G1",
+          "lfc": -0.5154
+        },
+        {
+          "gene": "CALR",
+          "lfc": -0.5046
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "SOCS1_KD",
+      "cell_idx": 3,
+      "seed": 1337,
+      "elapsed_sec": 88.65,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.5185,
+          "pred": 0.6993,
+          "lfc": 0.1808
+        },
+        "TXNIP": {
+          "ctrl": 1.1114,
+          "pred": 1.4137,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5555,
+          "pred": 1.8483,
+          "lfc": 0.2928
+        },
+        "MDK": {
+          "ctrl": 0.8583,
+          "pred": 0.99,
+          "lfc": 0.1317
+        },
+        "MYC": {
+          "ctrl": 1.5555,
+          "pred": 1.4173,
+          "lfc": -0.1382
+        },
+        "STAT1": {
+          "ctrl": 0.9928,
+          "pred": 1.0275,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.2925,
+          "pred": 0.3344,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "IGFBP2",
+          "lfc": 0.4072
+        },
+        {
+          "gene": "CCPG1",
+          "lfc": 0.3483
+        },
+        {
+          "gene": "TRIB3",
+          "lfc": 0.3467
+        },
+        {
+          "gene": "TXNIP",
+          "lfc": 0.3023
+        },
+        {
+          "gene": "DDIT4",
+          "lfc": 0.302
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "H1-2",
+          "lfc": -0.4575
+        },
+        {
+          "gene": "TOMM5",
+          "lfc": -0.4285
+        },
+        {
+          "gene": "HSPA8",
+          "lfc": -0.4211
+        },
+        {
+          "gene": "MYL4",
+          "lfc": -0.4172
+        },
+        {
+          "gene": "HBG1",
+          "lfc": -0.4085
+        }
+      ]
+    },
+    {
+      "gpu_id": 1,
+      "label": "SOCS1_KD",
+      "cell_idx": 4,
+      "seed": 1337,
+      "elapsed_sec": 89.34,
+      "generated_tokens": 512,
+      "tracked_genes": {
+        "WARS1": {
+          "ctrl": 0.0,
+          "pred": 0.0018,
+          "lfc": 0.0018
+        },
+        "TXNIP": {
+          "ctrl": 1.2674,
+          "pred": 1.5697,
+          "lfc": 0.3023
+        },
+        "BTG1": {
+          "ctrl": 1.5743,
+          "pred": 1.7763,
+          "lfc": 0.2019
+        },
+        "MDK": {
+          "ctrl": 1.2674,
+          "pred": 1.4263,
+          "lfc": 0.1589
+        },
+        "MYC": {
+          "ctrl": 1.6588,
+          "pred": 1.5115,
+          "lfc": -0.1473
+        },
+        "STAT1": {
+          "ctrl": 0.0,
+          "pred": 0.0347,
+          "lfc": 0.0347
+        },
+        "IRF1": {
+          "ctrl": 0.0,
+          "pred": 0.0419,
+          "lfc": 0.0419
+        },
+        "GPNMB": {
+          "ctrl": 0.0,
+          "pred": 0.0013,
+          "lfc": 0.0013
+        },
+        "CD274": {
+          "ctrl": 0.0,
+          "pred": 0.0,
+          "lfc": 0.0
+        }
+      },
+      "top_up": [
+        {
+          "gene": "SLC3A2",
+          "lfc": 0.5108
+        },
+        {
+          "gene": "RAB11FIP1",
+          "lfc": 0.329
+        },
+        {
+          "gene": "LGALS1",
+          "lfc": 0.3065
+        },
+        {
+          "gene": "RTN4",
+          "lfc": 0.305
+        },
+        {
+          "gene": "CAP1",
+          "lfc": 0.3025
+        }
+      ],
+      "top_down": [
+        {
+          "gene": "ISOC2",
+          "lfc": -0.5577
+        },
+        {
+          "gene": "SPN",
+          "lfc": -0.5234
+        },
+        {
+          "gene": "CALR",
+          "lfc": -0.5103
+        },
+        {
+          "gene": "SLC25A1",
+          "lfc": -0.4684
+        },
+        {
+          "gene": "EBNA1BP2",
+          "lfc": -0.463
+        }
+      ]
+    }
+  ]
+}
