@@ -2,13 +2,13 @@
 
 > **Read the full synthesis & figures:** [`FINAL_REPORT.md`](FINAL_REPORT.md)
 
-Autonomous, statistically powered perturbation screening using **`google/cellgemma-e4b`** across **9 iterations** (`4,850` GPU perturbation generations across `tahoe`, `k562`, and `dong` decoders) to identify small-molecule combinations and genetic knockdowns that enhance tumor MHC-I antigen presentation (`B2M`, `HLA-A`, `HLA-B`, `HLA-C`, `GPNMB`) without inducing `CD274` (PD-L1) or `PPP1R15A`/`HSPA5` ER-stress artifacts, cross-referenced against all **379 `0.5 µM` drugs in `Tahoe-100M`** and **11 peer-reviewed studies**.
+Autonomous, statistically powered perturbation screening using **`google/cellgemma-e4b`** across **10 iterations** (`5,270` GPU perturbation generations across `tahoe`, `k562`, and `dong` decoders) to identify small-molecule combinations and genetic knockdowns that enhance tumor MHC-I antigen presentation (`B2M`, `HLA-A`, `HLA-B`, `HLA-C`, `GPNMB`) without inducing `CD274` (PD-L1) or `PPP1R15A`/`HSPA5` ER-stress artifacts, cross-referenced against all **379 `0.5 µM` drugs in `Tahoe-100M`** and **11 peer-reviewed studies**.
 
 ---
 
 ## Agent Entry Points & Protocol Documents
 
-1. **Shared Loop State (`iteration: 9`):** [`research_state.json`](research_state.json)
+1. **Shared Loop State (`iteration: 10`):** [`research_state.json`](research_state.json)
 2. **Track 1 Protocol — Drug & Cross-Tumor Screening:** [`docs/drug_screen_protocol.txt`](docs/drug_screen_protocol.txt)
 3. **Track 2 Protocol — CRISPR & Genetic-Mechanism Screening:** [`docs/crispr_screen_protocol.txt`](docs/crispr_screen_protocol.txt)
 4. **Model & Decoder Reference:** [`docs/model_reference.md`](docs/model_reference.md) and [`docs/setup_notes.txt`](docs/setup_notes.txt)
@@ -30,7 +30,7 @@ Directory: [`experiments/tahoe_drug_screen/`](experiments/tahoe_drug_screen/) *(
 | **Round 6** | [`round6_ht29_factorial.py`](experiments/tahoe_drug_screen/round6_ht29_factorial.py) | Held-out BRAF colon `HT-29` (`CVCL_0320`, `300` jobs, `B2M r = 0.9374`) | [`round6_ht29_summary.csv`](experiments/tahoe_drug_screen/results/round6_ht29_summary.csv) |
 | **Round 7** | [`round7_cdk46_braf_screen.py`](experiments/tahoe_drug_screen/round7_cdk46_braf_screen.py) | `CDK4/6i` + `BRAFi` ± IFN-γ in `A549` & `COLO 205` (`420` jobs) | [`round7_cdk46_braf_summary.csv`](experiments/tahoe_drug_screen/results/round7_cdk46_braf_summary.csv) |
 | **Round 8** | [`round8_pancreas_melanoma_screen.py`](experiments/tahoe_drug_screen/round8_pancreas_melanoma_screen.py) | Pancreas `Hs 766T` + BRAF Melanoma `LOX-IMVI` (`+0.6951` peak, `360` jobs) | [`round8_pancreas_melanoma_summary.csv`](experiments/tahoe_drug_screen/results/round8_pancreas_melanoma_summary.csv) |
-| **Round 9** *(ready)* | [`round9_tahoe_superstars_screen.py`](experiments/tahoe_drug_screen/round9_tahoe_superstars_screen.py) | Benchmark on top `Tahoe-100M` hits (`XRK3F2`, `9-ING-41`, `Ipatasertib`, `ULK-101`) | *(ready to launch)* |
+| **Round 9** | [`round9_tahoe_superstars_screen.py`](experiments/tahoe_drug_screen/round9_tahoe_superstars_screen.py) | Full dynamic-range audit (`XRK3F2`, `9-ING-41`, `Ipatasertib`, `ULK-101` vs `Tofacitinib`, `Erdafitinib`, `420` jobs) | [`round9_tahoe_superstars_summary.csv`](experiments/tahoe_drug_screen/results/round9_tahoe_superstars_summary.csv) |
 
 - **Controls (`9` tumor lines across `7` organ lineages):** [`experiments/tahoe_drug_screen/controls/`](experiments/tahoe_drug_screen/controls/) (`a549`, `lovo`, `colo205`, `ht29`, `hs_766t`, `loximvi`, plus extracted `hs_578t` Breast TNBC, `snu_423` Liver HCC, `kato_iii` Gastric)
 - **Experimental Ground-Truth & Full 379-Drug Mining:** [`experiments/tahoe_drug_screen/validation/`](experiments/tahoe_drug_screen/validation/) ([`mine_tahoe_top_mhci_drugs.py`](experiments/tahoe_drug_screen/validation/mine_tahoe_top_mhci_drugs.py) $\to$ [`tahoe_all_drugs_mhci_ranking.json`](experiments/tahoe_drug_screen/validation/tahoe_all_drugs_mhci_ranking.json))

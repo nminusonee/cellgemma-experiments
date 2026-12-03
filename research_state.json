@@ -1,6 +1,6 @@
 {
   "project": "CellGemma T-Cell <-> Tumor Sensitization Loop",
-  "iteration": 9,
+  "iteration": 10,
   "max_iterations": 15,
   "verified_findings": {
     "modal_a549_drug_screen_v3": {
@@ -295,10 +295,35 @@
         {"drug": "Encorafenib", "mhc_sum": -4.268, "cd274": 1.861},
         {"drug": "Erdafitinib", "mhc_sum": -7.08, "cd274": 1.571}
       ]
+    },
+    "round9_tahoe_superstars_dynamic_range_audit": {
+      "runtime_sec": 341.95,
+      "n_jobs": 420,
+      "max_new_tokens": 4096,
+      "a549_full_16drug_benchmark": {
+        "n": 16,
+        "mhc_pearson_r": 0.2373,
+        "mhc_spearman_rho": 0.1266,
+        "b2m_pearson_r": -0.128,
+        "mhc_sign_agree_pct": 75.0
+      },
+      "colo205_full_11drug_benchmark": {
+        "n": 11,
+        "mhc_pearson_r": -0.1179,
+        "mhc_spearman_rho": -0.4,
+        "b2m_pearson_r": 0.2558,
+        "mhc_sign_agree_pct": 72.7
+      },
+      "key_findings": [
+        "Mean-shift regression-to-the-mean wall: CellGemma predicts flat mean_delta_global baseline (+0.0577 B2M, +0.0086 HLA-A, -0.0161 HLA-B, +0.0012 CD274) on all 5 extreme Tahoe-100M superstars (XRK3F2, GSK1059615, 9-ING-41, Ipatasertib, ULK-101) despite +2.15 to +4.08 measured MHC-I induction in A549.",
+        "Hard biological sign-inversion on JAK1/3 inhibitor Tofacitinib: predicted #1 in both A549 (+0.0763, B2M=+0.0914, 80%) and COLO 205 (+0.2166, B2M=+0.1660, 90%) despite -2.507 (A549) and -1.703 (COLO 205) measured MHC-I collapse.",
+        "Erdafitinib (#379/379, gt=-6.740) ranked lowest among A549 single drugs (+0.0285) but remained sign-inverted positive due to the mean_delta_global floor.",
+        "Ipatasertib correctly showed lowest PPP1R15A ER stress in COLO 205 (+0.160, flag=False) and 2nd lowest in A549 (+0.174, flag=False), matching experimental PPP1R15A=-0.948 suppression."
+      ]
     }
   },
   "next_hypotheses": {
-    "modal_agent_ready": "Iteration 10 (compiled, paused per user request): (A) round9_tahoe_superstars_screen.py (420 jobs) benchmarking CellGemma on XRK3F2, 9-ING-41, GSK1059615, Ipatasertib, ULK-101 vs Tofacitinib & Erdafitinib +/- IFNG; (B) run_direct_tcell_drug_safety.py (360 jobs) testing direct CD8+ T-cell drug safety/potentiation across MEKi, EGFRi, BRAFi, CDK4/6i, AKTi, GSK-3bi vs Panobinostat; (C) 3 additional organ lineages already extracted (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric).",
+    "modal_agent": "Iteration 11 (ready): run_direct_tcell_drug_safety.py (360 jobs, dong decoder, 4096 tokens) testing direct CD8+ T-cell drug safety & potentiation across Trametinib, Binimetinib, Afatinib, Dabrafenib, Abemaciclib, Palbociclib, Ipatasertib, 9-ING-41 vs Panobinostat; followed by 3 new organ-lineage screens (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric).",
     "kaggle_agent": "K562 Round 6 queued (PTPN2_SOCS1_DKD, PTPN2_EGFR_ADAR_TKD, SOCS1_EGFR_DKD, SOCS1_STAT1_DKD)."
   },
   "in_flight": {}

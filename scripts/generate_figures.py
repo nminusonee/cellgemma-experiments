@@ -412,6 +412,104 @@ def make_fig6():
     plt.close(fig)
 
 
+def make_fig7():
+    import json
+
+    bm = json.loads((REPO / "experiments/tahoe_drug_screen/validation/tahoe_round9_superstars_benchmark.json").read_text(encoding="utf-8"))
+
+    moa_group = {
+        "Afatinib": ("RTK / MAPK (in-domain)", "#1d4ed8", "o"),
+        "Binimetinib": ("RTK / MAPK (in-domain)", "#1d4ed8", "o"),
+        "Trametinib": ("RTK / MAPK (in-domain)", "#1d4ed8", "o"),
+        "Dabrafenib": ("RTK / MAPK (in-domain)", "#1d4ed8", "o"),
+        "Vemurafenib": ("RTK / MAPK (in-domain)", "#1d4ed8", "o"),
+        "XRK3F2": ("Autophagy / GSK-3β / PI3K-AKT", "#047857", "s"),
+        "ULK-101": ("Autophagy / GSK-3β / PI3K-AKT", "#047857", "s"),
+        "9-ING-41": ("Autophagy / GSK-3β / PI3K-AKT", "#047857", "s"),
+        "GSK1059615": ("Autophagy / GSK-3β / PI3K-AKT", "#047857", "s"),
+        "Ipatasertib": ("Autophagy / GSK-3β / PI3K-AKT", "#047857", "s"),
+        "Palbociclib": ("CDK4/6 / Epigenetic", "#7c3aed", "^"),
+        "Abemaciclib": ("CDK4/6 / Epigenetic", "#7c3aed", "^"),
+        "Decitabine": ("CDK4/6 / Epigenetic", "#7c3aed", "^"),
+        "Tofacitinib": ("Suppressor (JAKi / HDACi / FGFRi / Encor.)", "#dc2626", "D"),
+        "Panobinostat": ("Suppressor (JAKi / HDACi / FGFRi / Encor.)", "#dc2626", "D"),
+        "Encorafenib": ("Suppressor (JAKi / HDACi / FGFRi / Encor.)", "#dc2626", "D"),
+        "Erdafitinib": ("Suppressor (JAKi / HDACi / FGFRi / Encor.)", "#dc2626", "D"),
+    }
+
+    offsets_a549 = {
+        "XRK3F2": (6, 8),
+        "GSK1059615": (-18, 34),
+        "9-ING-41": (8, -24),
+        "Ipatasertib": (-10, 14),
+        "ULK-101": (-16, -24),
+        "Decitabine": (-38, -28),
+        "Binimetinib": (-22, 12),
+        "Dabrafenib": (-58, -10),
+        "Palbociclib": (7, -4),
+        "Afatinib": (7, 1),
+        "Vemurafenib": (-60, 4),
+        "Abemaciclib": (-54, 6),
+        "Tofacitinib": (-28, 8),
+        "Panobinostat": (7, -3),
+        "Encorafenib": (-32, 8),
+        "Erdafitinib": (7, -4),
+    }
+    leader_a549 = {"GSK1059615", "9-ING-41", "Ipatasertib", "ULK-101", "Decitabine", "Dabrafenib", "Binimetinib"}
+    offsets_colo = {
+        "9-ING-41": (-20, 10),
+        "Ipatasertib": (-26, -15),
+        "Decitabine": (7, -3),
+        "Binimetinib": (7, 3),
+        "Dabrafenib": (7, -7),
+        "Trametinib": (8, 5),
+        "Afatinib": (7, 2),
+        "Abemaciclib": (-58, -4),
+        "Tofacitinib": (-10, 9),
+        "Encorafenib": (-26, 9),
+        "Panobinostat": (7, -3),
+    }
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.4))
+
+    panels = [
+        (ax1, "A549", "A. A549 Full Dynamic Range (n = 16, r = +0.24, ρ = +0.13)", (-7.5, 4.9), (-0.10, 0.135), offsets_a549),
+        (ax2, "COLO205", "B. COLO 205 Full Dynamic Range (n = 11, r = -0.12, ρ = -0.40)", (-5.5, 4.3), (-0.23, 0.34), offsets_colo),
+    ]
+
+    for ax, line_key, title, xlim, ylim, offs in panels:
+        recs = bm["by_line"][line_key]["records"]
+        ax.axhline(0.0, color="#334155", linestyle="--", linewidth=0.9)
+        ax.axvline(0.0, color="#334155", linestyle="--", linewidth=0.9)
+        ax.axhline(0.0502, color="#64748b", linestyle=":", linewidth=1.1, label="mean_delta_global floor (+0.050)")
+        ax.axvspan(xlim[0], 0.0, ymin=(0.0 - ylim[0]) / (ylim[1] - ylim[0]), ymax=1.0, color="#fee2e2", alpha=0.42)
+        ax.text(xlim[0] + 0.25, ylim[1] - 0.015 * (ylim[1] - ylim[0]), "False-positive\nsign-inversion zone", fontsize=8.0, color="#991b1b", va="top", fontweight="bold")
+
+        seen_labels = set()
+        for r in recs:
+            d = r["drug"]
+            grp, col, mk = moa_group.get(d, ("Other", "#475569", "o"))
+            lbl = grp if grp not in seen_labels else None
+            seen_labels.add(grp)
+            x, y = r["gt_MHC_sum"], r["pred_MHC_sum"]
+            ax.scatter(x, y, s=74, color=col, marker=mk, edgecolor="white", linewidth=0.8, zorder=4, label=lbl)
+            dx, dy = offs.get(d, (6, 4))
+            ap = dict(arrowstyle="-", color="#64748b", lw=0.7) if (line_key == "A549" and d in leader_a549) else None
+            ax.annotate(d, (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=7.6, color="#0f172a", fontweight="bold", arrowprops=ap)
+
+        ax.set_xlim(*xlim)
+        ax.set_ylim(*ylim)
+        ax.set_xlabel("Experimental Tahoe-100M MHC-I Sum (B2M + HLA-A + HLA-B, 0.5 µM)")
+        ax.set_ylabel("CellGemma Predicted MHC-I Sum (LFC)")
+        ax.set_title(title, fontweight="bold", pad=10)
+
+    handles, labels = ax1.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=8.4, bbox_to_anchor=(0.5, -0.05))
+    fig.tight_layout(rect=[0, 0.06, 1, 1])
+    fig.savefig(FIG_DIR / "fig7_dynamic_range_audit.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
@@ -419,4 +517,5 @@ if __name__ == "__main__":
     make_fig4()
     make_fig5()
     make_fig6()
-    print("Generated 6 figures in", FIG_DIR)
+    make_fig7()
+    print("Generated 7 figures in", FIG_DIR)
