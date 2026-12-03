@@ -4,6 +4,12 @@
 
 Autonomous, statistically powered perturbation screening using **`google/cellgemma-e4b`** across **10 iterations** (`5,270` GPU perturbation generations across `tahoe`, `k562`, and `dong` decoders) to identify small-molecule combinations and genetic knockdowns that enhance tumor MHC-I antigen presentation (`B2M`, `HLA-A`, `HLA-B`, `HLA-C`, `GPNMB`) without inducing `CD274` (PD-L1) or `PPP1R15A`/`HSPA5` ER-stress artifacts, cross-referenced against all **379 `0.5 µM` drugs in `Tahoe-100M`** and **11 peer-reviewed studies**.
 
+> **Current Work in Progress (Methodological Audit & Pseudobulk Remediation):**
+> A full forensic audit of Iterations 1–10 uncovered a critical control-input mismatch: while `A549`, `LoVo`, and PBMC3k `CD8+` T-cell baselines were properly constructed as **15–20-cell pseudobulks** (`4,105–7,423` expressed genes, `0.0%` truncation), the 7 newer tumor lines (`COLO 205`, `HT-29`, `Hs 766T`, `LOX-IMVI`, `HS-578T`, `SNU-423`, `KATO III`) were inadvertently extracted as **raw single cells** (`690–1,167` expressed genes), causing `46%–90%` single-drug truncation and confounding cross-line comparisons. We are currently:
+> 1. Fixing 3 bottom-row `HLA-B` transcription errors in `FINAL_REPORT.md`, disclosing Track 2 (`K562`) `512`-token truncation (`99.5%`) and the `mean_delta_global["B2M"] = +0.0577` threshold artifact, updating stale `docs/`, and replacing stale `verified_compounds.json`.
+> 2. Re-extracting all 7 newer tumor control sets as **true 20-cell `DMSO_TF` pseudobulks** (`target_sum = 1543.0`, `100%` overlap) to match `A549`/`LoVo`.
+> 3. Re-validating the core pan-cancer factorial (`COLO 205`, `HT-29`, `Hs 766T`, `LOX-IMVI`, `420` jobs at `4096` tokens) on the fixed 20-cell pseudobulks to verify whether truncation drops to `~0%` and whether the pan-cancer IFN-γ ceiling rule holds free of sparsity confounding.
+
 ---
 
 ## Agent Entry Points & Protocol Documents
