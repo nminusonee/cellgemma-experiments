@@ -18,13 +18,16 @@ RECURSIVE LOOP:
      Never feed raw individual single cells (`< 1,000` expressed genes) to `tahoe`.
    - Fetch/verify canonical SMILES live via PubChem REST API inside the remote container.
    - Use native `bfloat16` on A100 (`vLLM`, `enable_prefix_caching=True`,
-     `max_new_tokens = 4096`, `temperature = 0.7`).
+     `max_model_len = 12288`, `max_new_tokens = 4096`, `stop = ["<turn|>"]`,
+     `temperature = 0.7`; consider `repetition_penalty` + first-occurrence token
+     deduplication to suppress bimodal runaway non-terminating loops).
    - Cap each round at `<= 500` generations to preserve compute budget.
    - Save each round to a versioned script (`roundN_*.py`) and output files
      (`results/roundN_*.csv/json`).
 4. ANALYZE & AUDIT:
-   - Report truncation rate (`%` hitting `max_new_tokens`), cell-level means/SDs,
-     t-stats, `PPP1R15A`/`HSPA5` ER-stress (`> 0.20` LFC), `CD274` (PD-L1),
+   - Report true truncation rate (`finish_reason == "length"`, NEVER `gen_tokens >= 4096`),
+     paired cell-level `t`-tests across the 10 disjoint PB20 pseudobulks (`df = 9`),
+     `PPP1R15A`/`HSPA5` ER-stress (`> 0.20` LFC), `CD274` (PD-L1),
      and **excess over `mean_delta_global`** (`residual_B2M > +0.05`, since
      `mean_delta_global["B2M"] = +0.0577` already exceeds `0.05`).
    - Cross-reference single-drug predictions against `Tahoe-100M` ground truth

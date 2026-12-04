@@ -415,13 +415,36 @@
         {"target": "SOCS1_STAT1_DKD", "wars1_mean_lfc": 0.0408, "wars1_pct_gt_0_05": 0.0, "myc_mean_lfc": -0.2110, "txnip_mean_lfc": 0.3510}
       ],
       "takeaways": [
-        "Tripling K562 token cap from 512 -> 1536 doubled WARS1 amplitude while preserving 100% invariant rank ordering and 100% SOCS1_STAT1_DKD epistatic abolition (+0.0408 exact baseline)."
+        "Tripling K562 token cap from 512 -> 1536 doubled WARS1 amplitude while preserving 100% invariant rank ordering and 100% SOCS1_STAT1_DKD epistatic abolition (+0.0408 exact baseline).",
+        "Paired t-tests (n=5 cells, df=4 vs SOCS1_STAT1_DKD): PTPN2_EGFR t=+7.43 (p<0.002), PTPN2_SOCS1 t=+3.33 (p<0.03), PTPN2_ADAR t=+3.30 (p<0.03)."
+      ]
+    },
+    "forensic_adversarial_audit_v2": {
+      "raw_records_reconciled": {"tahoe": 5070, "k562": 280, "track3_coev": 1440, "track3_safety": 360, "grand_total": 7150},
+      "pb20_synergy_paired_t_df9": {
+        "significant_8_of_9_p_lt_0_01": {
+          "SNU423": 13.70, "KATOIII": 10.99, "A549_Afatinib": 7.20, "LOX_IMVI": 6.60,
+          "A549_Binimetinib": 6.22, "Hs766T": 5.83, "LoVo": 4.77, "COLO205": 4.56, "HT29": 4.27
+        },
+        "non_significant_1_of_9": {"HS578T": 0.82}
+      },
+      "direct_tcell_safety_paired_t_df9": {
+        "significant_only": {"Ipatasertib_dEff": -2.74, "9-ING-41_dEff": -2.26},
+        "non_significant_non_inferior": {"Binimetinib_dEff": -0.71, "Binimetinib_dExh": -0.88, "Palbociclib_dGZMB": 0.89, "Panobinostat_dExh": 1.58}
+      },
+      "track3_paired_t_df4": {
+        "v2_a549_significant": {"Binimetinib_dTum": 4.01, "Binimetinib_dRatio": 4.80, "Afatinib_dTum": 6.60, "Afatinib_dRatio": 4.60},
+        "v4_pb20_underpowered_ns": {"LOX_IMVI_Binimetinib_dTum": 1.41, "LOX_IMVI_Binimetinib_dRatio": 1.12, "Hs766T_Binimetinib_dTum": -2.55}
+      },
+      "critical_disclosures": [
+        "False 0.0% truncation in Rounds 3-8 and Track 3 v2/v3 was caused by checking gen_tokens>=4096 under max_model_len=8192 (prompts took ~4,133-4,848 tokens, capping outputs at 3,344-4,059 with finish_reason=length).",
+        "Round 11 (SNU-423, KATO III, HS-578T) has no published Tahoe-100M pseudobulk DE ground truth and ran under 86.7%-100% truncation."
       ]
     }
   },
   "next_hypotheses": {
-    "optional_engineering_polish": "Test repetition_penalty (1.05-1.15) / lower temperature (0.2-0.3) + first-occurrence deduplication in _decode_residual to eliminate bimodal runaway generation in CellGemma, plus Hs 766T 0.5 uM closed-loop Track 3 co-evolution.",
-    "project_status": "Core scientific campaign complete across 9 tumor lines (7 organ lineages), 7 K562 CRISPR rounds, 379-drug Tahoe-100M experimental benchmark, direct CD8+ T-cell drug safety, and 4 closed-loop co-evolution generations (7,150 total GPU simulations; 10 publication figures)."
+    "optional_engineering_polish": "Test repetition_penalty (1.05-1.15) / lower temperature (0.2-0.3) + first-occurrence deduplication in _decode_residual to cure CellGemma's bimodal runaway generation, plus higher-powered Track 3 v4 (n>=10 pairs) and Hs 766T 0.5 uM closed-loop co-evolution.",
+    "project_status": "Forensically audited and rigor-hardened across 9 tumor lines (7 organ lineages; 8/9 p<0.01 PB20 synergy), 7 K562 CRISPR rounds, 379-drug Tahoe-100M benchmark, direct CD8+ T-cell safety, and 4 closed-loop co-evolution generations (7,150 total GPU simulations; 10 visually verified figures)."
   },
   "in_flight": {}
 }

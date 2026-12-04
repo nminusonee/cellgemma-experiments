@@ -137,7 +137,7 @@ def make_fig2():
 
     ax.set_xlabel("PPP1R15A ER-Stress Mean LFC")
     ax.set_ylabel("B2M (MHC-I) Mean LFC")
-    ax.set_title("Dose-Titration Trade-Off: Clearing ER Stress While Retaining B2M Induction", fontweight="bold", pad=12)
+    ax.set_title("Dose-Titration Trade-Off: A549 (PB20) & COLO 205 (Legacy Single-Cell)", fontweight="bold", pad=12)
     ax.set_xlim(0.11, 0.345)
     ax.set_ylim(0.04, 0.26)
     ax.legend(frameon=False, loc="lower left", fontsize=8.5)
@@ -477,7 +477,7 @@ def make_fig7():
 
     panels = [
         (ax1, "A549", "A. A549 Full Dynamic Range (n = 16, r = +0.24, ρ = +0.13)", (-7.5, 4.9), (-0.10, 0.135), offsets_a549),
-        (ax2, "COLO205", "B. COLO 205 Full Dynamic Range (n = 11, r = -0.12, ρ = -0.40)", (-5.5, 4.3), (-0.23, 0.34), offsets_colo),
+        (ax2, "COLO205", "B. COLO 205 Legacy Single-Cell (n = 11, r = -0.12, ρ = -0.40)", (-5.5, 4.3), (-0.23, 0.34), offsets_colo),
     ]
 
     for ax, line_key, title, xlim, ylim, offs in panels:
@@ -626,27 +626,28 @@ def make_fig9():
     ax1.barh(y - h / 2, cmb_v, height=h, color=cols_c, edgecolor="white", label="Lead MEKi/EGFRi + IFN-γ (green = PPP1R15A < 0.20)")
     for i, (vi, vc, ok) in enumerate(zip(ifng_v, cmb_v, clean_v)):
         star = " ★" if ok else ""
-        ax1.text(vc + 0.015, i - h / 2, f"{vc:+.3f}{star}", va="center", ha="left", fontsize=8.0, fontweight="bold", color="#065f46" if ok else "#0369a1")
+        ns_tag = " (NS)" if lines9[i][0] == "HS578T" else ""
+        ax1.text(vc + 0.015, i - h / 2, f"{vc:+.3f}{star}{ns_tag}", va="center", ha="left", fontsize=8.0, fontweight="bold", color="#065f46" if ok else "#0369a1")
     ax1.set_yticks(y)
     ax1.set_yticklabels([l[2] for l in lines9], fontsize=8.2, fontweight="bold")
     ax1.invert_yaxis()
-    ax1.set_xlim(0.0, 1.18)
+    ax1.set_xlim(0.0, 1.20)
     ax1.set_xlabel("Composite MHC-I Immune Score (ln LFC, 20-Cell Pseudobulks)")
-    ax1.set_title("A. Universal 9/9 Pan-Cancer Synergy Across 7 Organ Lineages", fontweight="bold", pad=10)
+    ax1.set_title("A. Pan-Cancer PB20 Synergy (7 Organs; 8/9 p < 0.01)", fontweight="bold", pad=10)
     ax1.legend(frameon=False, loc="lower right", fontsize=7.9)
 
     # Panel B: Direct CD8+ T-Cell Drug Safety (Eff vs Exh on dong decoder)
     cond_meta = [
         ("Stim_IFNG+TNF", "Stim (IFNG+TNF)", "#475569", "o", (-62, 6)),
-        ("Binimetinib_0.25uM+Stim", "Binimetinib+Stim\n(2.11×, PD1 -38%)", "#047857", "s", (-88, 18)),
-        ("Afatinib_0.25uM+Stim", "Afatinib+Stim\n(1.99×, TCF7↑)", "#0284c7", "s", (8, -6)),
-        ("Palbociclib_0.5uM+Stim", "Palbociclib+Stim\n(1.92×, GZMB#1)", "#7c3aed", "^", (12, -16)),
-        ("9-ING-41_0.25uM+Stim", "9-ING-41+Stim\n(PD1 -53%)", "#0d9488", "D", (10, -14)),
+        ("Binimetinib_0.25uM+Stim", "Binimetinib+Stim\n(2.11×, NS vs Stim)", "#047857", "s", (-92, 18)),
+        ("Afatinib_0.25uM+Stim", "Afatinib+Stim\n(1.99×, NS)", "#0284c7", "s", (8, -6)),
+        ("Palbociclib_0.5uM+Stim", "Palbociclib+Stim\n(1.92×, NS)", "#7c3aed", "^", (12, -16)),
+        ("9-ING-41_0.25uM+Stim", "9-ING-41+Stim\n(Eff p=0.050)", "#0d9488", "D", (10, -14)),
         ("Trametinib_0.25uM+Stim", "Trametinib+Stim", "#2563eb", "s", (-42, -16)),
         ("Dabrafenib_0.25uM+Stim", "Dabrafenib+Stim", "#4f46e5", "s", (8, -4)),
         ("Abemaciclib_0.5uM+Stim", "Abemaciclib+Stim", "#9333ea", "^", (-40, -18)),
-        ("Panobinostat_0.5uM+Stim", "Panobinostat+Stim\n(TOX 11×, Exh #1)", "#dc2626", "X", (-88, 10)),
-        ("Ipatasertib_0.25uM+Stim", "Ipatasertib+Stim\n(0.42× acute Eff↓)", "#d97706", "D", (8, -6)),
+        ("Panobinostat_0.5uM+Stim", "Panobinostat+Stim\n(Exh #1, NS t=+1.58)", "#dc2626", "X", (-98, 10)),
+        ("Ipatasertib_0.25uM+Stim", "Ipatasertib+Stim\n(Eff p=0.023, t=-2.74)", "#d97706", "D", (8, -6)),
     ]
     xs_line = np.linspace(0.25, 1.15, 50)
     ax2.plot(xs_line, 1.96 * xs_line, linestyle="--", color="#64748b", linewidth=1.0, label="Stim baseline Eff/Exh (1.96×)")
@@ -664,7 +665,7 @@ def make_fig9():
     ax2.set_ylim(0.05, 1.80)
     ax2.set_xlabel("CD8⁺ T-Cell Exhaustion Score (PDCD1 + LAG3 + HAVCR2 + TIGIT + TOX + CTLA4 + ENTPD1)")
     ax2.set_ylabel("CD8⁺ T-Cell Effector Score (IFNG + TNF + GZMB + PRF1 + GZMA + NKG7 + IL2)")
-    ax2.set_title("B. Direct CD8⁺ T-Cell Drug Safety Screen (dong Decoder, n = 360)", fontweight="bold", pad=10)
+    ax2.set_title("B. Direct CD8⁺ T-Cell Safety (dong, n = 360; Ipatasertib p = 0.023)", fontweight="bold", pad=10)
     ax2.legend(frameon=False, loc="lower right", fontsize=8.0)
 
     fig.tight_layout()
@@ -699,7 +700,7 @@ def make_fig10():
     ax1.set_xticklabels([lbl for _, lbl, _ in arms_v4], fontsize=7.9, fontweight="bold")
     ax1.set_ylim(0.0, 0.47)
     ax1.set_ylabel("Turn-3 Cumulative Tumor MHC-I Score (ln LFC)\n[Label: T-Cell Eff/Exh Ratio-of-Means]")
-    ax1.set_title("A. Track 3 v4 PB20 Co-Evolution: LOX-IMVI Win & PDAC Dose Floor", fontweight="bold", pad=10)
+    ax1.set_title("A. Track 3 v4 PB20 Co-Evolution (n = 5 pairs; directional NS trends)", fontweight="bold", pad=10)
 
     # Panel B: K562 Round 7 (512-Token vs 1536-Token Audit)
     k_comp = [

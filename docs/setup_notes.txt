@@ -5,7 +5,10 @@ CellGemma (google/cellgemma-e4b) Remote Setup & Inference Guide
 -----------------------------------
 - High-throughput screening (Track 1 & Track 3):
   NVIDIA A100 (40/80 GB) with `vLLM` in native `bfloat16`,
-  `enable_prefix_caching=True`, `max_model_len=8192`, `max_new_tokens=4096`.
+  `enable_prefix_caching=True`, `max_model_len=12288`, `max_new_tokens=4096`
+  (WARNING: `max_model_len=8192` leaves only ~3,300-4,050 output tokens after a
+  2,000-gene prompt, so checking `gen_tokens >= 4096` falsely reports `0.0%`
+  truncation; ALWAYS check `finish_reason == "length"`).
 - Dual-T4 GPU notebooks (Track 2 CRISPR):
   Two 16 GB T4 GPUs with 4-bit NF4 quantization (`bitsandbytes`) and
   `bnb_4bit_compute_dtype=torch.bfloat16` pinned per GPU (`device_map={"": gpu_id}`).
