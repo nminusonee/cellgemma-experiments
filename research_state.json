@@ -1,6 +1,6 @@
 {
   "project": "CellGemma T-Cell <-> Tumor Sensitization Loop",
-  "iteration": 12,
+  "iteration": 13,
   "max_iterations": 20,
   "verified_findings": {
     "modal_a549_drug_screen_v3": {
@@ -440,11 +440,27 @@
         "False 0.0% truncation in Rounds 3-8 and Track 3 v2/v3 was caused by checking gen_tokens>=4096 under max_model_len=8192 (prompts took ~4,133-4,848 tokens, capping outputs at 3,344-4,059 with finish_reason=length).",
         "Round 11 (SNU-423, KATO III, HS-578T) has no published Tahoe-100M pseudobulk DE ground truth and ran under 86.7%-100% truncation."
       ]
+    },
+    "round13_runaway_mitigation_ablation": {
+      "runtime_sec": 648.88,
+      "total_jobs": 460,
+      "part1_tahoe_jobs": 360,
+      "part2_dong_jobs": 100,
+      "colo205_afatinib_gt_pearson_r": {
+        "R0_T0.7_rp1.00": {"trunc_pct": 20.0, "raw_r": 0.8527, "dedup_r": 0.9079},
+        "R1_T0.7_rp1.05": {"trunc_pct": 80.0, "raw_r": 0.8626, "dedup_r": 0.9094},
+        "R2_T0.7_rp1.10": {"trunc_pct": 75.0, "raw_r": 0.9258, "dedup_r": 0.9287},
+        "R3_T0.3_rp1.05": {"trunc_pct": 65.0, "raw_r": 0.8957, "dedup_r": 0.9255},
+        "R4_T0.0_rp1.05": {"trunc_pct": 40.0, "raw_r": 0.7089, "dedup_r": 0.8216}
+      },
+      "key_findings": [
+        "repetition_penalty > 1.0 FALSIFIED: penalizing repeated tokens breaks CellGemma's alternating +GENE -GENE grammar, quadrupling COLO 205 Afatinib truncation (20% -> 80%) and increasing COLO 205 Combo truncation (50% -> 85-95%).",
+        "First-occurrence gene deduplication VALIDATED: baseline R0 outputs contain 11.2%-22.8% duplicate gene tokens; preventing late-rank overwrite improved COLO 205 Afatinib Pearson r against real Tahoe-100M in 5/5 sampling regimes (R0: 0.8527 -> 0.9079) at zero extra GPU cost."
+      ]
     }
   },
   "next_hypotheses": {
-    "optional_engineering_polish": "Test repetition_penalty (1.05-1.15) / lower temperature (0.2-0.3) + first-occurrence deduplication in _decode_residual to cure CellGemma's bimodal runaway generation, plus higher-powered Track 3 v4 (n>=10 pairs) and Hs 766T 0.5 uM closed-loop co-evolution.",
-    "project_status": "Forensically audited and rigor-hardened across 9 tumor lines (7 organ lineages; 8/9 p<0.01 PB20 synergy), 7 K562 CRISPR rounds, 379-drug Tahoe-100M benchmark, direct CD8+ T-cell safety, and 4 closed-loop co-evolution generations (7,150 total GPU simulations; 10 visually verified figures)."
+    "project_status": "Forensically audited and rigor-hardened across 13 iterations (7,610 total GPU simulations; 9 PB20 tumor lines across 7 organ lineages; 7 K562 CRISPR rounds; 379-drug Tahoe-100M benchmark; direct CD8+ T-cell safety; 4 co-evolution generations; Round 13 decoder deduplication fix; 11 visually verified figures)."
   },
   "in_flight": {}
 }

@@ -732,6 +732,85 @@ def make_fig10():
     plt.close(fig)
 
 
+def make_fig11():
+    import json
+    import math
+
+    r13 = json.loads((REPO / "experiments/tahoe_drug_screen/results/round13_runaway_mitigation_results.json").read_text(encoding="utf-8"))
+    gt_all = json.loads((REPO / "experiments/tahoe_drug_screen/validation/tahoe_cross_tumor_benchmark.json").read_text(encoding="utf-8"))
+    gt_af = gt_all["cell_lines"]["COLO205_CVCL_0218"]["Afatinib"]
+    shared = [g for g in ["B2M", "HLA-A", "HLA-B", "HLA-C", "GPNMB", "CD274", "STAT1", "IRF1", "PPP1R15A", "HSPA5", "MYC"] if isinstance(gt_af.get(g), (int, float))]
+
+    def pearson(xs, ys):
+        n = len(xs)
+        mx, my = sum(xs) / n, sum(ys) / n
+        num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+        den = math.sqrt(sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys))
+        return num / den if den > 1e-12 else 0.0
+
+    regimes = [
+        ("R0_T0.7_rp1.00", "R0 Baseline\n(T=0.7, rp=1.0)"),
+        ("R1_T0.7_rp1.05", "R1\n(T=0.7, rp=1.05)"),
+        ("R2_T0.7_rp1.10", "R2\n(T=0.7, rp=1.10)"),
+        ("R3_T0.3_rp1.05", "R3\n(T=0.3, rp=1.05)"),
+        ("R4_T0.0_rp1.05", "R4 Greedy\n(T=0.0, rp=1.05)"),
+    ]
+    s_map = {(r["regime"], r["cell_line"], r["label"]): r for r in r13["part1_summary"]}
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.0))
+
+    # Panel A: Truncation % across sampling regimes (shows rp > 1.0 worsens truncation)
+    x = np.arange(len(regimes))
+    w = 0.26
+    af_tr = [s_map[(rn, "COLO205", "Afatinib_0.5uM")]["truncation_pct"] for rn, _ in regimes]
+    c_tr = [s_map[(rn, "COLO205", "Combo_Binimetinib+IFNG")]["truncation_pct"] for rn, _ in regimes]
+    h_tr = [s_map[(rn, "Hs766T", "Combo_Binimetinib+IFNG")]["truncation_pct"] for rn, _ in regimes]
+
+    b1 = ax1.bar(x - w, af_tr, width=w, color="#0284c7", edgecolor="white", label="COLO 205 Afatinib 0.5 µM")
+    b2 = ax1.bar(x, c_tr, width=w, color="#047857", edgecolor="white", label="COLO 205 Bini + IFN-γ")
+    b3 = ax1.bar(x + w, h_tr, width=w, color="#d97706", edgecolor="white", label="Hs 766T Bini + IFN-γ")
+    for bars in (b1, b2, b3):
+        for bar in bars:
+            hv = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, hv + 1.5, f"{hv:.0f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#0f172a")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([lbl for _, lbl in regimes], fontsize=8.0, fontweight="bold")
+    ax1.set_ylim(0, 114)
+    ax1.set_ylabel("True Truncation Rate (% finish_reason = length)")
+    ax1.set_title("A. repetition_penalty > 1.0 Worsens Truncation", fontweight="bold", pad=10, fontsize=10.5)
+    ax1.legend(frameon=False, loc="upper left", fontsize=8.0, ncol=1)
+
+    # Panel B: Raw vs First-Occurrence Deduplication Pearson r on COLO 205 Afatinib
+    raw_rs, ded_rs = [], []
+    gt_vals = [gt_af[g] for g in shared]
+    for rn, _ in regimes:
+        recs = [rec for rec in r13["part1_records"] if rec["regime"] == rn and rec["cell_line"] == "COLO205" and rec["label"] == "Afatinib_0.5uM"]
+        raw_m = [sum(rec["raw_genes"][g] for rec in recs) / len(recs) for g in shared]
+        ded_m = [sum(rec["dedup_genes"][g] for rec in recs) / len(recs) for g in shared]
+        raw_rs.append(pearson(raw_m, gt_vals))
+        ded_rs.append(pearson(ded_m, gt_vals))
+
+    w2 = 0.36
+    br = ax2.bar(x - w2 / 2, raw_rs, width=w2, color="#94a3b8", edgecolor="white", label="Legacy Decoder (Last-Occurrence Overwrite)")
+    bd = ax2.bar(x + w2 / 2, ded_rs, width=w2, color="#047857", edgecolor="white", label="Fixed Decoder (First-Occurrence Deduplication)")
+    for bar in br:
+        hv = bar.get_height()
+        ax2.text(bar.get_x() + bar.get_width() / 2, hv + 0.012, f"{hv:.3f}", ha="center", va="bottom", fontsize=7.8, color="#475569", fontweight="bold")
+    for bar in bd:
+        hv = bar.get_height()
+        ax2.text(bar.get_x() + bar.get_width() / 2, hv + 0.012, f"{hv:.3f}", ha="center", va="bottom", fontsize=8.0, color="#065f46", fontweight="bold")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels([lbl for _, lbl in regimes], fontsize=8.0, fontweight="bold")
+    ax2.set_ylim(0.50, 1.12)
+    ax2.set_ylabel("Pearson r vs. Real Tahoe-100M (COLO 205 Afatinib)")
+    ax2.set_title("B. First-Occurrence Dedup Boosts Ground-Truth r (5/5)", fontweight="bold", pad=10, fontsize=10.5)
+    ax2.legend(frameon=False, loc="upper right", fontsize=8.0)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig11_round13_runaway_mitigation.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
@@ -743,4 +822,5 @@ if __name__ == "__main__":
     make_fig8()
     make_fig9()
     make_fig10()
-    print("Generated 10 figures in", FIG_DIR)
+    make_fig11()
+    print("Generated 11 figures in", FIG_DIR)
