@@ -362,5 +362,28 @@
     "modal_agent": "Detached Overnight Suite (Iteration 12): (1) Track 3 Direct CD8+ T-Cell Drug Safety (360 jobs, dong decoder), (2) Round 11 9-Line/7-Organ Expansion (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric, true PB20, 420 jobs, max_tokens=6144), and (3) Track 3 v4 PB20 Pan-Cancer Co-Evolution Re-Validation (LOX-IMVI & Hs 766T, 360 jobs) running sequentially inside one single detached Modal A100 orchestrator with per-stage Volume persistence.",
     "kaggle_agent": "Optional K562 Round 7 (1024-token truncation audit on top K562 hits: PTPN2_EGFR_DKD, PTPN2_SOCS1_DKD, PTPN2_ADAR_DKD, SOCS1_STAT1_DKD)."
   },
-  "in_flight": {}
+  "in_flight": {
+    "modal_overnight_iteration12_suite": {
+      "status": "detached_running_on_modal_a100",
+      "script": "experiments/overnight_iteration12_suite.py",
+      "app_id": "ap-On314NSjryIrmQEzZnBn6W",
+      "call_id": "fc-01M8ZA5WXGDQ18S4368A4FPVRS",
+      "total_jobs": 1380,
+      "volume_prefix": "cellgemma-hf-cache:overnight_iter12/",
+      "stages": {
+        "stageA": {"name": "Direct CD8+ T-Cell Drug Safety (dong, 4096 tok)", "n_jobs": 360, "file": "overnight_iter12/stageA_direct_tcell_safety.json"},
+        "stageB": {"name": "Round 11 New Organs PB20 (HS-578T, SNU-423, KATO III; 4096 tok)", "n_jobs": 420, "file": "overnight_iter12/stageB_round11_new_organs.json"},
+        "stageC": {"name": "Track 3 v4 PB20 Co-Evolution (LOX-IMVI & Hs 766T; 4096 tok)", "n_jobs": 360, "file": "overnight_iter12/stageC_track3_v4_pb20_coevolution.json"},
+        "stageD": {"name": "Round 12 8192-Token + stop-token Audit (COLO205, HT29, Hs766T, LOX-IMVI)", "n_jobs": 240, "file": "overnight_iter12/stageD_round12_8192tok_audit.json"}
+      },
+      "pull_command": "modal volume get cellgemma-hf-cache overnight_iter12/ ./overnight_iter12_outputs/"
+    },
+    "kaggle_k562_round7_1536tok": {
+      "status": "detached_running_on_kaggle_t4x2",
+      "kernel_slug": "cellgemma-k562-crispr-round-7-1536-token-audit",
+      "max_new_tokens": 1536,
+      "n_runs": 40,
+      "targets": ["PTPN2_EGFR_DKD", "PTPN2_SOCS1_DKD", "PTPN2_ADAR_DKD", "SOCS1_STAT1_DKD"]
+    }
+  }
 }
