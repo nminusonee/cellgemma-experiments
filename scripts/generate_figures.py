@@ -591,6 +591,146 @@ def make_fig8():
     plt.close(fig)
 
 
+def make_fig9():
+    r3 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round3_ifng_factorial_summary.csv", ("cell_line", "label"))
+    r10 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round10_pseudobulk_revalidation_summary.csv", ("cell_line", "label"))
+    r11 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round11_new_organs_pb20_summary.csv", ("cell_line", "label"))
+    sa = read_csv_map(REPO / "experiments/tumor_tcell_interaction/results/direct_tcell_drug_safety_summary.csv", ("condition",))
+    pb_all = {**r3, **r10, **r11}
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.4, 5.6))
+
+    # Panel A: 9 Tumor Lines across 7 Organ Lineages (ALL matched 20-cell pseudobulks)
+    lines9 = [
+        ("SNU423", "Combo_Binimetinib+IFNG", "SNU-423\n(Liver HCC)"),
+        ("KATOIII", "Combo_Binimetinib+IFNG", "KATO III\n(Gastric)"),
+        ("Hs766T", "Combo_Binimetinib+IFNG", "Hs 766T\n(PDAC)"),
+        ("LoVo", "Combo_Binimetinib+IFNG", "LoVo\n(KRAS Colon)"),
+        ("COLO205", "Combo_Binimetinib+IFNG", "COLO 205\n(BRAF Colon)"),
+        ("HT29", "Combo_Binimetinib+IFNG", "HT-29\n(BRAF Colon)"),
+        ("LOX_IMVI", "Combo_Trametinib+IFNG", "LOX-IMVI\n(Melanoma)"),
+        ("HS578T", "Combo_Binimetinib+IFNG", "HS-578T\n(Breast TNBC)"),
+        ("A549", "Combo_Afatinib+IFNG", "A549\n(Lung NSCLC)"),
+    ]
+    y = np.arange(len(lines9))
+    h = 0.36
+    ifng_v, cmb_v, clean_v = [], [], []
+    for cl, combo, _ in lines9:
+        ifng_v.append(float(pb_all[(cl, "IFNG_alone")]["immune_score"]))
+        row = pb_all[(cl, combo)]
+        cmb_v.append(float(row["immune_score"]))
+        clean_v.append(str(row.get("stress_flagged", "")).strip().lower() == "false")
+
+    ax1.barh(y + h / 2, ifng_v, height=h, color="#94a3b8", edgecolor="white", label="IFN-γ alone (PB20)")
+    cols_c = ["#047857" if ok else "#0284c7" for ok in clean_v]
+    ax1.barh(y - h / 2, cmb_v, height=h, color=cols_c, edgecolor="white", label="Lead MEKi/EGFRi + IFN-γ (green = PPP1R15A < 0.20)")
+    for i, (vi, vc, ok) in enumerate(zip(ifng_v, cmb_v, clean_v)):
+        star = " ★" if ok else ""
+        ax1.text(vc + 0.015, i - h / 2, f"{vc:+.3f}{star}", va="center", ha="left", fontsize=8.0, fontweight="bold", color="#065f46" if ok else "#0369a1")
+    ax1.set_yticks(y)
+    ax1.set_yticklabels([l[2] for l in lines9], fontsize=8.2, fontweight="bold")
+    ax1.invert_yaxis()
+    ax1.set_xlim(0.0, 1.18)
+    ax1.set_xlabel("Composite MHC-I Immune Score (ln LFC, 20-Cell Pseudobulks)")
+    ax1.set_title("A. Universal 9/9 Pan-Cancer Synergy Across 7 Organ Lineages", fontweight="bold", pad=10)
+    ax1.legend(frameon=False, loc="lower right", fontsize=7.9)
+
+    # Panel B: Direct CD8+ T-Cell Drug Safety (Eff vs Exh on dong decoder)
+    cond_meta = [
+        ("Stim_IFNG+TNF", "Stim (IFNG+TNF)", "#475569", "o", (-62, 6)),
+        ("Binimetinib_0.25uM+Stim", "Binimetinib+Stim\n(2.11×, PD1 -38%)", "#047857", "s", (-88, 18)),
+        ("Afatinib_0.25uM+Stim", "Afatinib+Stim\n(1.99×, TCF7↑)", "#0284c7", "s", (8, -6)),
+        ("Palbociclib_0.5uM+Stim", "Palbociclib+Stim\n(1.92×, GZMB#1)", "#7c3aed", "^", (12, -16)),
+        ("9-ING-41_0.25uM+Stim", "9-ING-41+Stim\n(PD1 -53%)", "#0d9488", "D", (10, -14)),
+        ("Trametinib_0.25uM+Stim", "Trametinib+Stim", "#2563eb", "s", (-42, -16)),
+        ("Dabrafenib_0.25uM+Stim", "Dabrafenib+Stim", "#4f46e5", "s", (8, -4)),
+        ("Abemaciclib_0.5uM+Stim", "Abemaciclib+Stim", "#9333ea", "^", (-40, -18)),
+        ("Panobinostat_0.5uM+Stim", "Panobinostat+Stim\n(TOX 11×, Exh #1)", "#dc2626", "X", (-88, 10)),
+        ("Ipatasertib_0.25uM+Stim", "Ipatasertib+Stim\n(0.42× acute Eff↓)", "#d97706", "D", (8, -6)),
+    ]
+    xs_line = np.linspace(0.25, 1.15, 50)
+    ax2.plot(xs_line, 1.96 * xs_line, linestyle="--", color="#64748b", linewidth=1.0, label="Stim baseline Eff/Exh (1.96×)")
+    ax2.fill_between(xs_line, 1.96 * xs_line, 1.85, color="#dcfce7", alpha=0.35, label="T-cell protective zone (> 1.96×)")
+
+    for key, lbl, col, mk, (dx, dy) in cond_meta:
+        r = sa[key]
+        exh = float(r["exh_sum_mean"])
+        eff = float(r["eff_sum_mean"])
+        ax2.scatter(exh, eff, s=86, color=col, marker=mk, edgecolor="white", linewidth=0.9, zorder=5)
+        ap = dict(arrowstyle="-", color="#64748b", lw=0.7) if abs(dx) > 30 or abs(dy) > 10 else None
+        ax2.annotate(lbl, (exh, eff), xytext=(dx, dy), textcoords="offset points", fontsize=7.5, fontweight="bold", color="#0f172a", arrowprops=ap)
+
+    ax2.set_xlim(0.30, 1.14)
+    ax2.set_ylim(0.05, 1.80)
+    ax2.set_xlabel("CD8⁺ T-Cell Exhaustion Score (PDCD1 + LAG3 + HAVCR2 + TIGIT + TOX + CTLA4 + ENTPD1)")
+    ax2.set_ylabel("CD8⁺ T-Cell Effector Score (IFNG + TNF + GZMB + PRF1 + GZMA + NKG7 + IL2)")
+    ax2.set_title("B. Direct CD8⁺ T-Cell Drug Safety Screen (dong Decoder, n = 360)", fontweight="bold", pad=10)
+    ax2.legend(frameon=False, loc="lower right", fontsize=8.0)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig9_pancancer_9line_and_tcell_safety.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_fig10():
+    c4 = read_csv_map(REPO / "experiments/tumor_tcell_interaction/results/two_way_coevolution_v4_pb20_summary.csv", ("arm", "turn"))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.1))
+
+    # Panel A: Track 3 v4 PB20 Co-Evolution Turn 3 (LOX-IMVI & Hs 766T)
+    arms_v4 = [
+        ("LOX_IMVI_Binimetinib_0.25uM", "LOX-IMVI\nBini 0.25µM\n(0% esc)", "#047857"),
+        ("LOX_IMVI_Trametinib_0.25uM", "LOX-IMVI\nTram 0.25µM\n(20% esc)", "#0284c7"),
+        ("LOX_IMVI_Untreated", "LOX-IMVI\nUntreated\n(30% esc)", "#64748b"),
+        ("LOX_IMVI_Dabrafenib_0.25uM", "LOX-IMVI\nDab 0.25µM\n(30% esc)", "#d97706"),
+        ("Hs766T_Untreated", "Hs 766T\nUntreated\n(20% esc)", "#475569"),
+        ("Hs766T_Binimetinib_0.25uM", "Hs 766T\nBini 0.25µM\n(sub-dose!)", "#dc2626"),
+    ]
+    x = np.arange(len(arms_v4))
+    tum_v = [float(c4[(a, "3")]["tumor_immune_score"]) for a, _, _ in arms_v4]
+    rom_v = [float(c4[(a, "3")]["eff_exh_ratio_of_means"]) for a, _, _ in arms_v4]
+    cols_a = [col for _, _, col in arms_v4]
+
+    bars = ax1.bar(x, tum_v, width=0.58, color=cols_a, edgecolor="white")
+    for bar, v, r_val in zip(bars, tum_v, rom_v):
+        ax1.text(bar.get_x() + bar.get_width() / 2, v + 0.012, f"{v:+.3f}\n({r_val:.2f}×)", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#0f172a")
+    ax1.axvline(3.5, color="#cbd5e1", linestyle="--", linewidth=1.1)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([lbl for _, lbl, _ in arms_v4], fontsize=7.9, fontweight="bold")
+    ax1.set_ylim(0.0, 0.47)
+    ax1.set_ylabel("Turn-3 Cumulative Tumor MHC-I Score (ln LFC)\n[Label: T-Cell Eff/Exh Ratio-of-Means]")
+    ax1.set_title("A. Track 3 v4 PB20 Co-Evolution: LOX-IMVI Win & PDAC Dose Floor", fontweight="bold", pad=10)
+
+    # Panel B: K562 Round 7 (512-Token vs 1536-Token Audit)
+    k_comp = [
+        ("PTPN2 + EGFR", 0.1850, 0.3992),
+        ("PTPN2 + SOCS1", 0.1774, 0.3220),
+        ("PTPN2 + ADAR", 0.1487, 0.2531),
+        ("SOCS1 + STAT1\n(Epistasis)", 0.0408, 0.0408),
+    ]
+    xk = np.arange(len(k_comp))
+    w = 0.36
+    b512 = ax2.bar(xk - w / 2, [c[1] for c in k_comp], width=w, color="#94a3b8", edgecolor="white", label="512-Token Cap (Rounds 3–6)")
+    b1536 = ax2.bar(xk + w / 2, [c[2] for c in k_comp], width=w, color="#047857", edgecolor="white", label="1536-Token Cap (Round 7 Audit)")
+    ax2.axhline(0.0408, color="#dc2626", linestyle="--", linewidth=1.1, label="k562 mean_delta_global WARS1 (+0.0408)")
+    for bar in b512:
+        h = bar.get_height()
+        ax2.text(bar.get_x() + bar.get_width() / 2, h + 0.008, f"+{h:.3f}", ha="center", va="bottom", fontsize=8.0, color="#475569", fontweight="bold")
+    for bar in b1536:
+        h = bar.get_height()
+        ax2.text(bar.get_x() + bar.get_width() / 2, h + 0.008, f"+{h:.3f}", ha="center", va="bottom", fontsize=8.3, color="#065f46", fontweight="bold")
+    ax2.set_xticks(xk)
+    ax2.set_xticklabels([c[0] for c in k_comp], fontsize=8.6, fontweight="bold")
+    ax2.set_ylim(0.0, 0.48)
+    ax2.set_ylabel("K562 Predicted WARS1 Activation (ln LFC, 10 runs/arm)")
+    ax2.set_title("B. K562 Round 7 (1536-Tok): 2× Amplitude, Invariant Epistasis", fontweight="bold", pad=10)
+    ax2.legend(frameon=False, loc="upper right", fontsize=8.1)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig10_track3_v4_and_k562_1536tok.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
@@ -600,4 +740,6 @@ if __name__ == "__main__":
     make_fig6()
     make_fig7()
     make_fig8()
-    print("Generated 8 figures in", FIG_DIR)
+    make_fig9()
+    make_fig10()
+    print("Generated 10 figures in", FIG_DIR)

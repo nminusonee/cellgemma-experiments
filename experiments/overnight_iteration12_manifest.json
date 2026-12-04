@@ -1,0 +1,46 @@
+{
+  "suite": "overnight_iteration12_suite",
+  "model_id": "google/cellgemma-e4b",
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "backend": "vllm (auto, max_model_len=12288, prefix_caching=True)",
+  "load_sec": 136.56,
+  "smiles": {
+    "Trametinib": "CC1=C2C(=C(N(C1=O)C)NC3=C(C=C(C=C3)I)F)C(=O)N(C(=O)N2C4=CC=CC(=C4)NC(=O)C)C5CC5",
+    "Binimetinib": "CN1C=NC2=C1C=C(C(=C2F)NC3=C(C=C(C=C3)Br)F)C(=O)NOCCO",
+    "Afatinib": "CN(C)CC=CC(=O)NC1=C(C=C2C(=C1)C(=NC=N2)NC3=CC(=C(C=C3)F)Cl)OC4CCOC4",
+    "Dabrafenib": "CC(C)(C)C1=NC(=C(S1)C2=NC(=NC=C2)N)C3=C(C(=CC=C3)NS(=O)(=O)C4=C(C=CC=C4F)F)F",
+    "Abemaciclib": "CCN1CCN(CC1)CC2=CN=C(C=C2)NC3=NC=C(C(=N3)C4=CC5=C(C(=C4)F)N=C(N5C(C)C)C)F",
+    "Palbociclib": "CC1=C(C(=O)N(C2=NC(=NC=C12)NC3=NC=C(C=C3)N4CCNCC4)C5CCCC5)C(=O)C",
+    "Ipatasertib": "CC1CC(C2=C1C(=NC=N2)N3CCN(CC3)C(=O)C(CNC(C)C)C4=CC=C(C=C4)Cl)O",
+    "9-ING-41": "CN1C=C(C2=CC3=C(C=C21)OCO3)C4=C(C(=O)NC4=O)C5=COC6=C5C=C(C=C6)F",
+    "Panobinostat": "CC1=C(C2=CC=CC=C2N1)CCNCC3=CC=C(C=C3)C=CC(=O)NO"
+  },
+  "stages": {
+    "A_direct_tcell_drug_safety": {
+      "status": "DONE",
+      "n_jobs": 360,
+      "runtime_sec": 356.52,
+      "file": "overnight_iter12/stageA_direct_tcell_safety.json"
+    },
+    "B_round11_new_organs_pb20": {
+      "status": "DONE",
+      "n_jobs": 420,
+      "runtime_sec": 390.91,
+      "file": "overnight_iter12/stageB_round11_new_organs.json"
+    },
+    "C_track3_v4_pb20_coevolution": {
+      "status": "DONE",
+      "n_jobs": 360,
+      "runtime_sec": 572.92,
+      "file": "overnight_iter12/stageC_track3_v4_pb20_coevolution.json"
+    },
+    "D_round12_8192tok_audit": {
+      "status": "DONE",
+      "n_jobs": 240,
+      "runtime_sec": 506.28,
+      "file": "overnight_iter12/stageD_round12_8192tok_audit.json"
+    }
+  },
+  "total_runtime_sec": 1973.92,
+  "status": "ALL_4_STAGES_COMPLETE"
+}

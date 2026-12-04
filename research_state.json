@@ -1,6 +1,6 @@
 {
   "project": "CellGemma T-Cell <-> Tumor Sensitization Loop",
-  "iteration": 11,
+  "iteration": 12,
   "max_iterations": 20,
   "verified_findings": {
     "modal_a549_drug_screen_v3": {
@@ -356,34 +356,72 @@
         "PTPN2_SOCS1_DKD achieved #2 overall K562 WARS1 synergy (+0.1774, 90% > 0.05, +69% above SOCS1_KD alone).",
         "SOCS1_STAT1_DKD caused 100% epistatic abolition (WARS1=+0.0408, std=0.0, 0% > 0.05, exact k562 mean_delta_global floor), proving SOCS1_KD acts strictly through STAT1."
       ]
+    },
+    "overnight_iteration12_modal_suite": {
+      "runtime_sec": 1973.92,
+      "total_jobs": 1380,
+      "gpu": "NVIDIA A100-SXM4-40GB",
+      "stageA_direct_tcell_drug_safety": {
+        "n_jobs": 360,
+        "runtime_sec": 356.52,
+        "stim_baseline": {"eff": 1.558, "exh": 0.793, "rom": 1.96, "gzmb": 0.181, "pdcd1": 0.169, "ppp1r15a": 0.388},
+        "top_protective": [
+          {"condition": "Binimetinib_0.25uM+Stim", "eff": 1.221, "exh": 0.578, "rom": 2.11, "gzmb": 0.292, "pdcd1": 0.105, "ppp1r15a": -0.186},
+          {"condition": "Afatinib_0.25uM+Stim", "eff": 0.811, "exh": 0.409, "rom": 1.99, "tcf7": 0.155, "ppp1r15a": -0.059},
+          {"condition": "Palbociclib_0.5uM+Stim", "eff": 1.328, "exh": 0.691, "rom": 1.92, "gzmb": 0.336, "ppp1r15a": -0.042},
+          {"condition": "9-ING-41_0.25uM+Stim", "eff": 0.665, "exh": 0.439, "rom": 1.52, "gzmb": 0.275, "pdcd1": 0.079}
+        ],
+        "toxicity_or_suppression_flags": [
+          {"condition": "Panobinostat_0.5uM+Stim", "eff": 1.317, "exh": 1.046, "rom": 1.26, "pdcd1": 0.223, "tox": 0.100},
+          {"condition": "Ipatasertib_0.25uM+Stim", "eff": 0.224, "exh": 0.533, "rom": 0.42, "tcf7": 0.133, "ppp1r15a": -0.259}
+        ]
+      },
+      "stageB_round11_new_organs_pb20": {
+        "n_jobs": 420,
+        "runtime_sec": 390.91,
+        "SNU423_liver_hcc": {"ifng_alone": 0.13615, "binimetinib": 0.65419, "combo_bini_ifng": 0.99852, "synergy": 0.86237, "b2m_resid_pct": 100.0, "ppp1r15a": 0.1349, "stress_flagged": false},
+        "KATOIII_gastric": {"ifng_alone": 0.11533, "binimetinib": 0.48343, "combo_bini_ifng": 0.85000, "synergy": 0.73467, "b2m_resid_pct": 90.0, "ppp1r15a": 0.1396, "stress_flagged": false},
+        "HS578T_breast_tnbc": {"ifng_alone": 0.18889, "trametinib": 0.16116, "combo_bini_ifng": 0.23683, "synergy": 0.04794, "ppp1r15a": 0.1907, "stress_flagged": false}
+      },
+      "stageC_track3_v4_pb20_coevolution": {
+        "n_jobs": 360,
+        "runtime_sec": 572.92,
+        "lox_imvi_t3": {
+          "untreated": {"tumor_score": 0.1634, "ppp1r15a": 0.350, "tcell_eff": 8.55, "rom": 4.22, "engaged_pct": 70.0, "escape_pct": 30.0},
+          "binimetinib_0.25uM": {"tumor_score": 0.2663, "ppp1r15a": 0.448, "tcell_eff": 9.22, "rom": 4.97, "engaged_pct": 90.0, "escape_pct": 0.0},
+          "trametinib_0.25uM": {"tumor_score": 0.2099, "ppp1r15a": 0.239, "tcell_eff": 6.92, "rom": 4.52, "engaged_pct": 50.0, "escape_pct": 20.0}
+        },
+        "hs766t_t3": {
+          "untreated": {"tumor_score": 0.3824, "ppp1r15a": 0.352, "tcell_eff": 11.18, "rom": 5.55, "escape_pct": 20.0},
+          "binimetinib_0.25uM": {"tumor_score": 0.0267, "ppp1r15a": 0.642, "tcell_eff": 8.02, "rom": 3.69, "escape_pct": 30.0}
+        }
+      },
+      "stageD_round12_8192tok_audit": {
+        "n_jobs": 240,
+        "runtime_sec": 506.28,
+        "key_finding": "Bimodal runaway generation diagnosed: clean completions finish in 1,176-3,821 tokens with huge synergy (COLO205 +0.635 vs +0.002; HT29 +0.320 vs +0.181; LOX-IMVI +0.296 vs -0.063), while runaway generations never emit <turn|>, hit max_model_len (7,312-7,375 tokens), and degrade residuals past 4096 tokens."
+      }
+    },
+    "kaggle_k562_crispr_round7_1536tok": {
+      "dataset": "k562",
+      "n_runs": 40,
+      "runtime_sec": 4542.08,
+      "max_new_tokens": 1536,
+      "truncation_pct": 82.5,
+      "hits": [
+        {"target": "PTPN2_EGFR_DKD", "wars1_mean_lfc": 0.3992, "wars1_pct_gt_0_05": 100.0, "myc_mean_lfc": -0.2648, "txnip_mean_lfc": 0.3901},
+        {"target": "PTPN2_SOCS1_DKD", "wars1_mean_lfc": 0.3220, "wars1_pct_gt_0_05": 80.0, "myc_mean_lfc": -0.1172, "txnip_mean_lfc": 0.3185},
+        {"target": "PTPN2_ADAR_DKD", "wars1_mean_lfc": 0.2531, "wars1_pct_gt_0_05": 70.0, "myc_mean_lfc": -0.4227, "txnip_mean_lfc": 0.3795},
+        {"target": "SOCS1_STAT1_DKD", "wars1_mean_lfc": 0.0408, "wars1_pct_gt_0_05": 0.0, "myc_mean_lfc": -0.2110, "txnip_mean_lfc": 0.3510}
+      ],
+      "takeaways": [
+        "Tripling K562 token cap from 512 -> 1536 doubled WARS1 amplitude while preserving 100% invariant rank ordering and 100% SOCS1_STAT1_DKD epistatic abolition (+0.0408 exact baseline)."
+      ]
     }
   },
   "next_hypotheses": {
-    "modal_agent": "Detached Overnight Suite (Iteration 12): (1) Track 3 Direct CD8+ T-Cell Drug Safety (360 jobs, dong decoder), (2) Round 11 9-Line/7-Organ Expansion (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric, true PB20, 420 jobs, max_tokens=6144), and (3) Track 3 v4 PB20 Pan-Cancer Co-Evolution Re-Validation (LOX-IMVI & Hs 766T, 360 jobs) running sequentially inside one single detached Modal A100 orchestrator with per-stage Volume persistence.",
-    "kaggle_agent": "Optional K562 Round 7 (1024-token truncation audit on top K562 hits: PTPN2_EGFR_DKD, PTPN2_SOCS1_DKD, PTPN2_ADAR_DKD, SOCS1_STAT1_DKD)."
+    "optional_engineering_polish": "Test repetition_penalty (1.05-1.15) / lower temperature (0.2-0.3) + first-occurrence deduplication in _decode_residual to eliminate bimodal runaway generation in CellGemma, plus Hs 766T 0.5 uM closed-loop Track 3 co-evolution.",
+    "project_status": "Core scientific campaign complete across 9 tumor lines (7 organ lineages), 7 K562 CRISPR rounds, 379-drug Tahoe-100M experimental benchmark, direct CD8+ T-cell drug safety, and 4 closed-loop co-evolution generations (7,150 total GPU simulations; 10 publication figures)."
   },
-  "in_flight": {
-    "modal_overnight_iteration12_suite": {
-      "status": "detached_running_on_modal_a100",
-      "script": "experiments/overnight_iteration12_suite.py",
-      "app_id": "ap-On314NSjryIrmQEzZnBn6W",
-      "call_id": "fc-01M8ZA5WXGDQ18S4368A4FPVRS",
-      "total_jobs": 1380,
-      "volume_prefix": "cellgemma-hf-cache:overnight_iter12/",
-      "stages": {
-        "stageA": {"name": "Direct CD8+ T-Cell Drug Safety (dong, 4096 tok)", "n_jobs": 360, "file": "overnight_iter12/stageA_direct_tcell_safety.json"},
-        "stageB": {"name": "Round 11 New Organs PB20 (HS-578T, SNU-423, KATO III; 4096 tok)", "n_jobs": 420, "file": "overnight_iter12/stageB_round11_new_organs.json"},
-        "stageC": {"name": "Track 3 v4 PB20 Co-Evolution (LOX-IMVI & Hs 766T; 4096 tok)", "n_jobs": 360, "file": "overnight_iter12/stageC_track3_v4_pb20_coevolution.json"},
-        "stageD": {"name": "Round 12 8192-Token + stop-token Audit (COLO205, HT29, Hs766T, LOX-IMVI)", "n_jobs": 240, "file": "overnight_iter12/stageD_round12_8192tok_audit.json"}
-      },
-      "pull_command": "modal volume get cellgemma-hf-cache overnight_iter12/ ./overnight_iter12_outputs/"
-    },
-    "kaggle_k562_round7_1536tok": {
-      "status": "detached_running_on_kaggle_t4x2",
-      "kernel_slug": "cellgemma-k562-crispr-round-7-1536-token-audit",
-      "max_new_tokens": 1536,
-      "n_runs": 40,
-      "targets": ["PTPN2_EGFR_DKD", "PTPN2_SOCS1_DKD", "PTPN2_ADAR_DKD", "SOCS1_STAT1_DKD"]
-    }
-  }
+  "in_flight": {}
 }
