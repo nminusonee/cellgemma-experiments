@@ -1,0 +1,1379 @@
+{
+  "simulation_counts": {
+    "totals": {
+      "tahoe": 5430,
+      "k562": 280,
+      "track3_coev": 1391,
+      "track3_safety": 460,
+      "grand_total_executed_gpu_gens": 7561,
+      "track3_skipped_zero_token_turns": 49,
+      "grand_total_scheduled_slots": 7610
+    },
+    "per_file": {
+      "tahoe": {
+        "round10_pseudobulk_revalidation_results.json": 420,
+        "round11_new_organs_pb20_results.json": 420,
+        "round12_8192tok_audit_results.json": 240,
+        "round13_runaway_mitigation_results.json (part1_tahoe)": 360,
+        "round1_a549_results.json": 720,
+        "round2_dose_lovo_results.json": 660,
+        "round3_ifng_factorial_results.json": 450,
+        "round4_colo205_results.json": 300,
+        "round5_lowdose_results.json": 360,
+        "round6_ht29_results.json": 300,
+        "round7_cdk46_braf_results.json": 420,
+        "round8_pancreas_melanoma_results.json": 360,
+        "round9_tahoe_superstars_results.json": 420
+      },
+      "k562": {
+        "k562_round1_results.json": 40,
+        "k562_round2_results.json": 40,
+        "k562_round3_results.json": 40,
+        "k562_round4_results.json": 40,
+        "k562_round5_results.json": 40,
+        "k562_round6_results.json": 40,
+        "k562_round7_results.json": 40
+      },
+      "track3_coev": {
+        "two_way_coevolution_results.json": 338,
+        "two_way_coevolution_v2_results.json": 351,
+        "two_way_coevolution_v3_results.json": 355,
+        "two_way_coevolution_v4_pb20_results.json": 347
+      },
+      "track3_safety": {
+        "round13_runaway_mitigation_results.json (part2_dong)": 100,
+        "direct_tcell_drug_safety_results.json": 360
+      }
+    }
+  },
+  "pancancer_pb20_factorial": [
+    {
+      "cell_line": "A549",
+      "lineage": "Lung NSCLC (KRAS)",
+      "combo": "Combo_Afatinib+IFNG",
+      "drug": "Afatinib_0.5uM",
+      "source_file": "round3_ifng_factorial_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.19858,
+      "drug_mhc_no_gpnmb": 0.07621,
+      "ifng_mhc_no_gpnmb": 0.03122,
+      "combo_B2M": 0.182,
+      "combo_PPP1R15A": 0.1551,
+      "combo_stress_flagged": false,
+      "combo_reported_trunc_pct": 0.0,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.16735,
+        "sd": 0.07354,
+        "t": 7.197,
+        "p": 5.1e-05,
+        "q_fdr": 0.00017
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.12237,
+        "sd": 0.07592,
+        "t": 5.097,
+        "p": 0.000647,
+        "q_fdr": 0.002157
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.1098,
+        "sd": 0.06709,
+        "t": 5.175,
+        "p": 0.000583,
+        "q_fdr": 0.00583
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.09115,
+        "sd": 0.07105,
+        "t": 4.057,
+        "p": 0.002856,
+        "q_fdr": 0.02856
+      },
+      "verdict": "Super-additive synergy (p<0.05)"
+    },
+    {
+      "cell_line": "A549",
+      "lineage": "Lung NSCLC (KRAS)",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round3_ifng_factorial_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.1562,
+      "drug_mhc_no_gpnmb": 0.06277,
+      "ifng_mhc_no_gpnmb": 0.03122,
+      "combo_B2M": 0.1455,
+      "combo_PPP1R15A": 0.2446,
+      "combo_stress_flagged": true,
+      "combo_reported_trunc_pct": 0.0,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.12498,
+        "sd": 0.06351,
+        "t": 6.223,
+        "p": 0.000154,
+        "q_fdr": 0.000308
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.09343,
+        "sd": 0.08188,
+        "t": 3.608,
+        "p": 0.005673,
+        "q_fdr": 0.009455
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.07042,
+        "sd": 0.06833,
+        "t": 3.259,
+        "p": 0.009855,
+        "q_fdr": 0.01971
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.06221,
+        "sd": 0.09194,
+        "t": 2.14,
+        "p": 0.061043,
+        "q_fdr": 0.138394
+      },
+      "verdict": "HSA-positive / additive (inter NS)"
+    },
+    {
+      "cell_line": "LoVo",
+      "lineage": "Colon (KRAS)",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round3_ifng_factorial_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.42754,
+      "drug_mhc_no_gpnmb": 0.16667,
+      "ifng_mhc_no_gpnmb": 0.2199,
+      "combo_B2M": 0.1394,
+      "combo_PPP1R15A": 0.1732,
+      "combo_stress_flagged": false,
+      "combo_reported_trunc_pct": 0.0,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.20764,
+        "sd": 0.13769,
+        "t": 4.769,
+        "p": 0.001017,
+        "q_fdr": 0.001453
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.26087,
+        "sd": 0.10455,
+        "t": 7.89,
+        "p": 2.5e-05,
+        "q_fdr": 0.00025
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.19025,
+        "sd": 0.13131,
+        "t": 4.582,
+        "p": 0.001325,
+        "q_fdr": 0.006537
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.04097,
+        "sd": 0.13266,
+        "t": 0.977,
+        "p": 0.354322,
+        "q_fdr": 0.506174
+      },
+      "verdict": "HSA-positive / additive (inter NS)"
+    },
+    {
+      "cell_line": "COLO205",
+      "lineage": "Colon (BRAF)",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round10_pseudobulk_revalidation_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.42319,
+      "drug_mhc_no_gpnmb": 0.45343,
+      "ifng_mhc_no_gpnmb": 0.16627,
+      "combo_B2M": 0.1339,
+      "combo_PPP1R15A": 0.1939,
+      "combo_stress_flagged": false,
+      "combo_reported_trunc_pct": 76.7,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.25692,
+        "sd": 0.1781,
+        "t": 4.562,
+        "p": 0.001363,
+        "q_fdr": 0.001704
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": -0.03024,
+        "sd": 0.24478,
+        "t": -0.391,
+        "p": 0.705117,
+        "q_fdr": 0.705117
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": -0.03024,
+        "sd": 0.24478,
+        "t": -0.391,
+        "p": 0.705117,
+        "q_fdr": 0.783463
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": -0.19651,
+        "sd": 0.2658,
+        "t": -2.338,
+        "p": 0.044174,
+        "q_fdr": 0.138394
+      },
+      "verdict": "Sub-additive / antagonistic (p<0.05)"
+    },
+    {
+      "cell_line": "HT29",
+      "lineage": "Colon (BRAF)",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round10_pseudobulk_revalidation_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.35746,
+      "drug_mhc_no_gpnmb": 0.18329,
+      "ifng_mhc_no_gpnmb": 0.1521,
+      "combo_B2M": 0.2478,
+      "combo_PPP1R15A": 0.204,
+      "combo_stress_flagged": true,
+      "combo_reported_trunc_pct": 90.0,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.20536,
+        "sd": 0.15225,
+        "t": 4.265,
+        "p": 0.002094,
+        "q_fdr": 0.002327
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.17417,
+        "sd": 0.10041,
+        "t": 5.485,
+        "p": 0.000387,
+        "q_fdr": 0.001935
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.11542,
+        "sd": 0.12709,
+        "t": 2.872,
+        "p": 0.018418,
+        "q_fdr": 0.026311
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.02207,
+        "sd": 0.10928,
+        "t": 0.639,
+        "p": 0.538912,
+        "q_fdr": 0.67364
+      },
+      "verdict": "HSA-positive / additive (inter NS)"
+    },
+    {
+      "cell_line": "Hs766T",
+      "lineage": "PDAC (KRAS)",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round10_pseudobulk_revalidation_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.55826,
+      "drug_mhc_no_gpnmb": 0.2347,
+      "ifng_mhc_no_gpnmb": 0.11711,
+      "combo_B2M": 0.2098,
+      "combo_PPP1R15A": 0.2367,
+      "combo_stress_flagged": true,
+      "combo_reported_trunc_pct": 93.3,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.44115,
+        "sd": 0.23912,
+        "t": 5.834,
+        "p": 0.000249,
+        "q_fdr": 0.000415
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.32356,
+        "sd": 0.29541,
+        "t": 3.464,
+        "p": 0.00712,
+        "q_fdr": 0.010171
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.27415,
+        "sd": 0.28517,
+        "t": 3.04,
+        "p": 0.014015,
+        "q_fdr": 0.023358
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.20645,
+        "sd": 0.37644,
+        "t": 1.734,
+        "p": 0.116895,
+        "q_fdr": 0.194825
+      },
+      "verdict": "HSA-positive / additive (inter NS)"
+    },
+    {
+      "cell_line": "LOX_IMVI",
+      "lineage": "Melanoma (BRAF)",
+      "combo": "Combo_Trametinib+IFNG",
+      "drug": "Trametinib_0.5uM",
+      "source_file": "round10_pseudobulk_revalidation_results.json",
+      "max_model_len": 8192,
+      "combo_mhc_no_gpnmb": 0.27337,
+      "drug_mhc_no_gpnmb": 0.21048,
+      "ifng_mhc_no_gpnmb": 0.05596,
+      "combo_B2M": 0.1365,
+      "combo_PPP1R15A": 0.2264,
+      "combo_stress_flagged": true,
+      "combo_reported_trunc_pct": 76.7,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.21741,
+        "sd": 0.10481,
+        "t": 6.56,
+        "p": 0.000104,
+        "q_fdr": 0.00026
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.0629,
+        "sd": 0.1297,
+        "t": 1.534,
+        "p": 0.15951,
+        "q_fdr": 0.177233
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.06289,
+        "sd": 0.12969,
+        "t": 1.534,
+        "p": 0.159518,
+        "q_fdr": 0.199398
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.00693,
+        "sd": 0.12413,
+        "t": 0.177,
+        "p": 0.863719,
+        "q_fdr": 0.863719
+      },
+      "verdict": "Fails HSA (NS vs single agent)"
+    },
+    {
+      "cell_line": "SNU423",
+      "lineage": "Liver HCC",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round11_new_organs_pb20_results.json",
+      "max_model_len": 12288,
+      "combo_mhc_no_gpnmb": 0.99817,
+      "drug_mhc_no_gpnmb": 0.65384,
+      "ifng_mhc_no_gpnmb": 0.13581,
+      "combo_B2M": 0.3471,
+      "combo_PPP1R15A": 0.1349,
+      "combo_stress_flagged": false,
+      "combo_reported_trunc_pct": 100.0,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.86236,
+        "sd": 0.19906,
+        "t": 13.7,
+        "p": 0.0,
+        "q_fdr": 0.0
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.34432,
+        "sd": 0.26457,
+        "t": 4.116,
+        "p": 0.002615,
+        "q_fdr": 0.00523
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.34432,
+        "sd": 0.26457,
+        "t": 4.116,
+        "p": 0.002615,
+        "q_fdr": 0.006537
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.20852,
+        "sd": 0.3197,
+        "t": 2.063,
+        "p": 0.069197,
+        "q_fdr": 0.138394
+      },
+      "verdict": "HSA-positive / additive (inter NS)"
+    },
+    {
+      "cell_line": "KATOIII",
+      "lineage": "Gastric",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round11_new_organs_pb20_results.json",
+      "max_model_len": 12288,
+      "combo_mhc_no_gpnmb": 0.84965,
+      "drug_mhc_no_gpnmb": 0.48308,
+      "ifng_mhc_no_gpnmb": 0.11498,
+      "combo_B2M": 0.3248,
+      "combo_PPP1R15A": 0.1396,
+      "combo_stress_flagged": false,
+      "combo_reported_trunc_pct": 86.7,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.73467,
+        "sd": 0.21136,
+        "t": 10.992,
+        "p": 2e-06,
+        "q_fdr": 1e-05
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.36657,
+        "sd": 0.26732,
+        "t": 4.336,
+        "p": 0.001887,
+        "q_fdr": 0.004718
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.34706,
+        "sd": 0.26098,
+        "t": 4.205,
+        "p": 0.002289,
+        "q_fdr": 0.006537
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.25159,
+        "sd": 0.31151,
+        "t": 2.554,
+        "p": 0.030991,
+        "q_fdr": 0.138394
+      },
+      "verdict": "Super-additive synergy (p<0.05)"
+    },
+    {
+      "cell_line": "HS578T",
+      "lineage": "Breast TNBC",
+      "combo": "Combo_Binimetinib+IFNG",
+      "drug": "Binimetinib_0.5uM",
+      "source_file": "round11_new_organs_pb20_results.json",
+      "max_model_len": 12288,
+      "combo_mhc_no_gpnmb": 0.23648,
+      "drug_mhc_no_gpnmb": 0.02675,
+      "ifng_mhc_no_gpnmb": 0.18854,
+      "combo_B2M": 0.0757,
+      "combo_PPP1R15A": 0.1907,
+      "combo_stress_flagged": false,
+      "combo_reported_trunc_pct": 90.0,
+      "vs_IFNG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.04794,
+        "sd": 0.18579,
+        "t": 0.816,
+        "p": 0.43555,
+        "q_fdr": 0.43555
+      },
+      "vs_DRUG": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.20973,
+        "sd": 0.27203,
+        "t": 2.438,
+        "p": 0.037484,
+        "q_fdr": 0.046855
+      },
+      "vs_HSA": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.00675,
+        "sd": 0.20303,
+        "t": 0.105,
+        "p": 0.91852,
+        "q_fdr": 0.91852
+      },
+      "interaction_C_minus_D_minus_I": {
+        "n": 10,
+        "df": 9,
+        "diff": 0.02119,
+        "sd": 0.2431,
+        "t": 0.276,
+        "p": 0.789044,
+        "q_fdr": 0.863719
+      },
+      "verdict": "Fails HSA (NS vs single agent)"
+    }
+  ],
+  "stageA_direct_tcell_safety_all9": {
+    "stim_eff_mean": 1.5576,
+    "stim_exh_mean": 0.7928,
+    "arms": [
+      {
+        "condition": "9-ING-41_0.25uM+Stim",
+        "trunc_pct": 80.0,
+        "eff_mean": 0.6652,
+        "exh_mean": 0.4388,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.89237,
+          "sd": 1.24677,
+          "t": -2.263,
+          "p": 0.049899,
+          "q_fdr": 0.097699
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.35395,
+          "sd": 0.74036,
+          "t": -1.512,
+          "p": 0.164869,
+          "q_fdr": 0.370955
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.08919,
+          "sd": 0.14825,
+          "t": -1.903,
+          "p": 0.089528,
+          "q_fdr": 0.402876
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.09389,
+          "sd": 0.39838,
+          "t": 0.745,
+          "p": 0.475122,
+          "q_fdr": 0.712683
+        }
+      },
+      {
+        "condition": "Abemaciclib_0.5uM+Stim",
+        "trunc_pct": 93.3,
+        "eff_mean": 1.058,
+        "exh_mean": 0.9677,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.49962,
+          "sd": 1.02438,
+          "t": -1.542,
+          "p": 0.157383,
+          "q_fdr": 0.236074
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.17492,
+          "sd": 0.53067,
+          "t": 1.042,
+          "p": 0.324426,
+          "q_fdr": 0.486639
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.04246,
+          "sd": 0.10253,
+          "t": 1.31,
+          "p": 0.222797,
+          "q_fdr": 0.533799
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.00442,
+          "sd": 0.30087,
+          "t": 0.046,
+          "p": 0.963974,
+          "q_fdr": 0.968418
+        }
+      },
+      {
+        "condition": "Afatinib_0.25uM+Stim",
+        "trunc_pct": 70.0,
+        "eff_mean": 0.8113,
+        "exh_mean": 0.4085,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.74624,
+          "sd": 1.06688,
+          "t": -2.212,
+          "p": 0.054277,
+          "q_fdr": 0.097699
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.38427,
+          "sd": 0.763,
+          "t": -1.593,
+          "p": 0.145707,
+          "q_fdr": 0.370955
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.02525,
+          "sd": 0.17774,
+          "t": -0.449,
+          "p": 0.66391,
+          "q_fdr": 0.66391
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.00419,
+          "sd": 0.32544,
+          "t": 0.041,
+          "p": 0.968418,
+          "q_fdr": 0.968418
+        }
+      },
+      {
+        "condition": "Binimetinib_0.25uM+Stim",
+        "trunc_pct": 90.0,
+        "eff_mean": 1.2209,
+        "exh_mean": 0.5778,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.33664,
+          "sd": 1.48936,
+          "t": -0.715,
+          "p": 0.492871,
+          "q_fdr": 0.586715
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.21495,
+          "sd": 0.77532,
+          "t": -0.877,
+          "p": 0.403434,
+          "q_fdr": 0.518701
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.06405,
+          "sd": 0.20812,
+          "t": -0.973,
+          "p": 0.355866,
+          "q_fdr": 0.533799
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.11023,
+          "sd": 0.39149,
+          "t": 0.89,
+          "p": 0.396453,
+          "q_fdr": 0.712683
+        }
+      },
+      {
+        "condition": "Dabrafenib_0.25uM+Stim",
+        "trunc_pct": 76.7,
+        "eff_mean": 0.989,
+        "exh_mean": 0.7,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.56863,
+          "sd": 0.69581,
+          "t": -2.584,
+          "p": 0.029489,
+          "q_fdr": 0.088467
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.09284,
+          "sd": 0.7016,
+          "t": -0.418,
+          "p": 0.685424,
+          "q_fdr": 0.685424
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.05168,
+          "sd": 0.15796,
+          "t": -1.035,
+          "p": 0.327832,
+          "q_fdr": 0.533799
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.04728,
+          "sd": 0.35135,
+          "t": 0.426,
+          "p": 0.680433,
+          "q_fdr": 0.874842
+        }
+      },
+      {
+        "condition": "Ipatasertib_0.25uM+Stim",
+        "trunc_pct": 86.7,
+        "eff_mean": 0.2238,
+        "exh_mean": 0.533,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -1.33384,
+          "sd": 1.53918,
+          "t": -2.74,
+          "p": 0.022833,
+          "q_fdr": 0.088467
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.25977,
+          "sd": 0.75385,
+          "t": -1.09,
+          "p": 0.304163,
+          "q_fdr": 0.486639
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.0347,
+          "sd": 0.23935,
+          "t": -0.458,
+          "p": 0.657469,
+          "q_fdr": 0.66391
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.07019,
+          "sd": 0.2114,
+          "t": -1.05,
+          "p": 0.321123,
+          "q_fdr": 0.712683
+        }
+      },
+      {
+        "condition": "Palbociclib_0.5uM+Stim",
+        "trunc_pct": 90.0,
+        "eff_mean": 1.3284,
+        "exh_mean": 0.6905,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.2292,
+          "sd": 1.14001,
+          "t": -0.636,
+          "p": 0.540754,
+          "q_fdr": 0.586715
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.10227,
+          "sd": 0.57767,
+          "t": -0.56,
+          "p": 0.58925,
+          "q_fdr": 0.662906
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.04564,
+          "sd": 0.24762,
+          "t": 0.583,
+          "p": 0.574314,
+          "q_fdr": 0.66391
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.15497,
+          "sd": 0.54793,
+          "t": 0.894,
+          "p": 0.394417,
+          "q_fdr": 0.712683
+        }
+      },
+      {
+        "condition": "Panobinostat_0.5uM+Stim",
+        "trunc_pct": 80.0,
+        "eff_mean": 1.3169,
+        "exh_mean": 1.0461,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.24069,
+          "sd": 1.35017,
+          "t": -0.564,
+          "p": 0.586715,
+          "q_fdr": 0.586715
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.25335,
+          "sd": 0.50616,
+          "t": 1.583,
+          "p": 0.147919,
+          "q_fdr": 0.370955
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.05403,
+          "sd": 0.16877,
+          "t": 1.012,
+          "p": 0.337838,
+          "q_fdr": 0.533799
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": 0.14907,
+          "sd": 0.3913,
+          "t": 1.205,
+          "p": 0.25904,
+          "q_fdr": 0.712683
+        }
+      },
+      {
+        "condition": "Trametinib_0.25uM+Stim",
+        "trunc_pct": 83.3,
+        "eff_mean": 0.5728,
+        "exh_mean": 0.3883,
+        "dEff": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.98481,
+          "sd": 0.94423,
+          "t": -3.298,
+          "p": 0.009256,
+          "q_fdr": 0.083304
+        },
+        "dExh": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.40453,
+          "sd": 0.51386,
+          "t": -2.489,
+          "p": 0.034453,
+          "q_fdr": 0.310077
+        },
+        "dPDCD1": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.11315,
+          "sd": 0.12784,
+          "t": -2.799,
+          "p": 0.020745,
+          "q_fdr": 0.186705
+        },
+        "dGZMB": {
+          "n": 10,
+          "df": 9,
+          "diff": -0.08413,
+          "sd": 0.2489,
+          "t": -1.069,
+          "p": 0.312969,
+          "q_fdr": 0.712683
+        }
+      }
+    ]
+  },
+  "round13_verified": {
+    "n_gt_genes": 11,
+    "gt_genes": [
+      "B2M",
+      "CD274",
+      "GPNMB",
+      "HLA-A",
+      "HLA-B",
+      "HLA-C",
+      "HSPA5",
+      "IRF1",
+      "MYC",
+      "PPP1R15A",
+      "STAT1"
+    ],
+    "colo205_afatinib_11gene": [
+      {
+        "regime": "R0_T0.7_rp1.00",
+        "trunc_pct": 20.0,
+        "raw_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.7518,
+          "p": 0.007627,
+          "sign_agree_pct": 72.7
+        },
+        "dedup_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.8639,
+          "p": 0.000607,
+          "sign_agree_pct": 72.7
+        }
+      },
+      {
+        "regime": "R1_T0.7_rp1.05",
+        "trunc_pct": 80.0,
+        "raw_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.7366,
+          "p": 0.009729,
+          "sign_agree_pct": 72.7
+        },
+        "dedup_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.8238,
+          "p": 0.001823,
+          "sign_agree_pct": 72.7
+        }
+      },
+      {
+        "regime": "R2_T0.7_rp1.10",
+        "trunc_pct": 75.0,
+        "raw_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.74,
+          "p": 0.009225,
+          "sign_agree_pct": 54.5
+        },
+        "dedup_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.7371,
+          "p": 0.009653,
+          "sign_agree_pct": 54.5
+        }
+      },
+      {
+        "regime": "R3_T0.3_rp1.05",
+        "trunc_pct": 65.0,
+        "raw_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.7027,
+          "p": 0.015886,
+          "sign_agree_pct": 72.7
+        },
+        "dedup_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.7509,
+          "p": 0.007731,
+          "sign_agree_pct": 72.7
+        }
+      },
+      {
+        "regime": "R4_T0.0_rp1.05",
+        "trunc_pct": 40.0,
+        "raw_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.6103,
+          "p": 0.046137,
+          "sign_agree_pct": 72.7
+        },
+        "dedup_11gene": {
+          "n": 11,
+          "df": 9,
+          "r": 0.6931,
+          "p": 0.018044,
+          "sign_agree_pct": 72.7
+        }
+      }
+    ],
+    "r0_raw_vs_dedup_summary": [
+      {
+        "regime": "R0_T0.7_rp1.00",
+        "temperature": 0.7,
+        "repetition_penalty": 1.0,
+        "cell_line": "COLO205",
+        "label": "Combo_Binimetinib+IFNG",
+        "n_obs": 20,
+        "truncation_pct": 50.0,
+        "mean_gen_tokens": 2706.2,
+        "mean_dup_tok_pct": 17.06,
+        "mean_sign_conflicts": 0.5,
+        "raw_immune_score": 0.45333,
+        "dedup_immune_score": 1.11494,
+        "raw_B2M": 0.14752,
+        "dedup_B2M": 0.38014,
+        "raw_PPP1R15A": 0.15793,
+        "dedup_PPP1R15A": 0.22792
+      },
+      {
+        "regime": "R0_T0.7_rp1.00",
+        "temperature": 0.7,
+        "repetition_penalty": 1.0,
+        "cell_line": "Hs766T",
+        "label": "Combo_Binimetinib+IFNG",
+        "n_obs": 20,
+        "truncation_pct": 90.0,
+        "mean_gen_tokens": 3859.1,
+        "mean_dup_tok_pct": 20.04,
+        "mean_sign_conflicts": 1.95,
+        "raw_immune_score": 0.46657,
+        "dedup_immune_score": 0.61106,
+        "raw_B2M": 0.17984,
+        "dedup_B2M": 0.23576,
+        "raw_PPP1R15A": 0.15083,
+        "dedup_PPP1R15A": 0.21349
+      },
+      {
+        "regime": "R0_T0.7_rp1.00",
+        "temperature": 0.7,
+        "repetition_penalty": 1.0,
+        "cell_line": "SNU423",
+        "label": "Combo_Binimetinib+IFNG",
+        "n_obs": 20,
+        "truncation_pct": 95.0,
+        "mean_gen_tokens": 3987.6,
+        "mean_dup_tok_pct": 22.79,
+        "mean_sign_conflicts": 0.35,
+        "raw_immune_score": 1.09703,
+        "dedup_immune_score": 1.05065,
+        "raw_B2M": 0.3788,
+        "dedup_B2M": 0.37731,
+        "raw_PPP1R15A": 0.13924,
+        "dedup_PPP1R15A": 0.19667
+      },
+      {
+        "regime": "R0_T0.7_rp1.00",
+        "temperature": 0.7,
+        "repetition_penalty": 1.0,
+        "cell_line": "COLO205",
+        "label": "Afatinib_0.5uM",
+        "n_obs": 20,
+        "truncation_pct": 20.0,
+        "mean_gen_tokens": 1947.6,
+        "mean_dup_tok_pct": 11.18,
+        "mean_sign_conflicts": 0.55,
+        "raw_immune_score": 0.19197,
+        "dedup_immune_score": 0.39924,
+        "raw_B2M": 0.09814,
+        "dedup_B2M": 0.19807,
+        "raw_PPP1R15A": 0.26772,
+        "dedup_PPP1R15A": 0.26828
+      }
+    ]
+  },
+  "track3_coevolution_df4": {
+    "v2_a549_pb20": [
+      {
+        "arm": "A549_Binimetinib_0.25uM",
+        "vs": "A549_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": 0.20234,
+          "sd": 0.11268,
+          "t": 4.015,
+          "p": 0.015928
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": 8.0522,
+          "sd": 3.75422,
+          "t": 4.796,
+          "p": 0.008673
+        }
+      },
+      {
+        "arm": "A549_Afatinib_0.5uM",
+        "vs": "A549_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": 0.1096,
+          "sd": 0.03714,
+          "t": 6.599,
+          "p": 0.002732
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": 4.0649,
+          "sd": 1.97573,
+          "t": 4.601,
+          "p": 0.010027
+        }
+      },
+      {
+        "arm": "A549_Panobinostat_0.5uM",
+        "vs": "A549_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": -0.10616,
+          "sd": 0.08586,
+          "t": -2.765,
+          "p": 0.05059
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": 0.0291,
+          "sd": 4.16599,
+          "t": 0.016,
+          "p": 0.988286
+        }
+      }
+    ],
+    "v4_pancancer_pb20": [
+      {
+        "arm": "LOX_IMVI_Binimetinib_0.25uM",
+        "vs": "LOX_IMVI_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": 0.09127,
+          "sd": 0.15837,
+          "t": 1.289,
+          "p": 0.267002
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": 2.39134,
+          "sd": 4.79128,
+          "t": 1.116,
+          "p": 0.326928
+        }
+      },
+      {
+        "arm": "LOX_IMVI_Trametinib_0.25uM",
+        "vs": "LOX_IMVI_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": 0.0465,
+          "sd": 0.25501,
+          "t": 0.408,
+          "p": 0.704365
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": 0.40249,
+          "sd": 2.73115,
+          "t": 0.33,
+          "p": 0.758289
+        }
+      },
+      {
+        "arm": "LOX_IMVI_Dabrafenib_0.25uM",
+        "vs": "LOX_IMVI_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": -0.08621,
+          "sd": 0.12005,
+          "t": -1.606,
+          "p": 0.183583
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": 1.03738,
+          "sd": 5.05257,
+          "t": 0.459,
+          "p": 0.67
+        }
+      },
+      {
+        "arm": "Hs766T_Binimetinib_0.25uM",
+        "vs": "Hs766T_Untreated",
+        "n_pairs": 5,
+        "df": 4,
+        "dTum": {
+          "n": 5,
+          "df": 4,
+          "diff": -0.35609,
+          "sd": 0.31219,
+          "t": -2.55,
+          "p": 0.063272
+        },
+        "dRatio": {
+          "n": 5,
+          "df": 4,
+          "diff": -3.35358,
+          "sd": 3.48446,
+          "t": -2.152,
+          "p": 0.097753
+        }
+      }
+    ]
+  },
+  "tahoe_379_per_line_cd274": {
+    "XRK3F2": {
+      "mean_mhc_sum": 3.5811,
+      "mean_cd274": -0.1601,
+      "per_line_cd274": {
+        "CVCL_0023": -0.0898,
+        "CVCL_0218": -1.3238,
+        "CVCL_0320": 0.9332
+      }
+    },
+    "9-ING-41": {
+      "mean_mhc_sum": 3.4568,
+      "mean_cd274": -0.287,
+      "per_line_cd274": {
+        "CVCL_0023": -0.3777,
+        "CVCL_0218": -1.4424,
+        "CVCL_0320": 0.9591
+      }
+    },
+    "GSK1059615": {
+      "mean_mhc_sum": 3.4074,
+      "mean_cd274": -0.3495,
+      "per_line_cd274": {
+        "CVCL_0023": -0.1441,
+        "CVCL_0218": -2.7477,
+        "CVCL_0320": 1.8432
+      }
+    },
+    "Ipatasertib": {
+      "mean_mhc_sum": 2.405,
+      "mean_cd274": -0.5335,
+      "per_line_cd274": {
+        "CVCL_0023": -1.5438,
+        "CVCL_0218": -1.2715,
+        "CVCL_0320": 1.2148
+      }
+    },
+    "ULK-101": {
+      "mean_mhc_sum": 2.3936,
+      "mean_cd274": -0.74,
+      "per_line_cd274": {
+        "CVCL_0023": -0.3629,
+        "CVCL_0218": -0.3967,
+        "CVCL_0320": -1.4604
+      }
+    },
+    "Trametinib": {
+      "mean_mhc_sum": 1.544,
+      "mean_cd274": -0.1791,
+      "per_line_cd274": {
+        "CVCL_0023": 0.2828,
+        "CVCL_0218": -0.5817,
+        "CVCL_0320": -0.2383
+      }
+    }
+  },
+  "k562_round7_vs_baseline_constant": {
+    "PTPN2_EGFR_DKD": {
+      "n": 5,
+      "df": 4,
+      "diff": 0.35836,
+      "sd": 0.10791,
+      "t": 7.426,
+      "p": 0.001756
+    },
+    "PTPN2_SOCS1_DKD": {
+      "n": 5,
+      "df": 4,
+      "diff": 0.28122,
+      "sd": 0.18881,
+      "t": 3.33,
+      "p": 0.029095
+    },
+    "PTPN2_ADAR_DKD": {
+      "n": 5,
+      "df": 4,
+      "diff": 0.2123,
+      "sd": 0.14399,
+      "t": 3.297,
+      "p": 0.030022
+    }
+  }
+}

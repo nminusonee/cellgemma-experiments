@@ -19,10 +19,11 @@ RECURSIVE LOOP:
    - Fetch/verify canonical SMILES live via PubChem REST API inside the remote container.
    - Use native `bfloat16` on A100 (`vLLM`, `enable_prefix_caching=True`,
      `max_model_len = 12288`, `max_new_tokens = 4096`, `stop = ["<turn|>"]`,
-     `temperature = 0.7`, `repetition_penalty = 1.0` — NEVER use `rp > 1.0` on
-     signed `+GENE -GENE` tokenizers, as Round 13 proved it breaks grammar and
-     worsens truncation; ALWAYS use **first-occurrence gene deduplication** in
-     `_decode_residual` so late duplicate tokens cannot overwrite early ranks).
+     `temperature = 0.7`, `repetition_penalty = 1.0` — NEVER use `rp > 1.0`,
+     as Round 13 showed it worsens truncation by trapping generation in alternating
+     loops; consider reporting BOTH legacy and first-occurrence deduplicated
+     decoding, noting that dedup improved 11-gene `COLO 205 + Afatinib` r in 4/5
+     regimes but also raised `PPP1R15A` ER stress across combos).
    - Cap each round at `<= 500` generations to preserve compute budget.
    - Save each round to a versioned script (`roundN_*.py`) and output files
      (`results/roundN_*.csv/json`).
