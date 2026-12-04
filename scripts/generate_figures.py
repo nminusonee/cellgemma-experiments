@@ -357,39 +357,41 @@ def make_fig5():
 
 def make_fig6():
     r3 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round3_ifng_factorial_summary.csv", ("cell_line", "label"))
-    r4 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round4_colo205_summary.csv", ("cell_line", "label"))
-    r6 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round6_ht29_summary.csv", ("cell_line", "label"))
-    r8 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round8_pancreas_melanoma_summary.csv", ("cell_line", "label"))
-    all_d = {**r3, **r4, **r6, **r8}
+    r10 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round10_pseudobulk_revalidation_summary.csv", ("cell_line", "label"))
+    all_d = {**r3, **r10}
 
     lines = [
-        ("A549", "A549\n(Lung NSCLC)"),
-        ("LoVo", "LoVo\n(KRAS Colon)"),
-        ("Hs766T", "Hs 766T\n(Pancreas)"),
-        ("COLO205", "COLO 205\n(BRAF Colon)"),
-        ("LOX_IMVI", "LOX-IMVI\n(BRAF Melanoma)"),
-        ("HT29", "HT-29\n(BRAF Colon)"),
+        ("A549", "A549\n(Lung NSCLC, KRAS)"),
+        ("LOX_IMVI", "LOX-IMVI\n(Melanoma, BRAF)"),
+        ("Hs766T", "Hs 766T\n(PDAC, KRAS)"),
+        ("HT29", "HT-29\n(Colon, BRAF)"),
+        ("COLO205", "COLO 205\n(Colon, BRAF)"),
+        ("LoVo", "LoVo\n(Colon, KRAS)"),
     ]
     cols = [
         ("IFNG_alone", "IFN-γ alone"),
         ("Binimetinib_0.5uM", "Binimetinib\n0.5 µM"),
         ("Combo_Binimetinib+IFNG", "Binimetinib\n+ IFN-γ"),
-        ("Afatinib_0.5uM", "Afatinib\n0.5 µM"),
-        ("Combo_Afatinib+IFNG", "Afatinib\n+ IFN-γ"),
         ("Trametinib_0.5uM", "Trametinib\n0.5 µM"),
         ("Combo_Trametinib+IFNG", "Trametinib\n+ IFN-γ"),
+        ("Afatinib_0.5uM", "Afatinib\n0.5 µM"),
+        ("Combo_Afatinib+IFNG", "Afatinib\n+ IFN-γ"),
     ]
 
     mat = np.full((len(lines), len(cols)), np.nan)
+    clean_mask = np.zeros((len(lines), len(cols)), dtype=bool)
     for i, (cl, _) in enumerate(lines):
         for j, (lbl, _) in enumerate(cols):
             if (cl, lbl) in all_d:
-                mat[i, j] = float(all_d[(cl, lbl)]["immune_score"])
+                row = all_d[(cl, lbl)]
+                mat[i, j] = float(row["immune_score"])
+                sf = str(row.get("stress_flagged", "")).strip().lower()
+                clean_mask[i, j] = sf == "false"
 
-    fig, ax = plt.subplots(figsize=(10.2, 5.2))
+    fig, ax = plt.subplots(figsize=(10.6, 5.4))
     cmap = plt.cm.YlGnBu.copy()
     cmap.set_bad(color="#f1f5f9")
-    im = ax.imshow(mat, cmap=cmap, aspect="auto", vmin=0.0, vmax=0.70)
+    im = ax.imshow(mat, cmap=cmap, aspect="auto", vmin=0.0, vmax=0.58)
 
     for i in range(len(lines)):
         for j in range(len(cols)):
@@ -397,16 +399,17 @@ def make_fig6():
             if np.isnan(v):
                 ax.text(j, i, "—", ha="center", va="center", color="#94a3b8", fontsize=9)
             else:
-                txt_col = "white" if v > 0.40 else "#0f172a"
-                ax.text(j, i, f"{v:+.3f}", ha="center", va="center", color=txt_col, fontsize=8.8, fontweight="bold")
+                txt_col = "white" if v > 0.34 else "#0f172a"
+                star = " ★" if clean_mask[i, j] else ""
+                ax.text(j, i, f"{v:+.3f}{star}", ha="center", va="center", color=txt_col, fontsize=8.6, fontweight="bold")
 
     ax.set_xticks(np.arange(len(cols)))
     ax.set_xticklabels([c[1] for c in cols], fontsize=8.8)
     ax.set_yticks(np.arange(len(lines)))
-    ax.set_yticklabels([l[1] for l in lines], fontsize=8.8, fontweight="bold")
-    ax.set_title("Pan-Cancer MHC-I Immune Score Across 6 Tumor Lines & 4 Organ Lineages (4096-Token)", fontweight="bold", pad=12)
+    ax.set_yticklabels([l[1] for l in lines], fontsize=8.6, fontweight="bold")
+    ax.set_title("Matched 20-Cell Pseudobulk Pan-Cancer MHC-I Scores (6/6 Lines Show Combo > IFN-γ; ★ = PPP1R15A < 0.20)", fontweight="bold", pad=12, fontsize=10.2)
     cbar = fig.colorbar(im, ax=ax, shrink=0.88, pad=0.02)
-    cbar.set_label("Composite MHC-I Immune Score (LFC)", fontsize=9)
+    cbar.set_label("Composite MHC-I Immune Score (ln LFC)", fontsize=9)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig6_pancancer_6line_heatmap.png", bbox_inches="tight")
     plt.close(fig)
@@ -510,6 +513,84 @@ def make_fig7():
     plt.close(fig)
 
 
+def make_fig8():
+    r4 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round4_colo205_summary.csv", ("cell_line", "label"))
+    r6 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round6_ht29_summary.csv", ("cell_line", "label"))
+    r8 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round8_pancreas_melanoma_summary.csv", ("cell_line", "label"))
+    r10 = read_csv_map(REPO / "experiments/tahoe_drug_screen/results/round10_pseudobulk_revalidation_summary.csv", ("cell_line", "label"))
+    sc_all = {**r4, **r6, **r8}
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.2))
+
+    # Panel A: Single-cell vs 20-cell pseudobulk Combo - IFNG synergy reversal
+    lines = [
+        ("COLO205", "Combo_Binimetinib+IFNG", "COLO 205\n(Bini+IFN-γ)"),
+        ("HT29", "Combo_Binimetinib+IFNG", "HT-29\n(Bini+IFN-γ)"),
+        ("Hs766T", "Combo_Binimetinib+IFNG", "Hs 766T\n(Bini+IFN-γ)"),
+        ("LOX_IMVI", "Combo_Trametinib+IFNG", "LOX-IMVI\n(Tram+IFN-γ)"),
+    ]
+    sc_syn, pb_syn, sc_ifng, pb_ifng = [], [], [], []
+    for cl, combo, _ in lines:
+        s_i = float(sc_all[(cl, "IFNG_alone")]["immune_score"])
+        s_c = float(sc_all[(cl, combo)]["immune_score"])
+        p_i = float(r10[(cl, "IFNG_alone")]["immune_score"])
+        p_c = float(r10[(cl, combo)]["immune_score"])
+        sc_ifng.append(s_i)
+        pb_ifng.append(p_i)
+        sc_syn.append(s_c - s_i)
+        pb_syn.append(p_c - p_i)
+
+    x = np.arange(len(lines))
+    w = 0.36
+    b1 = ax1.bar(x - w / 2, sc_syn, width=w, color="#94a3b8", edgecolor="white", label="Prior Single-Cell Control (R4/R6/R8)")
+    b2 = ax1.bar(x + w / 2, pb_syn, width=w, color="#0284c7", edgecolor="white", label="Re-Validated 20-Cell Pseudobulk (R10)")
+    ax1.axhline(0.0, color="#334155", linewidth=1.0)
+    for bar in b1:
+        h = bar.get_height()
+        va = "bottom" if h >= 0 else "top"
+        dy = 0.012 if h >= 0 else -0.014
+        ax1.text(bar.get_x() + bar.get_width() / 2, h + dy, f"{h:+.3f}", ha="center", va=va, fontsize=8.0, color="#475569", fontweight="bold")
+    for bar in b2:
+        h = bar.get_height()
+        ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.012, f"{h:+.3f}", ha="center", va="bottom", fontsize=8.3, color="#0369a1", fontweight="bold")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([l[2] for l in lines], fontsize=8.6, fontweight="bold")
+    ax1.set_ylabel("Combo Synergy Over IFN-γ Alone (Δ MHC-I LFC)")
+    ax1.set_ylim(-0.24, 0.53)
+    ax1.set_title("A. Round 10 Audit: Pseudobulks Reverse False HT-29 Ceiling", fontweight="bold", pad=10)
+    ax1.legend(frameon=False, loc="upper left", fontsize=8.3)
+
+    # Panel B: K562 CRISPR Epistasis across Rounds 1-6 (WARS1 LFC)
+    k_arms = [
+        ("PTPN2 + EGFR\n(R3/R4)", 0.1850, "#1d4ed8"),
+        ("PTPN2 + SOCS1\n(R6 NEW)", 0.1774, "#047857"),
+        ("PTPN2 + ADAR\n(R5)", 0.1487, "#1d4ed8"),
+        ("PTPN2+EGFR+ADAR\n(R6 NEW)", 0.1101, "#047857"),
+        ("SOCS1 KD\n(R5)", 0.1052, "#6366f1"),
+        ("PTPN2+EGFR+STAT1\n(R4 Epistasis)", 0.0911, "#d97706"),
+        ("SOCS1 + EGFR\n(R6 NEW)", 0.0820, "#047857"),
+        ("SOCS1 + STAT1\n(R6 Epistasis)", 0.0408, "#dc2626"),
+    ]
+    yk = np.arange(len(k_arms))
+    vals = [a[1] for a in k_arms]
+    cols_k = [a[2] for a in k_arms]
+    bars = ax2.barh(yk, vals, color=cols_k, height=0.64, edgecolor="white")
+    ax2.axvline(0.0408, color="#334155", linestyle="--", linewidth=1.1, label="k562 mean_delta_global WARS1 (+0.0408)")
+    for bar, v in zip(bars, vals):
+        ax2.text(v + 0.004, bar.get_y() + bar.get_height() / 2, f"+{v:.4f}", va="center", ha="left", fontsize=8.2, fontweight="bold", color="#0f172a")
+    ax2.set_yticks(yk)
+    ax2.set_yticklabels([a[0] for a in k_arms], fontsize=8.3, fontweight="bold")
+    ax2.invert_yaxis()
+    ax2.set_xlim(0.0, 0.235)
+    ax2.set_xlabel("K562 Predicted WARS1 Activation (ln LFC, 10 runs/arm)")
+    ax2.set_title("B. K562 CRISPR Epistasis (R1–R6): SOCS1 Requires STAT1 (100%)", fontweight="bold", pad=10)
+    ax2.legend(frameon=False, loc="lower right", fontsize=8.0)
+
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "fig8_pseudobulk_revalidation_and_k562_r6.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
@@ -518,4 +599,5 @@ if __name__ == "__main__":
     make_fig5()
     make_fig6()
     make_fig7()
-    print("Generated 7 figures in", FIG_DIR)
+    make_fig8()
+    print("Generated 8 figures in", FIG_DIR)

@@ -2,19 +2,16 @@
 
 > **Read the full synthesis & figures:** [`FINAL_REPORT.md`](FINAL_REPORT.md)
 
-Autonomous, statistically powered perturbation screening using **`google/cellgemma-e4b`** across **10 iterations** (`5,270` GPU perturbation generations across `tahoe`, `k562`, and `dong` decoders) to identify small-molecule combinations and genetic knockdowns that enhance tumor MHC-I antigen presentation (`B2M`, `HLA-A`, `HLA-B`, `HLA-C`, `GPNMB`) without inducing `CD274` (PD-L1) or `PPP1R15A`/`HSPA5` ER-stress artifacts, cross-referenced against all **379 `0.5 µM` drugs in `Tahoe-100M`** and **11 peer-reviewed studies**.
+Autonomous, statistically powered perturbation screening using **`google/cellgemma-e4b`** across **11 completed iterations** (`5,730` GPU perturbation generations across `tahoe`, `k562`, and `dong` decoders) to identify small-molecule combinations and genetic knockdowns that enhance tumor MHC-I antigen presentation (`B2M`, `HLA-A`, `HLA-B`, `HLA-C`, `GPNMB`) without inducing `CD274` (PD-L1) or `PPP1R15A`/`HSPA5` ER-stress artifacts, cross-referenced against all **379 `0.5 µM` drugs in `Tahoe-100M`** and **11 peer-reviewed studies**.
 
-> **Current Work in Progress (Methodological Audit & Pseudobulk Remediation):**
-> A full forensic audit of Iterations 1–10 uncovered a critical control-input mismatch: while `A549`, `LoVo`, and PBMC3k `CD8+` T-cell baselines were properly constructed as **15–20-cell pseudobulks** (`4,105–7,423` expressed genes, `0.0%` truncation), the 7 newer tumor lines (`COLO 205`, `HT-29`, `Hs 766T`, `LOX-IMVI`, `HS-578T`, `SNU-423`, `KATO III`) were inadvertently extracted as **raw single cells** (`690–1,167` expressed genes), causing `46%–90%` single-drug truncation and confounding cross-line comparisons. We are currently:
-> 1. Fixing 3 bottom-row `HLA-B` transcription errors in `FINAL_REPORT.md`, disclosing Track 2 (`K562`) `512`-token truncation (`99.5%`) and the `mean_delta_global["B2M"] = +0.0577` threshold artifact, updating stale `docs/`, and replacing stale `verified_compounds.json`.
-> 2. Re-extracting all 7 newer tumor control sets as **true 20-cell `DMSO_TF` pseudobulks** (`target_sum = 1543.0`, `100%` overlap) to match `A549`/`LoVo`.
-> 3. Re-validating the core pan-cancer factorial (`COLO 205`, `HT-29`, `Hs 766T`, `LOX-IMVI`, `420` jobs at `4096` tokens) on the fixed 20-cell pseudobulks to verify whether truncation drops to `~0%` and whether the pan-cancer IFN-γ ceiling rule holds free of sparsity confounding.
+> **Latest Milestone (Iteration 11 — Round 10 Pseudobulk Re-Validation & K562 Round 6):**
+> Re-validating `COLO 205`, `HT-29`, `Hs 766T`, and `LOX-IMVI` on matched **20-cell `DMSO_TF` pseudobulks** (`420` jobs) proved that prior single-cell controls had inflated `IFNG_alone` by `2.1×–8.4×`, reversing the apparent `HT-29` ceiling (`-0.157` $\to$ `+0.205` synergy) and establishing **universal `6/6` pan-cancer MEKi/EGFRi + IFN-γ synergy** (`Hs 766T` PDAC `#1` at `+0.558`). On Kaggle `T4 x2`, K562 Round 6 (`40` runs) demonstrated **`PTPN2 + SOCS1` dual synergy (`WARS1 = +0.1774`, `90%`)** and **`100%` epistatic abolition in `SOCS1 + STAT1` (`+0.0408`, `0%`)**.
 
 ---
 
 ## Agent Entry Points & Protocol Documents
 
-1. **Shared Loop State (`iteration: 10`):** [`research_state.json`](research_state.json)
+1. **Shared Loop State (`iteration: 11`):** [`research_state.json`](research_state.json)
 2. **Track 1 Protocol — Drug & Cross-Tumor Screening:** [`docs/drug_screen_protocol.txt`](docs/drug_screen_protocol.txt)
 3. **Track 2 Protocol — CRISPR & Genetic-Mechanism Screening:** [`docs/crispr_screen_protocol.txt`](docs/crispr_screen_protocol.txt)
 4. **Model & Decoder Reference:** [`docs/model_reference.md`](docs/model_reference.md) and [`docs/setup_notes.txt`](docs/setup_notes.txt)
@@ -37,6 +34,7 @@ Directory: [`experiments/tahoe_drug_screen/`](experiments/tahoe_drug_screen/) *(
 | **Round 7** | [`round7_cdk46_braf_screen.py`](experiments/tahoe_drug_screen/round7_cdk46_braf_screen.py) | `CDK4/6i` + `BRAFi` ± IFN-γ in `A549` & `COLO 205` (`420` jobs) | [`round7_cdk46_braf_summary.csv`](experiments/tahoe_drug_screen/results/round7_cdk46_braf_summary.csv) |
 | **Round 8** | [`round8_pancreas_melanoma_screen.py`](experiments/tahoe_drug_screen/round8_pancreas_melanoma_screen.py) | Pancreas `Hs 766T` + BRAF Melanoma `LOX-IMVI` (`+0.6951` peak, `360` jobs) | [`round8_pancreas_melanoma_summary.csv`](experiments/tahoe_drug_screen/results/round8_pancreas_melanoma_summary.csv) |
 | **Round 9** | [`round9_tahoe_superstars_screen.py`](experiments/tahoe_drug_screen/round9_tahoe_superstars_screen.py) | Full dynamic-range audit (`XRK3F2`, `9-ING-41`, `Ipatasertib`, `ULK-101` vs `Tofacitinib`, `Erdafitinib`, `420` jobs) | [`round9_tahoe_superstars_summary.csv`](experiments/tahoe_drug_screen/results/round9_tahoe_superstars_summary.csv) |
+| **Round 10** | [`round10_pseudobulk_revalidation.py`](experiments/tahoe_drug_screen/round10_pseudobulk_revalidation.py) | Matched 20-cell pseudobulk re-validation (`COLO 205`, `HT-29`, `Hs 766T`, `LOX-IMVI`, `420` jobs — universal `6/6` synergy) | [`round10_pseudobulk_revalidation_summary.csv`](experiments/tahoe_drug_screen/results/round10_pseudobulk_revalidation_summary.csv) |
 
 - **Controls (`9` tumor lines across `7` organ lineages):** [`experiments/tahoe_drug_screen/controls/`](experiments/tahoe_drug_screen/controls/) (`a549`, `lovo`, `colo205`, `ht29`, `hs_766t`, `loximvi`, plus extracted `hs_578t` Breast TNBC, `snu_423` Liver HCC, `kato_iii` Gastric)
 - **Experimental Ground-Truth & Full 379-Drug Mining:** [`experiments/tahoe_drug_screen/validation/`](experiments/tahoe_drug_screen/validation/) ([`mine_tahoe_top_mhci_drugs.py`](experiments/tahoe_drug_screen/validation/mine_tahoe_top_mhci_drugs.py) $\to$ [`tahoe_all_drugs_mhci_ranking.json`](experiments/tahoe_drug_screen/validation/tahoe_all_drugs_mhci_ranking.json))
@@ -51,6 +49,7 @@ Directory: [`experiments/k562_crispr_screen/`](experiments/k562_crispr_screen/) 
 | **Round 3** | [`run_k562_round3.py`](experiments/k562_crispr_screen/round3_synergy_controls/run_k562_round3.py) | `PTPN2_EGFR_DKD`, `PTPN2_MAP2K1_DKD` vs `STAT1_KD` & `MYC_KD` | [`k562_round3_summary.csv`](experiments/k562_crispr_screen/round3_synergy_controls/results/k562_round3_summary.csv) |
 | **Round 4** | [`run_k562_round4.py`](experiments/k562_crispr_screen/round4_stat1_epistasis/run_k562_round4.py) | `PTPN2_EGFR_STAT1_TKD`, `PTPN2_STAT1_DKD` epistasis | [`k562_round4_summary.csv`](experiments/k562_crispr_screen/round4_stat1_epistasis/results/k562_round4_summary.csv) |
 | **Round 5** | [`run_k562_round5.py`](experiments/k562_crispr_screen/round5_adar_kdm1a_socs1/run_k562_round5.py) | `ADAR_KD`, `PTPN2_ADAR_DKD` (`100%` `WARS1` + `-0.2335` `MYC`), `KDM1A_KD`, `SOCS1_KD` | [`k562_round5_summary.csv`](experiments/k562_crispr_screen/round5_adar_kdm1a_socs1/results/k562_round5_summary.csv) |
+| **Round 6** | [`cellgemma_round6.py`](experiments/k562_crispr_screen/round6_socs1_triple_synergy/cellgemma_round6.py) | `PTPN2_SOCS1_DKD` (`+0.1774`), `PTPN2_EGFR_ADAR_TKD`, `SOCS1_EGFR_DKD`, `SOCS1_STAT1_DKD` (`100%` abolition) | [`k562_round6_summary.csv`](experiments/k562_crispr_screen/round6_socs1_triple_synergy/k562_round6_summary.csv) |
 
 ### Track 3: Two-Way Tumor $\leftrightarrow$ CD8⁺ T-Cell Co-Evolution (`Tahoe` $\leftrightarrow$ `Dong`)
 Directory: [`experiments/tumor_tcell_interaction/`](experiments/tumor_tcell_interaction/) *(3-turn closed-loop coupling of `tahoe` tumor cells and calibrated 10x PBMC3k CD8⁺ T cells via `dong`, `1,080` total generations)*

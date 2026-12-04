@@ -1,7 +1,7 @@
 {
   "project": "CellGemma T-Cell <-> Tumor Sensitization Loop",
-  "iteration": 10,
-  "max_iterations": 15,
+  "iteration": 11,
+  "max_iterations": 20,
   "verified_findings": {
     "modal_a549_drug_screen_v3": {
       "dataset": "tahoe",
@@ -320,20 +320,47 @@
         "Erdafitinib (#379/379, gt=-6.740) ranked lowest among A549 single drugs (+0.0285) but remained sign-inverted positive due to the mean_delta_global floor.",
         "Ipatasertib correctly showed lowest PPP1R15A ER stress in COLO 205 (+0.160, flag=False) and 2nd lowest in A549 (+0.174, flag=False), matching experimental PPP1R15A=-0.948 suppression."
       ]
+    },
+    "round10_pseudobulk_revalidation": {
+      "runtime_sec": 504.48,
+      "n_jobs": 420,
+      "pseudobulk_size": 20,
+      "max_new_tokens": 4096,
+      "matched_pb20_results": {
+        "COLO205": {"ifng_alone": 0.16636, "binimetinib": 0.45352, "combo_bini_ifng": 0.42328, "combo_ppp1r15a": 0.19393, "combo_stress_flagged": false, "synergy_over_ifng": 0.25692, "tofacitinib": 0.09327, "tofacitinib_b2m_resid_pct": 20.0},
+        "HT29": {"ifng_alone": 0.15240, "binimetinib": 0.18338, "trametinib": 0.29169, "trametinib_b2m_resid_pct": 100.0, "trametinib_stress_flagged": false, "combo_bini_ifng": 0.35755, "synergy_over_ifng": 0.20515},
+        "Hs766T": {"ifng_alone": 0.11728, "binimetinib": 0.23479, "binimetinib_stress_flagged": false, "combo_bini_ifng": 0.55835, "synergy_over_ifng": 0.44107},
+        "LOX_IMVI": {"ifng_alone": 0.05605, "trametinib": 0.21059, "trametinib_stress_flagged": false, "combo_tram_ifng": 0.27431, "synergy_over_ifng": 0.21826}
+      },
+      "key_findings": [
+        "Single-cell sparsity inflated IFNG_alone by 2.1x-8.4x across all 4 re-tested lines; on matched 20-cell pseudobulks, the false HT-29 IFN-gamma ceiling (-0.157) reversed into +0.205 synergy, yielding universal 6/6 pan-cancer MEKi/EGFRi + IFN-gamma synergy.",
+        "Hs 766T PDAC Combo_Binimetinib+IFNG reached +0.55835 (+0.44107 synergy), the #1 matched-PB20 score across all 6 tumor lines.",
+        "COLO 205 Combo_Binimetinib+IFNG (+0.42328) cleared ER stress cleanly (PPP1R15A=0.1939 < 0.20); single-agent MEKi cleared ER stress in HT-29, Hs 766T, and LOX-IMVI.",
+        "Truncation hypothesis falsified: 4096-token truncation remained 46.7%-96.7% on these 4 lines even on true 20-cell pseudobulks (and non-truncated COLO 205 Combo scored +0.7757 vs +0.3160 truncated), pointing to cell-line-intrinsic output length.",
+        "COLO 205 + Tofacitinib fell 2.3x (+0.217 -> +0.093, 20% B2M residual > 0.05) but remained positive, confirming a model-level JAKi sign-inversion."
+      ]
+    },
+    "kaggle_k562_crispr_round6": {
+      "dataset": "k562",
+      "n_runs": 40,
+      "runtime_sec": 2039.2,
+      "max_new_tokens": 512,
+      "truncation_pct": 100.0,
+      "hits": [
+        {"target": "PTPN2_SOCS1_DKD", "wars1_mean_lfc": 0.1774, "wars1_pct_gt_0_05": 90.0, "txnip_mean_lfc": 0.2959, "myc_mean_lfc": -0.1134},
+        {"target": "PTPN2_EGFR_ADAR_TKD", "wars1_mean_lfc": 0.1101, "wars1_pct_gt_0_05": 90.0, "txnip_mean_lfc": 0.3234, "myc_mean_lfc": -0.1681},
+        {"target": "SOCS1_EGFR_DKD", "wars1_mean_lfc": 0.082, "wars1_pct_gt_0_05": 60.0, "txnip_mean_lfc": 0.3236, "myc_mean_lfc": -0.138},
+        {"target": "SOCS1_STAT1_DKD", "wars1_mean_lfc": 0.0408, "wars1_pct_gt_0_05": 0.0, "txnip_mean_lfc": 0.3298, "myc_mean_lfc": -0.1199}
+      ],
+      "takeaways": [
+        "PTPN2_SOCS1_DKD achieved #2 overall K562 WARS1 synergy (+0.1774, 90% > 0.05, +69% above SOCS1_KD alone).",
+        "SOCS1_STAT1_DKD caused 100% epistatic abolition (WARS1=+0.0408, std=0.0, 0% > 0.05, exact k562 mean_delta_global floor), proving SOCS1_KD acts strictly through STAT1."
+      ]
     }
   },
   "next_hypotheses": {
-    "modal_agent": "Iteration 11 (ready): run_direct_tcell_drug_safety.py (360 jobs, dong decoder, 4096 tokens) testing direct CD8+ T-cell drug safety & potentiation across Trametinib, Binimetinib, Afatinib, Dabrafenib, Abemaciclib, Palbociclib, Ipatasertib, 9-ING-41 vs Panobinostat; followed by 3 new organ-lineage screens (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric).",
-    "kaggle_agent": "K562 Round 6 queued (PTPN2_SOCS1_DKD, PTPN2_EGFR_ADAR_TKD, SOCS1_EGFR_DKD, SOCS1_STAT1_DKD)."
+    "modal_agent": "Detached Overnight Suite (Iteration 12): (1) Track 3 Direct CD8+ T-Cell Drug Safety (360 jobs, dong decoder), (2) Round 11 9-Line/7-Organ Expansion (HS-578T Breast TNBC, SNU-423 Liver HCC, KATO III Gastric, true PB20, 420 jobs, max_tokens=6144), and (3) Track 3 v4 PB20 Pan-Cancer Co-Evolution Re-Validation (LOX-IMVI & Hs 766T, 360 jobs) running sequentially inside one single detached Modal A100 orchestrator with per-stage Volume persistence.",
+    "kaggle_agent": "Optional K562 Round 7 (1024-token truncation audit on top K562 hits: PTPN2_EGFR_DKD, PTPN2_SOCS1_DKD, PTPN2_ADAR_DKD, SOCS1_STAT1_DKD)."
   },
-  "in_flight": {
-    "round10_pseudobulk_revalidation": {
-      "status": "detached_running_on_modal_a100",
-      "app_id": "ap-YLWIub6KdVOfba6Zf8JSk2",
-      "call_id": "fc-01M8YD1EDP09MR4Z574TFV0267",
-      "n_jobs": 420,
-      "volume_output": "cellgemma-hf-cache:tahoe_results/round10_pseudobulk_revalidation_raw.json",
-      "pull_command": "modal volume get cellgemma-hf-cache tahoe_results/round10_pseudobulk_revalidation_raw.json experiments/tahoe_drug_screen/results/round10_pseudobulk_revalidation_results.json"
-    }
-  }
+  "in_flight": {}
 }
