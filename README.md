@@ -10,11 +10,23 @@ The current benchmarks cover baseline predictions, synthetic tests, and a zero-s
 
 `simulator/pairwise_cytosig.py` implements a symmetric, directed pairwise operator $m_{j \to i} = \phi(x_i, x_j)$ coupling OmniPath heterotypic-minus-autocrine ligand–receptor engagement to the experimental **CytoSig** cytokine-perturbation response matrix (43 cytokines, 20,591 profiles, strictly disjoint from both benchmark studies). `simulator/spatial_rollout.py` extends the same pairwise operator to $N$-cell 2D spatial graphs (permutation-invariant neighbor aggregation, matching the `mixed` / `clustered` / `separated` ring layouts in `simulator/lab.html`).
 
-### Zero-Shot Benchmark Results (`benchmarks/compare_replay.py`)
+### Current benchmark status
 
-Evaluated strictly zero-shot from $t=0$ expression and public design metadata across the full measured gene panel (`log1p(RPKM)` for `GSE264477`, `log1p(CPM)` for `GSE168405`), with zero outcome leakage:
+**Phase 6 is open for verification.** Scaling the independent prediction by 0.99
+improved all six available primary groups against the historical controls. This
+exploratory result uses no communication between populations. The original
+10/10 claim awaits replay with archived priors and full-precision predictions.
+Single-step one-way ablations cannot establish reciprocal feedback.
 
-| Study | Model / Ablation | Primary Wins | `Follow up` | Best / Worst Primary Delta vs. Control |
+Use the [frozen replay protocol](benchmarks/PROTOCOL.md#frozen-replay) for new
+experiments. The [control reports](benchmarks/reports/) record all sample
+metrics, aggregate errors and input hashes for both available studies.
+
+### Historical comparisons
+
+These are previously reported results under the original controls. The old follow-up column has been retired.
+
+| Study | Model / Ablation | Primary Wins | Old gate | Best / Worst Primary Delta vs. Control |
 | :--- | :--- | :---: | :---: | :--- |
 | `GSE264477` (mouse melanoma + CD8, 12h) | **`pairwise_cytosig` (`exchange`)** | **`4/4`** | **`yes`** | **`-0.0000516`** (melanoma OVA) / `-0.0000182` (CD8 WT) |
 | `GSE264477` | `cytosig_first_receives` (CD8 only) | `2/4` | `no` | `-0.0000275` / `0.0000000` |

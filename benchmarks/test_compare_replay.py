@@ -51,10 +51,10 @@ class ComparisonTests(unittest.TestCase):
         self.write(self.rows)
         result = self.run_cli()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("4/4 primary groups. Follow up: yes", result.stderr)
+        self.assertIn("4/4 primary groups. Historical scores only. Follow up: unverified", result.stderr)
         next(r for r in self.rows if r["hours"] == "12")["mae"] = "1"
         self.write(self.rows)
-        self.assertIn("3/4 primary groups. Follow up: no", self.run_cli().stderr)
+        self.assertIn("3/4 primary groups. Historical scores only. Follow up: unverified", self.run_cli().stderr)
 
     def test_reject_incomplete_or_invalid_results(self):
         for change in ({"population": "wrong"}, {"hours": "24"}, {"genes": "5"},

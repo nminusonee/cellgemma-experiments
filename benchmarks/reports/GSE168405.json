@@ -1,0 +1,436 @@
+{
+  "metadata": {
+    "config": {
+      "edge_aggregation": "expressed_mean",
+      "expressed_only": false,
+      "hill_km": 1.0,
+      "max_expression": 20.0,
+      "response_threshold": 0.25,
+      "step_scale": 0.25,
+      "subtract_autocrine": true
+    },
+    "numpy": "2.5.2",
+    "rows": [
+      {
+        "arm": "standard",
+        "patient": "20-009",
+        "population": "epithelial",
+        "role": "initial",
+        "sample_id": "P09D0:epithelial",
+        "time_hours": "0"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-009",
+        "population": "stromal",
+        "role": "initial",
+        "sample_id": "P09D0:stromal",
+        "time_hours": "0"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-016",
+        "population": "epithelial",
+        "role": "initial",
+        "sample_id": "P16D0:epithelial",
+        "time_hours": "0"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-016",
+        "population": "stromal",
+        "role": "initial",
+        "sample_id": "P16D0:stromal",
+        "time_hours": "0"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-018",
+        "population": "epithelial",
+        "role": "initial",
+        "sample_id": "P18D0:epithelial",
+        "time_hours": "0"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-018",
+        "population": "stromal",
+        "role": "initial",
+        "sample_id": "P18D0:stromal",
+        "time_hours": "0"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-009",
+        "population": "epithelial",
+        "role": "outcome",
+        "sample_id": "P09D4:epithelial",
+        "time_hours": "96"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-009",
+        "population": "stromal",
+        "role": "outcome",
+        "sample_id": "P09D4:stromal",
+        "time_hours": "96"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-016",
+        "population": "epithelial",
+        "role": "outcome",
+        "sample_id": "P16D4:epithelial",
+        "time_hours": "96"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-016",
+        "population": "stromal",
+        "role": "outcome",
+        "sample_id": "P16D4:stromal",
+        "time_hours": "96"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-018",
+        "population": "epithelial",
+        "role": "outcome",
+        "sample_id": "P18D4:epithelial",
+        "time_hours": "96"
+      },
+      {
+        "arm": "standard",
+        "patient": "20-018",
+        "population": "stromal",
+        "role": "outcome",
+        "sample_id": "P18D4:stromal",
+        "time_hours": "96"
+      }
+    ],
+    "seed": 1729,
+    "source_sha256": {
+      "design": "2e339656d2c5432537a9faae244be5f24940a0fb8312571b60bf1e613117a3e9",
+      "harness": "b04fbab06fd764a339576b1595127c739faca74939bb22317f031179c60796b7",
+      "initial": "d3a2c2eb7e3fe6bb0754e99dcdd5abed8506d7c202b22714a0d85d7d19afb6a4",
+      "metrics": "b01b0b1dbc2740e9915df590f8b860cfb66e2c04e7a101c18159153e9dca36d9",
+      "operator": "38d97bf01335d76ef7eab2560ca6aec946ba52919e932fe4f45487515eb6e6cb",
+      "runner": "0fcfed8224cd3643664c5bf5af351ef00f61de6461c40b1d1e719e50dcd87e5b"
+    },
+    "steps": 4,
+    "study": "GSE168405"
+  },
+  "bundle_sha256": "c9fe9b98b488b0d373a6d302eef9f47b83ee6339e88124918202f9bd2c0c3dcd",
+  "outcome_sha256": "d6bb82fd428e7aea099ecd847630797c6b8911c5ff663eb68b41a956b2839c36",
+  "groups": [
+    {
+      "population": "epithelial",
+      "arm": "standard",
+      "hours": 96,
+      "primary": true,
+      "n": 3,
+      "mean_mae": {
+        "pooled": 0.49949787818063535,
+        "independent": 0.4667928280141991,
+        "scale99": 0.46383882482178834,
+        "direct": 0.5405066657986258,
+        "patient": 0.4872530475236154
+      },
+      "scale99_delta_legacy": -0.002954003192410737,
+      "best_control": "scale99"
+    },
+    {
+      "population": "stromal",
+      "arm": "standard",
+      "hours": 96,
+      "primary": true,
+      "n": 3,
+      "mean_mae": {
+        "pooled": 0.48379675675626804,
+        "independent": 0.4552974955686239,
+        "scale99": 0.4498069852822228,
+        "direct": 0.5558933133825253,
+        "patient": 0.47435050109094906
+      },
+      "scale99_delta_legacy": -0.005490510286401129,
+      "best_control": "scale99"
+    }
+  ],
+  "samples": [
+    {
+      "arm": "standard",
+      "patient": "20-009",
+      "population": "epithelial",
+      "role": "outcome",
+      "sample_id": "P09D4:epithelial",
+      "time_hours": "96",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.45669691322509337,
+          "topk_mae": 1.9463537408616898,
+          "sign_agree": 0.6441513262791709,
+          "topk_sign_agree": 0.644,
+          "spearman_delta": 0.3723154382575582
+        },
+        "independent": {
+          "full_mae": 0.4374820916901789,
+          "topk_mae": 2.106301338540448,
+          "sign_agree": 0.5032613422235106,
+          "topk_sign_agree": 0.39,
+          "spearman_delta": 0.3747293497224441
+        },
+        "scale99": {
+          "full_mae": 0.43486389695634464,
+          "topk_mae": 2.102688492268123,
+          "sign_agree": 0.6635261148958786,
+          "topk_sign_agree": 0.488,
+          "spearman_delta": 0.44984678323664107
+        },
+        "direct": {
+          "full_mae": 0.5257200616284982,
+          "topk_mae": 2.010076776846342,
+          "sign_agree": 0.6016330869208097,
+          "topk_sign_agree": 0.538,
+          "spearman_delta": 0.2851019066731912
+        },
+        "patient": {
+          "full_mae": 0.4771055101855556,
+          "topk_mae": 2.27585668187328,
+          "sign_agree": 0.1340290863410156,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        }
+      }
+    },
+    {
+      "arm": "standard",
+      "patient": "20-009",
+      "population": "stromal",
+      "role": "outcome",
+      "sample_id": "P09D4:stromal",
+      "time_hours": "96",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.4275435009619468,
+          "topk_mae": 1.915185884164132,
+          "sign_agree": 0.6053051166835773,
+          "topk_sign_agree": 0.444,
+          "spearman_delta": 0.22351659015139672
+        },
+        "independent": {
+          "full_mae": 0.40441118031285583,
+          "topk_mae": 1.9670955858440262,
+          "sign_agree": 0.44494371164903124,
+          "topk_sign_agree": 0.25,
+          "spearman_delta": 0.20087842318365695
+        },
+        "scale99": {
+          "full_mae": 0.3989597944500053,
+          "topk_mae": 1.9562474968483006,
+          "sign_agree": 0.6457940764361985,
+          "topk_sign_agree": 0.452,
+          "spearman_delta": 0.2697568005381343
+        },
+        "direct": {
+          "full_mae": 0.5290677880330305,
+          "topk_mae": 1.8093664734450698,
+          "sign_agree": 0.4975117166739141,
+          "topk_sign_agree": 0.482,
+          "spearman_delta": 0.06352248361295654
+        },
+        "patient": {
+          "full_mae": 0.41989636696570826,
+          "topk_mae": 1.9595913806914964,
+          "sign_agree": 0.10528095859303281,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        }
+      }
+    },
+    {
+      "arm": "standard",
+      "patient": "20-016",
+      "population": "epithelial",
+      "role": "outcome",
+      "sample_id": "P16D4:epithelial",
+      "time_hours": "96",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.5345949454641953,
+          "topk_mae": 2.4066462424324526,
+          "sign_agree": 0.5763637242112384,
+          "topk_sign_agree": 0.888,
+          "spearman_delta": 0.46779799231036917
+        },
+        "independent": {
+          "full_mae": 0.495698170757126,
+          "topk_mae": 2.5957452739612172,
+          "sign_agree": 0.6300430014011692,
+          "topk_sign_agree": 0.776,
+          "spearman_delta": 0.46685110521433915
+        },
+        "scale99": {
+          "full_mae": 0.4932036033855044,
+          "topk_mae": 2.591449222152681,
+          "sign_agree": 0.6910663381166353,
+          "topk_sign_agree": 0.85,
+          "spearman_delta": 0.47600623059250097
+        },
+        "direct": {
+          "full_mae": 0.5568332496233637,
+          "topk_mae": 2.954531945481584,
+          "sign_agree": 0.7106343914576991,
+          "topk_sign_agree": 0.362,
+          "spearman_delta": 0.2411825237498486
+        },
+        "patient": {
+          "full_mae": 0.5118446997893192,
+          "topk_mae": 3.286611878288315,
+          "sign_agree": 0.39474319949751174,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        }
+      }
+    },
+    {
+      "arm": "standard",
+      "patient": "20-016",
+      "population": "stromal",
+      "role": "outcome",
+      "sample_id": "P16D4:stromal",
+      "time_hours": "96",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.4854198550688335,
+          "topk_mae": 2.001556010823384,
+          "sign_agree": 0.5669903850799632,
+          "topk_sign_agree": 0.948,
+          "spearman_delta": 0.5880493907913023
+        },
+        "independent": {
+          "full_mae": 0.4567154426518144,
+          "topk_mae": 2.2005281263481207,
+          "sign_agree": 0.6450210175387737,
+          "topk_sign_agree": 0.892,
+          "spearman_delta": 0.5731743322513454
+        },
+        "scale99": {
+          "full_mae": 0.4509651057559661,
+          "topk_mae": 2.193754287257673,
+          "sign_agree": 0.7172053920858096,
+          "topk_sign_agree": 0.944,
+          "spearman_delta": 0.593358440515465
+        },
+        "direct": {
+          "full_mae": 0.5459973439945174,
+          "topk_mae": 2.580936187308326,
+          "sign_agree": 0.6791322413876407,
+          "topk_sign_agree": 0.458,
+          "spearman_delta": 0.12365809092460202
+        },
+        "patient": {
+          "full_mae": 0.4879467466813177,
+          "topk_mae": 3.0034155837680063,
+          "sign_agree": 0.4102526936270957,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        }
+      }
+    },
+    {
+      "arm": "standard",
+      "patient": "20-018",
+      "population": "epithelial",
+      "role": "outcome",
+      "sample_id": "P18D4:epithelial",
+      "time_hours": "96",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.5072017758526173,
+          "topk_mae": 2.14506560854488,
+          "sign_agree": 0.548098758274146,
+          "topk_sign_agree": 0.468,
+          "spearman_delta": 0.14774080735641157
+        },
+        "independent": {
+          "full_mae": 0.46719822159529234,
+          "topk_mae": 2.2361524329232694,
+          "sign_agree": 0.44040199062666086,
+          "topk_sign_agree": 0.234,
+          "spearman_delta": 0.11481583610013313
+        },
+        "scale99": {
+          "full_mae": 0.4634489741235158,
+          "topk_mae": 2.224887440811488,
+          "sign_agree": 0.6379668550997729,
+          "topk_sign_agree": 0.468,
+          "spearman_delta": 0.21339166110520225
+        },
+        "direct": {
+          "full_mae": 0.5389666861440157,
+          "topk_mae": 2.076191960590624,
+          "sign_agree": 0.6103299995168382,
+          "topk_sign_agree": 0.524,
+          "spearman_delta": 0.1536572585642418
+        },
+        "patient": {
+          "full_mae": 0.47280893259597145,
+          "topk_mae": 2.2514194951325677,
+          "sign_agree": 0.19877276900033822,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        }
+      }
+    },
+    {
+      "arm": "standard",
+      "patient": "20-018",
+      "population": "stromal",
+      "role": "outcome",
+      "sample_id": "P18D4:stromal",
+      "time_hours": "96",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.5384269142380239,
+          "topk_mae": 2.495900688923107,
+          "sign_agree": 0.547035802290187,
+          "topk_sign_agree": 0.584,
+          "spearman_delta": 0.18844475596204507
+        },
+        "independent": {
+          "full_mae": 0.5047658637412016,
+          "topk_mae": 2.595272846863343,
+          "sign_agree": 0.47750881770304876,
+          "topk_sign_agree": 0.266,
+          "spearman_delta": 0.15233875327386037
+        },
+        "scale99": {
+          "full_mae": 0.49949605564069693,
+          "topk_mae": 2.5777686336767127,
+          "sign_agree": 0.6744455718220032,
+          "topk_sign_agree": 0.596,
+          "spearman_delta": 0.2506117085289091
+        },
+        "direct": {
+          "full_mae": 0.5926148081200282,
+          "topk_mae": 2.4611303855240885,
+          "sign_agree": 0.5723534811808475,
+          "topk_sign_agree": 0.484,
+          "spearman_delta": 0.08429894492567544
+        },
+        "patient": {
+          "full_mae": 0.5152083896258213,
+          "topk_mae": 2.6360701939488513,
+          "sign_agree": 0.22206116828525874,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        }
+      }
+    }
+  ],
+  "direct_minus_transwell": {},
+  "archive_match": true,
+  "primary_groups": 2,
+  "wins": 0,
+  "development_follow_up": false
+}

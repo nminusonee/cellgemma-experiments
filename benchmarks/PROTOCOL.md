@@ -1,4 +1,8 @@
-# Development controls, 19 December 2026
+# Development benchmarks
+
+See [Frozen replay](#frozen-replay) for the current gate.
+
+## Historical controls, 19 December 2026
 
 Freeze before scoring. Prior persistence results are public. These studies are
 development data with unknown training overlap. No fitting or parameter selection.
@@ -106,7 +110,76 @@ outcome, even secondary times. For a format example, see the rows labelled
   precision of up to eight decimal places. Additional columns are ignored.
 
 Invalid files exit with an error before any table is printed. A valid comparison
-exits successfully even if the candidate loses. The follow-up decision applies
-only to the selected study or studies. Score files alone cannot prove that a
+exits successfully even if the candidate loses. This interface cannot award follow-up. Score files alone cannot prove that a
 candidate used the correct gene identities or kept outcomes hidden. Preserve
 the frozen predictions and verify the full panel separately.
+
+## Frozen replay
+
+Use Python 3.12+, NumPy and SciPy. Separate prediction and scoring. Run
+prediction with the outcome file inaccessible. The forecast command reads
+only the initial matrix, the sample design and optional external priors.
+It ignores cell counts in the design. Freeze outputs outside git.
+
+```sh
+python benchmarks/frozen_replay.py --study GSE264477 \
+  --initial tcell/initial.tsv --sheet benchmarks/GSE264477.samples.tsv \
+  --bundle /tmp/mouse.npz > /tmp/mouse.sha256
+```
+
+This example runs controls only. Add both `--centroid PATH` and `--lr PATH`
+for a candidate. Use the same files as the historical CytoSig runner.
+The centroid header contains cytokine names only. Each data row begins
+with a gene. The LR table uses source_genesymbol and target_genesymbol.
+Use the imported samples.tsv for GSE168405 and GSE359667. PDAC uses counts
+and log1p CPM. Its 24 h endpoint and monoculture baseline are importer
+assumptions pending source verification.
+
+Record the digest independently before exposing outcomes. Preserve the NPZ
+(float64 forecasts, genes, sample IDs, input and code hashes, configuration),
+the exact source files, runtime versions and launch command. A hash detects
+changes against a trusted pin. It cannot prove when predictions were made.
+Publish the pin in a dated registration and store large files externally.
+
+```sh
+python benchmarks/compare_replay.py --bundle /tmp/mouse.npz \
+  --sha256 "$(cat /tmp/mouse.sha256)" --outcome tcell/outcome.tsv > /tmp/mouse.json
+```
+
+The scorer recomputes MAE from all genes, verifies the outcome digest and
+uncoupled scores where archived, and reports per-sample direction agreement,
+Spearman correlation of changes and MAE and direction on the 500 largest
+observed changes. The latter are descriptive only. Undefined correlations
+are null. Paired differences compare models on the same sample. Their
+range and leave-one-out means describe sensitivity to individual samples.
+Mouse replicate independence is unknown. Do not treat genes as replicates.
+
+### Development decision
+
+Freeze four steps, expressed_mean, step scale 0.25, response threshold 0.25
+and seed 1729. A candidate must strictly beat every applicable comparator in
+each primary group at 12, 96 or 24 h. Controls-only runs cannot pass.
+
+* Retain pooled, patient where applicable, independent and direct midpoint.
+  Add scale99, exactly 0.99 times independent in log space. This was a
+  post hoc challenge on development data. It beat the old controls in
+  six of six groups. See [human](reports/GSE168405.json) and
+  [mouse](reports/GSE264477.json) for the exact controls-only runs.
+* Rotate sender donors for human samples and swap WT/OVA melanoma senders
+  for CD8. Keep the receiver fixed. Shared CD8 and shared PDAC partners
+  have no eligible swap. Separately permute sender gene indices with a
+  fixed seed on every message as a negative control.
+* PDAC must also beat a zero direct-minus-transwell contrast in full-panel
+  MAE for each population. Supply `--contact PATH` with tab-separated
+  ligand, receptor and source columns for externally documented contact-only
+  pairs. The transwell operator excludes these pairs, retaining other edges.
+  Without annotations both arms share a forecast and fail the contrast.
+  No real contact list is bundled. Do not choose edges using outcomes.
+
+The JSON development_follow_up field is study-specific. Require all three
+studies before advancing. The fourth study must be untouched. Before opening
+its outcomes, register the accession, design, exclusions, primary endpoints,
+full panel, independent sample units, exact priors and their provenance,
+code revision and frozen forecast digest. Keep the settings and decision rule
+above fixed. A new design requires a reviewed importer and controls before
+scoring. None of the three development runs qualifies as prospective evidence.

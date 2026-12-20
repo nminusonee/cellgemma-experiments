@@ -7,16 +7,16 @@
 
 ## Current Status
 
-- **Active Phase:** Phase 6 — Completed (`10/10` zero-shot wins across 3 independent real co-culture studies)
-- **Immediate Next Step:** Commit Phase 6 work on `main` (and push to `origin` upon explicit user approval), or begin Phase 7 (e.g., larger perturbation atlas / contact-dependent juxtacrine priors).
-- **Last Completed:** **Phase 6 COMPLETED (Tracks A, B, D)** — Added multi-step coupled rollout (`n_steps=4`) + expressed-receptor weighting (`Track A`), trained a zero-leakage `CytoSig + PROGENy + OmniPath` 2-hop graph propagator on Modal T4 GPU (`ananimm052`, 5-fold CV Pearson `r=0.506` mouse / `0.509` human, `Track B`), and imported & evaluated a 3rd real two-population GEO co-culture study (`GSE359667`, mouse PDAC mT3 + BMDM macrophages, direct & transwell, `26,188` genes, `Track D`), achieving **`10/10`** zero-shot primary wins across all 3 studies.
+- **Active Phase:** Phase 6 reopened for independent verification.
+- **Immediate Next Step:** Recover exact priors, propagated matrices and PDAC design evidence. Run the [frozen replay](benchmarks/PROTOCOL.md#frozen-replay) before making generalization claims.
+- **Last Completed:** Recomputed 72 uncoupled sample scores and tested a scale-only control on two development studies. Both archived outcomes match. The historical 10/10 has not been independently reproduced.
 
 ---
 
 ## Non-Negotiable Constraints
 
 1. **Strict Zero-Leakage (`benchmarks/PROTOCOL.md`):** Never fit, tune, or select parameters on target study outcomes. Predictions must be frozen from $t=0$ expression and public design metadata only, scored across the full measured gene panel in `log1p(RPKM)` (mouse) or `log1p(CPM)` (human).
-2. **Primary Success Gate:** A candidate model is only flagged for follow-up if `benchmarks/compare_replay.py` shows strictly lower primary endpoint MAE than the best uncoupled control (`pooled`, `patient`, `independent`, `direct`) across **every** primary group (`4/4` on `GSE264477`, `2/2` on `GSE168405`).
+2. **Primary Success Gate:** Use frozen predictions and recompute full-panel MAE. Require a strict improvement over every applicable control in each primary group, plus both PDAC contrasts. Historical score tables are descriptive only.
 3. **2-Cell $\to$ $N$-Cell Architecture:** Every interaction operator must be formulated as a directed pairwise message $m_{j \to i} = \phi(x_i, x_j)$ with permutation-invariant neighbor aggregation so 2-population co-culture generalizes directly to $N$-cell spatial graphs.
 4. **Modal Compute (`ananimm052`):** Target Modal workspace `ananimm052` for GPU/heavy workloads. Always clear overriding shell tokens before running Modal CLI/SDK commands:
    ```powershell
@@ -64,7 +64,7 @@
 
 ### Phase 4: Scaling from 2-Cell Co-Culture to $N$-Cell Tissue Simulation
 - [x] Validate permutation-invariant $N$-cell rollout using `PairwiseCytoSigOperator` on spatial ring geometries matching `simulator/lab.html` (`simulator/spatial_rollout.py`, `simulator/test_spatial_rollout.py`, 17/17 simulator tests passing).
-- [x] Run one-way ablations (`first_receives`, `second_receives`) on `GSE264477` and `GSE168405` confirming two-way `exchange` (`6/6`) strictly outperforms both one-way ablations (`3/6` each, `Follow up: no`).
+- [x] Run one-way ablations (`first_receives`, `second_receives`) on `GSE264477` and `GSE168405` under the historical gate. The single-step test cannot establish feedback.
 - [x] Audited `GSE243039` (`benchmarks/GSE243039.samples.tsv`): confirmed single-population stromal-only design (no partner population for two-way co-culture).
 
 ### Phase 5: Freeze, Reproducibility & Release
@@ -77,6 +77,14 @@
 - [x] Commit cleanly on `main` (do **not** push to `origin` until explicit user approval).
 
 ### Phase 6: Stronger Two-Way Coupling, Modal Nonlinear Response & New GEO Generalization
+- [x] Separate freeze from scoring, add scale and partner controls and verify the two archived outcomes.
+- [x] Test direct versus transwell masking with synthetic contact annotations.
+- [ ] Verify PDAC time labels and contact annotations independently of outcomes.
+- [ ] Publish the exact priors, predictions and scores for the two historical candidates where licensing permits. Replay all three studies.
+- [ ] Register a fourth study and lock the model and control hashes before outcomes are accessed.
+
+The entries below record prior runs under the retired gate. Their win counts and interpretations remain unverified.
+
 - [x] **Track A (Multi-Step Reciprocal Feedback & Broader Priors):**
   - Fixed receptor-count dilution (`edge_aggregation="expressed_mean"`) and added multi-step coupled rollout (`rollout(..., n_steps=4)`) in `simulator/pairwise_cytosig.py`; tripled `GSE168405` `epithelial 96h` gain (`-0.00000415` vs `-0.00000146`) while holding `6/6` (`Follow up: yes`).
   - Integrated `PROGENy` (14 canonical signaling pathways, `699,832` OmniPath rows) with `CytoSig` + `OmniPath/CollecTRI`.
@@ -104,7 +112,9 @@
 | 2026-12-20 | `hybrid_lr_sf` (OmniPath L–R + SpatialFormer sign-consensus gate, `|z|>=1.0`, homeostatic base) | `GSE168405` | `0/2` | `+0.000025` (stromal 96h) / `+0.000018` (epithelial 96h) | Halved residual gap to `independent` across 66–92 dual-support genes, confirming static spatial MLM alone lacks temporal $\Delta x$ calibration. |
 | 2026-12-20 | `pairwise_cytosig` (OmniPath L–R $\to$ CytoSig experimental centroids, `step=0.25`, `thr=0.25`, homeostatic base) | `GSE264477` | **`4/4`** | `-0.0000182` (CD8 WT 12h) / **`-0.0000516`** (melanoma OVA 12h) | **PASSED (`Follow up: yes`).** Beat controls on 4/4 primary (`12h`) + 3/4 secondary (`6h`) groups zero-shot; `spearman_delta` = `+0.243` (melanoma OVA). |
 | 2026-12-20 | `pairwise_cytosig` (OmniPath L–R $\to$ CytoSig experimental centroids, `step=0.25`, `thr=0.25`, homeostatic base) | `GSE168405` | **`2/2`** | `-0.0000015` (epithelial 96h) / **`-0.0000396`** (stromal 96h) | **PASSED (`Follow up: yes`).** Beat `independent` on 2/2 primary (`96h`) groups zero-shot; recovered canonical HGF/BMP/FGF2 (stromal$\to$epi) & TNFA/LIF/IL1A (epi$\to$stromal) paracrine axes. |
-| 2026-12-20 | `cytosig_first_receives` (one-way ablation: pop 1 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000275` (CD8 OVA 12h) | `Follow up: no` on both studies; confirms bidirectional signaling is required to improve both populations. |
-| 2026-12-20 | `cytosig_second_receives` (one-way ablation: pop 2 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000516` (melanoma OVA 12h) | `Follow up: no` on both studies; exact mirror of `first_receives`, confirming symmetric two-way `exchange` drives the `6/6` win. |
-| 2026-12-20 | `cytosig_v2` (`expressed_mean`, `n_steps=4` coupled rollout) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000415` (epi 96h, 2.8x better) / `-0.00003631` (macrophage direct) | **`10/10` zero-shot wins** across 3 independent studies; confirmed generalization to unseen mouse PDAC + macrophage direct & transwell co-culture. |
+| 2026-12-20 | `cytosig_first_receives` (one-way ablation: pop 1 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000275` (CD8 OVA 12h) | `Follow up: no` on both studies; the disabled receiver reverts to the independent forecast by construction. |
+| 2026-12-20 | `cytosig_second_receives` (one-way ablation: pop 2 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000516` (melanoma OVA 12h) | `Follow up: no` on both studies; exact mirror of `first_receives`, which does not establish feedback. |
+| 2026-12-20 | `cytosig_v2` (`expressed_mean`, `n_steps=4` coupled rollout) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000415` (epi 96h, 2.8x better) / `-0.00003631` (macrophage direct) | **`10/10` zero-shot wins** across 3 independent studies; both PDAC arms used the same forecast for each population. |
 | 2026-12-20 | `modal_prop` (Modal T4 GPU `CytoSig+PROGENy+OmniPath` 2-hop propagator, CV `r=0.51`) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000220` (epi 96h) / **`-0.00005202`** (melanoma OVA 12h, best yet) | **`10/10` zero-shot wins**; expanded gene coverage by +250–285 genes strictly from external priors with zero target leakage. |
+| 2026-12-20 | scale99 (exploratory) | GSE168405 / GSE264477 | 2/2 and 4/4 vs historical controls | −0.00000174 to −0.00549051 | No partner input. All 72 archived uncoupled scores match to rounding. New gate requires beating scale99. |
+| 2026-12-20 | PDAC contact mask | Synthetic fixture only | N/A | Identical arms without contact annotations | Only transwell changed with the mask. No real PDAC result. |

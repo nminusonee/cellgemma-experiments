@@ -1,0 +1,272 @@
+"""Freeze full precision forecasts without reading outcomes. See PROTOCOL.md."""
+import argparse
+import csv
+import hashlib
+import json
+import sys
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))
+from benchmarks.diagnostics import load_matrix_tsv, score_profile, transform_log1p
+from benchmarks.import_pdac_macrophage import SAMPLE_SPEC
+from benchmarks.run_cytosig_replay import STUDY_CONFIG
+from simulator.pairwise_cytosig import CytoSigPriors, PairwiseCytoSigConfig, PairwiseCytoSigOperator
+
+HOURS = {"GSE264477": 12, "GSE168405": 96, "GSE359667": 24}
+CONFIG = PairwiseCytoSigConfig(edge_aggregation="expressed_mean")
+STEPS = 4
+SEED = 1729
+FIELDS = ("sample_id", "population", "arm", "role", "time_hours", "patient")
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def design(study, sheet):
+    with sheet.open(newline="") as f:
+        rows = [{k: r.get(k, "") for k in FIELDS} for r in csv.DictReader(f, delimiter="\t")]
+    ids = [r["sample_id"] for r in rows]
+    if not all(ids) or len(set(ids)) != len(ids):
+        raise ValueError("Missing or duplicate sample ID")
+    if study == "GSE359667":
+        expected = {(*map(str, row), "") for row in SAMPLE_SPEC}
+        if {tuple(r.values()) for r in rows} != expected:
+            raise ValueError("Unexpected PDAC design")
+    elif study == "GSE264477":
+        if digest(sheet) != digest(ROOT / "GSE264477.samples.tsv"):
+            raise ValueError("Unexpected mouse design")
+    else:
+        expected = {(f"P{code}D{day}:{pop}", pop, "standard", role, hours, patient)
+                    for code, patient in [("09", "20-009"), ("16", "20-016"), ("18", "20-018")]
+                    for day, role, hours in [(0, "initial", "0"), (4, "outcome", "96")]
+                    for pop in STUDY_CONFIG[study]["populations"]}
+        if {tuple(r.values()) for r in rows} != expected:
+            raise ValueError("Unexpected assembloid design")
+    return rows
+
+
+def matrix(path, units, ids):
+    genes, names, raw = load_matrix_tsv(path)
+    if (not genes or not all(genes) or len(set(genes)) != len(genes)
+            or sorted(names) != sorted(ids) or raw.shape != (len(ids), len(genes))
+            or not np.isfinite(raw).all() or (raw < 0).any()):
+        raise ValueError("Invalid panel, sample IDs or expression")
+    data = transform_log1p(raw, units)
+    if not np.isfinite(data).all():
+        raise ValueError("Invalid transformed values")
+    return genes, dict(zip(names, data))
+
+
+def soluble_only(priors, contact):
+    """Mask only externally annotated contact-dependent ligand/receptor pairs."""
+    with contact.open(newline="") as f:
+        pairs = {(r["ligand"].upper(), r["receptor"].upper())
+                 for r in csv.DictReader(f, delimiter="\t") if r["source"].strip()}
+    genes = [g.upper() for g in priors.genes]
+    edges = tuple(tuple((i, j) for i, j in group if (genes[i], genes[j]) not in pairs)
+                  for group in priors.cytokine_lr_edges)
+    if edges == priors.cytokine_lr_edges:
+        raise ValueError("No sourced contact pairs matched the loaded priors")
+    return replace(priors, cytokine_lr_edges=edges)
+
+
+class PermutedSender(PairwiseCytoSigOperator):
+    """Negative control for shared partners where a donor swap is impossible."""
+    def __init__(self, priors, config):
+        super().__init__(priors, config)
+        self.order = np.random.default_rng(SEED).permutation(len(priors.genes))
+
+    def pairwise_message(self, receiver, sender):
+        return super().pairwise_message(receiver, sender[self.order])
+
+
+def predictions(study, rows, data, priors=None, soluble=None):
+    pops = STUDY_CONFIG[study]["populations"]
+    inputs = [r for r in rows if r["role"] == "initial"]
+    outputs = [r for r in rows if r["role"] == "outcome"]
+    profiles = {}
+    sender_ids = {}
+    for r in outputs:
+        for pop in pops:
+            key = (r["arm"], r["patient"], pop)
+            if key in profiles:
+                continue
+            source = [i for i in inputs if i["population"] == pop and i["arm"] in (r["arm"], "shared")]
+            pool = [data[i["sample_id"]] for i in source]
+            sender_ids[key] = tuple(i["sample_id"] for i in source if i["patient"] == r["patient"])
+            start = [data[sid] for sid in sender_ids[key]]
+            profiles[key] = (np.mean(start, axis=0), np.median(pool, axis=0), np.mean(pool, axis=0))
+
+    for r in outputs:
+        arm, donor, pop = r["arm"], r["patient"], r["population"]
+        partner = pops[1 - pops.index(pop)]
+        t = int(r["time_hours"]) / HOURS[study]
+        own, center, pooled = profiles[arm, donor, pop]
+        other = profiles[arm, donor, partner]
+        base = center + np.exp(-t) * (own - center)
+        result = dict(start=own, pooled=pooled, independent=base, scale99=.99 * base,
+                      direct=(own + other[0]) / 2)
+        if donor:
+            result["patient"] = own
+        if priors is not None:
+            active = soluble if arm == "transwell" and soluble is not None else priors
+
+            def simulate(other_profile, operator=PairwiseCytoSigOperator):
+                return operator(active, CONFIG).rollout(
+                    np.stack([own, other_profile[0]]), np.array([[0., 1.], [1., 0.]]),
+                    n_steps=STEPS, dt=t, homeostatic_targets=np.stack([center, other_profile[1]]),
+                    relaxation_rate=1.)[0]
+
+            result["candidate"] = simulate(other)
+            alternatives = sorted(k for k in profiles if k[2] == partner and
+                                  sender_ids[k] != sender_ids[arm, donor, partner])
+            if alternatives:
+                # Cyclic shift over donors or arms. Keep the receiver fixed.
+                new = next((k for k in alternatives if k > (arm, donor, partner)), alternatives[0])
+                result["partner_swap"] = simulate(profiles[new])
+            result["sender_permutation"] = simulate(other, PermutedSender)
+        yield result
+
+
+def freeze(study, initial, sheet, bundle, centroid=None, lr=None, contact=None):
+    if bool(centroid) != bool(lr) or (contact and (not lr or study != "GSE359667")):
+        raise ValueError("Supply centroid and LR together. Contact annotations require PDAC priors")
+    rows = design(study, sheet)
+    genes, data = matrix(initial, STUDY_CONFIG[study]["units"],
+                         [r["sample_id"] for r in rows if r["role"] == "initial"])
+    priors = CytoSigPriors.from_files(genes, centroid, lr) if lr else None
+    if priors is not None and (not any(priors.cytokine_lr_edges) or
+                               not np.any(priors.response_matrix) or
+                               not np.isfinite(priors.response_matrix).all()):
+        raise ValueError("Missing or invalid prior coverage")
+    soluble = soluble_only(priors, contact) if contact else None
+    forecasts = list(predictions(study, rows, data, priors, soluble))
+    arrays = {key: np.stack([item[key] for item in forecasts])
+              for key in forecasts[0] if key != "partner_swap"}
+    # Some groups have a shared sender. Save a mask so swaps are never counted there.
+    if any("partner_swap" in item for item in forecasts):
+        arrays["partner_swap"] = np.stack([item.get("partner_swap", item["candidate"]) for item in forecasts])
+        arrays["swap_available"] = np.array(["partner_swap" in item for item in forecasts])
+    if any(not np.isfinite(a).all() for a in arrays.values()):
+        raise ValueError("Nonfinite forecast")
+    sources = dict(initial=initial, design=sheet, centroid=centroid, lr=lr, contact=contact,
+                   harness=Path(__file__), operator=ROOT.parent / "simulator/pairwise_cytosig.py",
+                   metrics=ROOT / "diagnostics.py", runner=ROOT / "run_cytosig_replay.py")
+    meta = dict(study=study, genes=genes, rows=rows, config=asdict(CONFIG), steps=STEPS, seed=SEED,
+                numpy=np.__version__, source_sha256={k: digest(p) for k, p in sources.items() if p})
+    with bundle.open("xb") as f:
+        np.savez_compressed(f, metadata=json.dumps(meta, sort_keys=True), **arrays)
+    return digest(bundle)
+
+
+def score(bundle, expected, outcome):
+    with bundle.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+            raise ValueError("Frozen bundle digest mismatch")
+        f.seek(0)
+        with np.load(f, allow_pickle=False) as archive:
+            meta = json.loads(str(archive["metadata"]))
+            models = {k: archive[k] for k in archive.files if k != "metadata"}
+    study = meta["study"]
+    rows = [r for r in meta["rows"] if r["role"] == "outcome"]
+    ids = [r["sample_id"] for r in rows]
+    genes, truth = matrix(outcome, STUDY_CONFIG[study]["units"], ids)
+    if genes != meta.pop("genes"):
+        raise ValueError("Outcome panel mismatch")
+    starts = models.pop("start")
+    mask = models.pop("swap_available", None)
+    required = {"pooled", "direct", "independent", "scale99"}
+    if STUDY_CONFIG[study]["patient_specific"]:
+        required.add("patient")
+    if "centroid" in meta["source_sha256"]:
+        required.update(["candidate", "sender_permutation"])
+        if study != "GSE359667":
+            required.add("partner_swap")
+    if "partner_swap" in required:
+        available = [study == "GSE168405" or r["population"] == "CD8" for r in rows]
+        if not np.array_equal(mask, available):
+            raise ValueError("Invalid swap mask")
+    if (set(models) != required or starts.shape != (len(rows), len(genes))
+            or any(a.shape != starts.shape or not np.isfinite(a).all()
+                   for a in [starts, *models.values()])):
+        raise ValueError("Incomplete or invalid frozen predictions")
+    samples, groups = [], {}
+    for i, r in enumerate(rows):
+        key = (r["population"], r["arm"], int(r["time_hours"]))
+        groups.setdefault(key, []).append(i)
+        metrics = {}
+        for name, a in models.items():
+            if name == "partner_swap" and not mask[i]:
+                continue
+            m = score_profile(a[i], truth[ids[i]], starts[i])
+            metrics[name] = {k: v if np.isfinite(v) else None for k, v in m.items()}
+        samples.append(dict(**r, metrics=metrics))
+
+    # Cross-check all legacy uncoupled scores against the archived references.
+    archive = ROOT / f"{study}.controls.tsv"
+    archive_match = None
+    if archive.exists():
+        with archive.open(newline="") as f:
+            reference = {(r["sample"], r["model"]): float(r["mae"])
+                         for r in csv.DictReader(f, delimiter="\t")}
+        archive_match = all(abs(s["metrics"][name]["full_mae"] - reference[s["sample_id"], name]) <= 5.01e-9
+                            for s in samples for name in ("independent", "pooled", "direct", "patient")
+                            if name in s["metrics"])
+        manifest = json.loads((ROOT / f"{study}.persistence.json").read_text())
+        archive_match &= digest(outcome) == manifest["outcome_sha256"]
+
+    summary = []
+    for (pop, arm, hours), idx in sorted(groups.items()):
+        maes = {name: [samples[i]["metrics"][name]["full_mae"] for i in idx]
+                for name in models if all(name in samples[i]["metrics"] for i in idx)}
+        means = {k: float(np.mean(v)) for k, v in maes.items()}
+        best = min((k for k in means if k != "candidate"), key=means.get)
+        old = min(v for k, v in means.items()
+                  if k not in ("candidate", "scale99", "partner_swap", "sender_permutation"))
+        record = dict(population=pop, arm=arm, hours=hours, primary=hours == HOURS[study],
+                      n=len(idx), mean_mae=means, scale99_delta_legacy=means["scale99"] - old,
+                      best_control=best)
+        if "candidate" in means:
+            delta = np.subtract(maes["candidate"], maes[best])
+            record.update(delta=means["candidate"] - means[best],
+                          paired_range=[float(delta.min()), float(delta.max())],
+                          improved_samples=int((delta < 0).sum()),
+                          leave_one_out_delta=[float(np.mean(np.delete(delta, j))) for j in range(len(idx))])
+        summary.append(record)
+
+    contrasts = {}
+    if study == "GSE359667" and "candidate" in models:
+        for pop in STUDY_CONFIG[study]["populations"]:
+            def contrast(x):
+                return (x[groups[pop, "direct", 24]].mean(axis=0)
+                        - x[groups[pop, "transwell", 24]].mean(axis=0))
+            pred = contrast(models["candidate"])
+            actual = contrast(np.stack([truth[s] for s in ids]))
+            contrasts[pop] = dict(mae=float(np.abs(pred - actual).mean()),
+                                  null_mae=float(np.abs(actual).mean()),
+                                  max_abs_prediction=float(np.max(np.abs(pred))))
+    primary = [r for r in summary if r["primary"]]
+    wins = sum(r.get("delta", 0) < 0 for r in primary)
+    passed = (archive_match is not False and wins == len(primary)
+              and all(c["mae"] < c["null_mae"] for c in contrasts.values()))
+    return dict(metadata=meta, bundle_sha256=expected, outcome_sha256=digest(outcome),
+                groups=summary, samples=samples, direct_minus_transwell=contrasts,
+                archive_match=archive_match, primary_groups=len(primary), wins=wins, development_follow_up=passed)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--study", choices=HOURS, required=True)
+    for name in ("initial", "sheet", "bundle", "centroid", "lr", "contact"):
+        p.add_argument("--" + name, type=Path, required=name in ("initial", "sheet", "bundle"))
+    print(freeze(**vars(p.parse_args())))
+
+
+if __name__ == "__main__":
+    main()
