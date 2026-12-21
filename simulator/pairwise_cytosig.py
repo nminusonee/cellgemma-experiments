@@ -46,45 +46,30 @@ class CytoSigPriors:
     cytokine_lr_edges: tuple[tuple[tuple[int, int], ...], ...]
     # Optional per-gene confidence weights in [0, 1] for closed-loop error damping
     gene_confidence: np.ndarray | None = None
+    # Optional externally calibrated physical parameters (stored in .npz bundles)
+    alpha_cal: float | None = None
+    gamma_cal_per_hour: float | None = None
 
-    @classmethod
-    def from_npz(
-        cls,
-        genes: Sequence[str],
-        npz_path: Path,
+    @staticmethod
+    def _load_lr_edges(
         omnipath_lr_path: Path,
-    ) -> "CytoSigPriors":
-        """Load a Modal-calibrated CytoSig+PROGENy+OmniPath bundle (.npz) with gene confidences."""
-        gene_tuple = tuple(genes)
-        upper_to_indices: dict[str, list[int]] = {}
-        for idx, g in enumerate(gene_tuple):
-            upper_to_indices.setdefault(g.upper(), []).append(idx)
-
-        data = np.load(npz_path, allow_pickle=False)
-        src_genes = [str(g).strip().upper() for g in data["genes"]]
-        cytokines = tuple(str(c).strip() for c in data["cytokines"])
-        src_resp = np.asarray(data["response_matrix"], dtype=np.float64)
-        src_conf = np.asarray(data["gene_confidence"], dtype=np.float64) if "gene_confidence" in data else None
-
-        resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
-        conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
-        for row_i, g_upper in enumerate(src_genes):
-            targets = upper_to_indices.get(g_upper)
-            if not targets:
-                continue
-            for idx in targets:
-                resp[idx] = src_resp[row_i]
-                if conf is not None and src_conf is not None:
-                    conf[idx] = float(src_conf[row_i])
-
+        cytokines: Sequence[str],
+        upper_to_indices: Mapping[str, Sequence[int]],
+    ) -> tuple[tuple[tuple[int, int], ...], ...]:
         lig_to_receptors: dict[str, set[str]] = {}
         with omnipath_lr_path.open("r", encoding="utf-8", newline="") as handle:
             reader = csv.DictReader(handle, delimiter="\t")
+            fieldnames = set(reader.fieldnames or ())
+            if not {"source_genesymbol", "target_genesymbol"}.issubset(fieldnames):
+                raise ValueError(
+                    f"OmniPath L-R file {omnipath_lr_path} missing required columns "
+                    f"(found {sorted(fieldnames)})"
+                )
             for row in reader:
-                if not row or None in row:
+                if not row:
                     continue
-                src = row.get("source_genesymbol", "").strip().upper()
-                tgt = row.get("target_genesymbol", "").strip().upper()
+                src = (row.get("source_genesymbol") or "").strip().upper()
+                tgt = (row.get("target_genesymbol") or "").strip().upper()
                 if src and tgt and src != tgt:
                     lig_to_receptors.setdefault(src, set()).add(tgt)
 
@@ -103,13 +88,80 @@ class CytoSigPriors:
                             if l_idx != r_idx:
                                 pairs.add((l_idx, r_idx))
             cyto_edges.append(tuple(sorted(pairs)))
+        return tuple(cyto_edges)
 
+    @classmethod
+    def from_npz(
+        cls,
+        genes: Sequence[str],
+        npz_path: Path,
+        omnipath_lr_path: Path,
+    ) -> "CytoSigPriors":
+        """Load a Modal-calibrated CytoSig+PROGENy+OmniPath bundle (.npz) with strict validation."""
+        gene_tuple = tuple(genes)
+        upper_to_indices: dict[str, list[int]] = {}
+        for idx, g in enumerate(gene_tuple):
+            upper_to_indices.setdefault(g.upper(), []).append(idx)
+
+        with np.load(npz_path, allow_pickle=False) as data:
+            for req in ("genes", "cytokines", "response_matrix"):
+                if req not in data:
+                    raise ValueError(f"Calibrated bundle {npz_path} missing required key '{req}'")
+            src_genes = [str(g).strip().upper() for g in data["genes"]]
+            cytokines = tuple(str(c).strip() for c in data["cytokines"])
+            src_resp = np.asarray(data["response_matrix"], dtype=np.float64)
+            if src_resp.shape != (len(src_genes), len(cytokines)):
+                raise ValueError(
+                    f"response_matrix shape {src_resp.shape} does not match "
+                    f"({len(src_genes)}, {len(cytokines)})"
+                )
+            if not np.all(np.isfinite(src_resp)):
+                raise ValueError(f"Non-finite values in response_matrix of {npz_path}")
+
+            src_conf = None
+            if "gene_confidence" in data:
+                src_conf = np.asarray(data["gene_confidence"], dtype=np.float64)
+                if src_conf.shape != (len(src_genes),):
+                    raise ValueError(
+                        f"gene_confidence shape {src_conf.shape} does not match ({len(src_genes)},)"
+                    )
+                if not np.all(np.isfinite(src_conf)) or np.any(src_conf < 0.0) or np.any(src_conf > 1.0):
+                    raise ValueError(f"gene_confidence in {npz_path} must be finite and in [0, 1]")
+
+            alpha_cal = None
+            if "alpha_cal" in data:
+                val = float(data["alpha_cal"])
+                if not np.isfinite(val) or val <= 0.0:
+                    raise ValueError(f"Invalid alpha_cal={val} in {npz_path}")
+                alpha_cal = val
+
+            gamma_cal = None
+            if "gamma_cal_per_hour" in data:
+                val = float(data["gamma_cal_per_hour"])
+                if not np.isfinite(val) or val <= 0.0:
+                    raise ValueError(f"Invalid gamma_cal_per_hour={val} in {npz_path}")
+                gamma_cal = val
+
+        resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
+        conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
+        for row_i, g_upper in enumerate(src_genes):
+            targets = upper_to_indices.get(g_upper)
+            if not targets:
+                continue
+            for idx in targets:
+                resp[idx] = src_resp[row_i]
+                if conf is not None and src_conf is not None:
+                    conf[idx] = float(src_conf[row_i])
+
+        cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
         return cls(
             genes=gene_tuple,
             cytokines=cytokines,
             response_matrix=resp,
-            cytokine_lr_edges=tuple(cyto_edges),
+            cytokine_lr_edges=cyto_edges,
             gene_confidence=conf,
+            alpha_cal=alpha_cal,
+            gamma_cal_per_hour=gamma_cal,
         )
 
     @classmethod
@@ -124,57 +176,42 @@ class CytoSigPriors:
         for idx, g in enumerate(gene_tuple):
             upper_to_indices.setdefault(g.upper(), []).append(idx)
 
-        # 1. Load CytoSig centroid matrix (genes x 43 cytokines)
+        # 1. Load CytoSig centroid matrix (genes x C cytokines)
         with cytosig_path.open("r", encoding="utf-8", newline="") as handle:
             reader = csv.reader(handle, delimiter="\t")
-            cytokines = tuple(c.strip() for c in next(reader))
+            header = [c.strip() for c in next(reader)]
+            rows = [r for r in reader if r]
+            if not rows:
+                raise ValueError(f"CytoSig file {cytosig_path} contains no data rows")
+            # Support both CytoSig's headerless col-0 format (len(row) == len(header) + 1)
+            # and standard TSV with a gene-column header cell (len(row) == len(header)).
+            if len(rows[0]) == len(header):
+                cytokines = tuple(header[1:])
+            else:
+                cytokines = tuple(header)
             n_cyto = len(cytokines)
             resp = np.zeros((len(gene_tuple), n_cyto), dtype=np.float64)
-            for row in reader:
-                if not row or len(row) != n_cyto + 1:
+            for row in rows:
+                if len(row) != n_cyto + 1:
                     continue
                 g_upper = row[0].strip().upper()
                 targets = upper_to_indices.get(g_upper)
                 if not targets:
                     continue
                 vals = np.asarray([float(v) for v in row[1:]], dtype=np.float64)
+                if not np.all(np.isfinite(vals)):
+                    raise ValueError(f"Non-finite CytoSig values for gene {g_upper} in {cytosig_path}")
                 for idx in targets:
                     resp[idx] = vals
 
         # 2. Load OmniPath L-R edges keyed by uppercased ligand symbol
-        lig_to_receptors: dict[str, set[str]] = {}
-        with omnipath_lr_path.open("r", encoding="utf-8", newline="") as handle:
-            reader = csv.DictReader(handle, delimiter="\t")
-            for row in reader:
-                if not row or None in row:
-                    continue
-                src = row.get("source_genesymbol", "").strip().upper()
-                tgt = row.get("target_genesymbol", "").strip().upper()
-                if src and tgt and src != tgt:
-                    lig_to_receptors.setdefault(src, set()).add(tgt)
-
-        # 3. Map each CytoSig cytokine to measured (ligand_idx, receptor_idx) pairs
-        cyto_edges: list[tuple[tuple[int, int], ...]] = []
-        for c_name in cytokines:
-            lig_syms = CYTOSIG_LIGAND_ALIASES.get(c_name, (c_name.upper(),))
-            pairs: set[tuple[int, int]] = set()
-            for l_sym in lig_syms:
-                l_indices = upper_to_indices.get(l_sym, ())
-                if not l_indices:
-                    continue
-                rec_syms = lig_to_receptors.get(l_sym, set())
-                for r_sym in rec_syms:
-                    for r_idx in upper_to_indices.get(r_sym, ()):
-                        for l_idx in l_indices:
-                            if l_idx != r_idx:
-                                pairs.add((l_idx, r_idx))
-            cyto_edges.append(tuple(sorted(pairs)))
+        cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
 
         return cls(
             genes=gene_tuple,
             cytokines=cytokines,
             response_matrix=resp,
-            cytokine_lr_edges=tuple(cyto_edges),
+            cytokine_lr_edges=cyto_edges,
         )
 
 
@@ -186,12 +223,34 @@ class PairwiseCytoSigConfig:
     hill_km: float = 1.0
     subtract_autocrine: bool = True
     response_threshold: float = 0.25
+    threshold_mode: str = "soft"  # "soft" (Lipschitz continuous) or "hard" (legacy)
     expressed_only: bool = False
     edge_aggregation: str = "mean"  # "mean", "expressed_mean", or "max"
     normalize_scale: bool = False
+    lr_smooth_eps: float = 1e-3  # smooths sqrt(l*r) derivative near 0
     dynamics_mode: str = "additive"  # "additive" or "equilibrium_etd"
     integrator: str = "etd2"  # "etd1" or "etd2" (used when dynamics_mode == "equilibrium_etd")
     max_expression: float = 20.0
+
+    def __post_init__(self) -> None:
+        if self.edge_aggregation not in ("mean", "expressed_mean", "max"):
+            raise ValueError(f"Unknown edge_aggregation: {self.edge_aggregation!r}")
+        if self.dynamics_mode not in ("additive", "equilibrium_etd"):
+            raise ValueError(f"Unknown dynamics_mode: {self.dynamics_mode!r}")
+        if self.integrator not in ("etd1", "etd2"):
+            raise ValueError(f"Unknown integrator: {self.integrator!r}")
+        if self.threshold_mode not in ("soft", "hard"):
+            raise ValueError(f"Unknown threshold_mode: {self.threshold_mode!r}")
+        if not np.isfinite(self.step_scale) or self.step_scale < 0.0:
+            raise ValueError(f"step_scale must be finite and >= 0, got {self.step_scale}")
+        if not np.isfinite(self.hill_km) or self.hill_km <= 0.0:
+            raise ValueError(f"hill_km must be finite and > 0, got {self.hill_km}")
+        if not np.isfinite(self.response_threshold) or self.response_threshold < 0.0:
+            raise ValueError(f"response_threshold must be finite and >= 0, got {self.response_threshold}")
+        if not np.isfinite(self.lr_smooth_eps) or self.lr_smooth_eps < 0.0:
+            raise ValueError(f"lr_smooth_eps must be finite and >= 0, got {self.lr_smooth_eps}")
+        if not np.isfinite(self.max_expression) or self.max_expression <= 0.0:
+            raise ValueError(f"max_expression must be finite and > 0, got {self.max_expression}")
 
 
 class PairwiseCytoSigOperator:
@@ -201,33 +260,45 @@ class PairwiseCytoSigOperator:
         self.priors = priors
         self.config = config or PairwiseCytoSigConfig()
 
+    @staticmethod
+    def _smooth_geom_mean(a: float, b: float, eps: float) -> float:
+        """C-infinity Lipschitz approximation of sqrt(a * b) vanishing at a=0 or b=0."""
+        prod = max(a, 0.0) * max(b, 0.0)
+        if eps <= 0.0:
+            return float(np.sqrt(prod))
+        return float(np.sqrt(prod + eps * eps) - eps)
+
     def cytokine_activity(self, receiver: np.ndarray, sender: np.ndarray) -> np.ndarray:
         """Compute heterotypic-minus-autocrine receptor engagement per CytoSig cytokine."""
+        receiver = np.asarray(receiver, dtype=np.float64)
+        sender = np.asarray(sender, dtype=np.float64)
+        if not np.all(np.isfinite(receiver)) or not np.all(np.isfinite(sender)):
+            raise ValueError("Non-finite values in receiver or sender expression vectors")
         n_cyto = len(self.priors.cytokines)
         act = np.zeros(n_cyto, dtype=np.float64)
-        scale_denom = 1.0
+        s_rec = 1.0
+        s_snd = 1.0
         if self.config.normalize_scale:
-            rec_pos = receiver[receiver > 0.0]
-            snd_pos = sender[sender > 0.0]
-            s_rec = float(np.median(rec_pos)) if rec_pos.size > 0 else 1.0
-            s_snd = float(np.median(snd_pos)) if snd_pos.size > 0 else 1.0
-            scale_denom = max(float(np.sqrt(s_rec * s_snd)), 1e-6)
+            # Smooth, Lipschitz-continuous RMS scale normalization (exact homogeneity, no jump at 0)
+            s_rec = max(float(np.sqrt(np.mean(np.maximum(receiver, 0.0) ** 2))), 1e-6)
+            s_snd = max(float(np.sqrt(np.mean(np.maximum(sender, 0.0) ** 2))), 1e-6)
+        eps = self.config.lr_smooth_eps
         for c_idx, edges in enumerate(self.priors.cytokine_lr_edges):
             if not edges:
                 continue
             total = 0.0
-            expressed_count = 0
+            expressed_weight = 0.0
             best = 0.0
             for l_idx, r_idx in edges:
-                r_val = max(float(receiver[r_idx]), 0.0)
+                r_val = float(receiver[r_idx]) / s_rec
                 if r_val <= 0.0:
                     continue
-                expressed_count += 1
-                l_snd = max(float(sender[l_idx]), 0.0)
-                eng = float(np.sqrt(l_snd * r_val)) / scale_denom
+                expressed_weight += r_val / (r_val + max(eps, 1e-2))
+                l_snd = float(sender[l_idx]) / s_snd
+                eng = self._smooth_geom_mean(l_snd, r_val, eps)
                 if self.config.subtract_autocrine:
-                    l_self = max(float(receiver[l_idx]), 0.0)
-                    eng = max(0.0, eng - float(np.sqrt(l_self * r_val)) / scale_denom)
+                    l_self = float(receiver[l_idx]) / s_rec
+                    eng = max(0.0, eng - self._smooth_geom_mean(l_self, r_val, eps))
                 total += eng
                 if eng > best:
                     best = eng
@@ -235,7 +306,7 @@ class PairwiseCytoSigOperator:
             if agg == "max":
                 act[c_idx] = best
             elif agg == "expressed_mean":
-                act[c_idx] = total / expressed_count if expressed_count > 0 else 0.0
+                act[c_idx] = total / (expressed_weight + max(eps, 1e-2)) if expressed_weight > 0.0 else 0.0
             else:
                 act[c_idx] = total / len(edges)
         return act
@@ -253,7 +324,11 @@ class PairwiseCytoSigOperator:
             drive = drive * self.priors.gene_confidence
         thr = self.config.response_threshold
         if thr > 0.0:
-            drive = np.where(np.abs(drive) >= thr, drive, 0.0)
+            if self.config.threshold_mode == "soft":
+                # Lipschitz-continuous soft-thresholding (eliminates jump discontinuities)
+                drive = np.sign(drive) * np.maximum(np.abs(drive) - thr, 0.0)
+            else:
+                drive = np.where(np.abs(drive) >= thr, drive, 0.0)
         if self.config.expressed_only:
             drive = np.where(receiver > 0.0, drive, 0.0)
         return drive
@@ -262,9 +337,15 @@ class PairwiseCytoSigOperator:
         """Compute aggregated incoming paracrine drive (N, G) for all N cells."""
         states = np.asarray(states, dtype=np.float64)
         adjacency = np.asarray(adjacency, dtype=np.float64)
+        if states.ndim != 2:
+            raise ValueError(f"Expected 2D states array (N, G), got shape {states.shape}")
         n_cells, n_genes = states.shape
+        if n_genes != len(self.priors.genes):
+            raise ValueError(f"Expected {len(self.priors.genes)} genes, got {n_genes}")
         if adjacency.shape != (n_cells, n_cells):
             raise ValueError(f"Expected adjacency shape {(n_cells, n_cells)}, got {adjacency.shape}")
+        if not np.all(np.isfinite(states)) or not np.all(np.isfinite(adjacency)):
+            raise ValueError("Non-finite values in states or adjacency")
 
         aggregated = np.zeros((n_cells, n_genes), dtype=np.float64)
         for i in range(n_cells):
@@ -281,6 +362,14 @@ class PairwiseCytoSigOperator:
         homeostatic_targets: np.ndarray,
     ) -> np.ndarray:
         """Compute moving coupled equilibrium x*(x) = clip(b + alpha * W m(x), 0, max_expr)."""
+        states = np.asarray(states, dtype=np.float64)
+        homeostatic_targets = np.asarray(homeostatic_targets, dtype=np.float64)
+        if homeostatic_targets.shape != states.shape:
+            raise ValueError(
+                f"Expected homeostatic_targets shape {states.shape}, got {homeostatic_targets.shape}"
+            )
+        if not np.all(np.isfinite(homeostatic_targets)):
+            raise ValueError("Non-finite values in homeostatic_targets")
         agg = self.aggregate_messages(states, adjacency)
         return np.clip(homeostatic_targets + self.config.step_scale * agg, 0.0, self.config.max_expression)
 
@@ -288,43 +377,49 @@ class PairwiseCytoSigOperator:
         self,
         states: np.ndarray,
         adjacency: np.ndarray,
-        eps: float = 1e-2,
-        n_probes: int = 8,
+        eps: float = 1e-3,
+        n_iters: int = 12,
+        n_restarts: int = 3,
         seed: int = 0,
     ) -> float:
-        """Estimate closed-loop feedback Lipschitz constant L_fb = ||d(alpha * W m)/dx||_2.
+        """Estimate local spectral feedback gain L_fb = ||d(alpha * W m)/dx||_2 at `states`.
 
-        Values L_fb < 1 guarantee contractive stability (zero exponential blowup) under
-        equilibrium_etd iterative rollout for arbitrarily many steps.
+        Uses multi-start finite-difference power iteration over the active gene subspace.
+        Note: global boundedness of `equilibrium_etd` is guaranteed by convex ETD updates
+        within [0, max_expression]; local L_fb < 1 additionally certifies local contractivity
+        (damped feedback perturbations) around `states`.
         """
         states = np.asarray(states, dtype=np.float64)
         base_shift = self.config.step_scale * self.aggregate_messages(states, adjacency)
         rng = np.random.default_rng(seed)
 
-        # Probe active L-R gene indices directly plus random unit directions
         lr_genes = sorted({idx for edges in self.priors.cytokine_lr_edges for pair in edges for idx in pair})
         max_gain = 0.0
-        for p in range(n_probes):
+        for r in range(n_restarts):
             v = np.zeros_like(states)
-            if p == 0 and lr_genes:
+            if r == 0 and lr_genes:
                 v[:, lr_genes] = 1.0
+            elif lr_genes:
+                v[:, lr_genes] = rng.standard_normal((states.shape[0], len(lr_genes)))
             else:
-                if lr_genes:
-                    v[:, lr_genes] = rng.standard_normal((states.shape[0], len(lr_genes)))
-                else:
-                    v = rng.standard_normal(states.shape)
+                v = rng.standard_normal(states.shape)
             norm = float(np.linalg.norm(v))
             if norm <= 0.0:
                 continue
             v /= norm
-            pert = np.clip(states + eps * v, 0.0, self.config.max_expression)
-            actual_dx = float(np.linalg.norm(pert - states))
-            if actual_dx <= 0.0:
-                continue
-            pert_shift = self.config.step_scale * self.aggregate_messages(pert, adjacency)
-            gain = float(np.linalg.norm(pert_shift - base_shift)) / actual_dx
-            if gain > max_gain:
-                max_gain = gain
+            for _ in range(n_iters):
+                pert = np.clip(states + eps * v, 0.0, self.config.max_expression)
+                actual_dx = float(np.linalg.norm(pert - states))
+                if actual_dx <= 0.0:
+                    break
+                pert_shift = self.config.step_scale * self.aggregate_messages(pert, adjacency)
+                jv = (pert_shift - base_shift) / actual_dx
+                gain = float(np.linalg.norm(jv))
+                if gain > max_gain:
+                    max_gain = gain
+                if gain <= 1e-12:
+                    break
+                v = jv / gain
         return max_gain
 
     def step(
@@ -336,6 +431,10 @@ class PairwiseCytoSigOperator:
         relaxation_rate: float = 1.0,
     ) -> np.ndarray:
         """Advance N cell/population states (N, G) by one coupled step using adjacency (N, N)."""
+        if not np.isfinite(dt) or dt < 0.0:
+            raise ValueError(f"dt must be finite and >= 0, got {dt}")
+        if not np.isfinite(relaxation_rate) or relaxation_rate < 0.0:
+            raise ValueError(f"relaxation_rate must be finite and >= 0, got {relaxation_rate}")
         states = np.asarray(states, dtype=np.float64)
         if self.config.dynamics_mode == "equilibrium_etd":
             targets = states if homeostatic_targets is None else np.asarray(homeostatic_targets, dtype=np.float64)
@@ -364,8 +463,14 @@ class PairwiseCytoSigOperator:
         """Integrate coupled N-cell reciprocal feedback over n_steps sub-steps."""
         if n_steps < 1:
             raise ValueError("n_steps must be >= 1")
+        if not np.isfinite(dt) or dt < 0.0:
+            raise ValueError(f"dt must be finite and >= 0, got {dt}")
+        if not np.isfinite(relaxation_rate) or relaxation_rate < 0.0:
+            raise ValueError(f"relaxation_rate must be finite and >= 0, got {relaxation_rate}")
         cur = np.asarray(states, dtype=np.float64).copy()
         targets = cur.copy() if homeostatic_targets is None else np.asarray(homeostatic_targets, dtype=np.float64)
+        if targets.shape != cur.shape:
+            raise ValueError(f"Expected homeostatic_targets shape {cur.shape}, got {targets.shape}")
         sub_dt = dt / n_steps
         traj = np.empty((n_steps + 1, *cur.shape), dtype=np.float64) if return_trajectory else None
         if traj is not None:

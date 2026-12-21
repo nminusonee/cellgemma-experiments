@@ -42,7 +42,8 @@ def load_study(study: str, data_root: Path):
         samples = list(csv.DictReader(f, delimiter="\t"))
     init_genes, init_ids, init_mat = load_matrix_tsv(ddir / "initial.tsv", units=cfg["units"])
     out_genes, out_ids, out_mat = load_matrix_tsv(ddir / "outcome.tsv", units=cfg["units"])
-    assert init_genes == out_genes
+    if init_genes != out_genes:
+        raise ValueError("Gene panel mismatch")
     return cfg, samples, init_genes, init_ids, init_mat, out_ids, out_mat
 
 
@@ -75,8 +76,12 @@ def evaluate_study_iterative(
     out_idx = {sid: i for i, sid in enumerate(out_ids)}
     init_s = [s for s in samples if s["role"] == "initial"]
     out_s = [s for s in samples if s["role"] == "outcome"]
+    if not out_s:
+        raise ValueError(f"No outcome samples found for {study}")
     pop0, pop1 = cfg["pops"]
     max_hours = max(int(s["time_hours"]) for s in out_s)
+    if max_hours <= 0:
+        raise ValueError(f"max_hours must be > 0, got {max_hours}")
 
     pop_meds: dict[tuple[str, str], np.ndarray] = {}
     for arm in sorted({s["arm"] for s in out_s}):
@@ -84,6 +89,8 @@ def evaluate_study_iterative(
             m = [init_idx[s["sample_id"]] for s in init_s if s["population"] == pop and s["arm"] == arm]
             if not m:
                 m = [init_idx[s["sample_id"]] for s in init_s if s["population"] == pop]
+            if not m:
+                raise ValueError(f"No initial samples found for population={pop!r}, arm={arm!r}")
             pop_meds[arm, pop] = np.median(init_mat[m], axis=0)
 
     keys = sorted({(s["arm"], s.get("patient", "") if cfg["patient"] else "") for s in out_s})
@@ -108,6 +115,10 @@ def evaluate_study_iterative(
                     for s in init_s
                     if s["population"] == pop and (not pat or s.get("patient", "") == pat)
                 ]
+            if not m:
+                raise ValueError(
+                    f"No initial samples found for population={pop!r}, arm={arm!r}, patient={pat!r}"
+                )
             starts[arm, pat, pop] = init_mat[m].mean(axis=0)
         s0 = np.stack([starts[arm, pat, pop0], starts[arm, pat, pop1]], axis=0)
         t0 = np.stack([pop_meds[arm, pop0], pop_meds[arm, pop1]], axis=0)
@@ -125,6 +136,10 @@ def evaluate_study_iterative(
     group_res: dict[tuple[str, str, int], list[dict]] = {}
     for s in out_s:
         pop, arm, hrs = s["population"], s["arm"], int(s["time_hours"])
+        if not (0 <= hrs <= max_hours):
+            raise ValueError(
+                f"Outcome sample {s['sample_id']!r} has time_hours={hrs} outside [0, {max_hours}]"
+            )
         pat = s.get("patient", "") if cfg["patient"] else ""
         t_idx = int(round((hrs / max_hours) * n_steps))
         pred = trajs[arm, pat][t_idx, 0 if pop == pop0 else 1]
@@ -186,6 +201,13 @@ def evaluate_study_iterative(
     }
 
 
+def _resolve_alpha(npz_path: Path, step_scale: float | None) -> float:
+    if step_scale is not None:
+        return step_scale
+    with np.load(npz_path, allow_pickle=False) as d:
+        return float(d["alpha_cal"])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, required=True)
@@ -195,11 +217,14 @@ def main() -> None:
     parser.add_argument("--normalize-scale", action="store_true")
     args = parser.parse_args()
 
-    # Load externally calibrated alpha if not overridden
+    # Load externally calibrated alpha per study if not overridden
     mouse_npz = args.prior_dir / "cytosig_calibrated_mouse.npz"
     human_npz = args.prior_dir / "cytosig_calibrated_human.npz"
-    cal_alpha = float(np.load(mouse_npz)["alpha_cal"]) if args.step_scale is None else args.step_scale
-    print(f"Using step_scale (alpha) = {cal_alpha:.4f}, threshold = {args.response_threshold}, normalize_scale = {args.normalize_scale}\n")
+    mouse_alpha = _resolve_alpha(mouse_npz, args.step_scale)
+    print(
+        f"Using mouse step_scale (alpha) = {mouse_alpha:.4f}, "
+        f"threshold = {args.response_threshold}, normalize_scale = {args.normalize_scale}\n"
+    )
 
     # 1. Step-count stress test on GSE264477 (additive vs equilibrium_etd)
     print("=== Step-Count & Long-Horizon Blowup Stress Test (GSE264477, chained 0h->6h->12h) ===")
@@ -207,9 +232,15 @@ def main() -> None:
         for n_steps in (2, 4, 8, 16, 32):
             res = evaluate_study_iterative(
                 "GSE264477", args.data_root, args.prior_dir, mouse_npz,
-                cal_alpha, args.response_threshold, mode, n_steps, args.normalize_scale,
+                mouse_alpha, args.response_threshold, mode, n_steps, args.normalize_scale,
             )
-            ova12 = [r for r in res["rows"] if r["population"] == "melanoma" and r["arm"] == "OVA" and r["hours"] == 12][0]
+            ova12_matches = [
+                r for r in res["rows"]
+                if r["population"] == "melanoma" and r["arm"] == "OVA" and r["hours"] == 12
+            ]
+            if not ova12_matches:
+                raise ValueError("Missing melanoma/OVA/12h row in GSE264477 results")
+            ova12 = ova12_matches[0]
             print(
                 f"  mode={mode:15s} steps={n_steps:2d} | wins={res['primary_wins']}/{res['primary_total']} "
                 f"| mel_OVA_12h_dMAE={ova12['delta_mae']:+.7f} dTop500={ova12['delta_top500']:+.5f} "
@@ -220,14 +251,15 @@ def main() -> None:
     print("\n=== All 3 Real Co-Culture Studies (equilibrium_etd, ETD2, n_steps=8) ===")
     total_wins, total_groups = 0, 0
     for study, npz in (("GSE264477", mouse_npz), ("GSE168405", human_npz), ("GSE359667", mouse_npz)):
+        alpha = _resolve_alpha(npz, args.step_scale)
         res = evaluate_study_iterative(
             study, args.data_root, args.prior_dir, npz,
-            cal_alpha, args.response_threshold, "equilibrium_etd", 8, args.normalize_scale,
+            alpha, args.response_threshold, "equilibrium_etd", 8, args.normalize_scale,
         )
         total_wins += res["primary_wins"]
         total_groups += res["primary_total"]
         print(
-            f"\n[{study}] Primary wins: {res['primary_wins']}/{res['primary_total']} "
+            f"\n[{study}] (alpha={alpha:.4f}) Primary wins: {res['primary_wins']}/{res['primary_total']} "
             f"| L_fb={res['max_lipschitz']:.4f} | 10x_drift={res['long_10x_drift']:.4f}"
         )
         for r in res["rows"]:

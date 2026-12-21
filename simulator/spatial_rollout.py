@@ -29,16 +29,20 @@ def build_spatial_adjacency(
     pts = np.asarray(coords, dtype=np.float64)
     if pts.ndim != 2:
         raise ValueError(f"Expected 2D coordinate array (N, D), got shape {pts.shape}")
+    if not np.all(np.isfinite(pts)):
+        raise ValueError("coords contains non-finite values")
     n = pts.shape[0]
+    if not np.isfinite(radius) or radius <= 0:
+        raise ValueError(f"radius must be finite and positive, got {radius}")
+    sig = float(sigma) if sigma is not None else radius / 2.0
+    if not np.isfinite(sig) or sig <= 0:
+        raise ValueError(f"sigma must be finite and positive, got {sig}")
     if n == 0:
         return np.zeros((0, 0), dtype=np.float64)
-    if radius <= 0:
-        raise ValueError("radius must be positive")
-    sig = float(sigma) if sigma is not None else radius / 2.0
 
     diff = pts[:, None, :] - pts[None, :, :]
     dist = np.linalg.norm(diff, axis=-1)
-    mask = (dist > 0.0) & (dist <= radius)
+    mask = (~np.eye(n, dtype=bool)) & (dist <= radius)
     weights = np.where(mask, np.exp(-0.5 * (dist / sig) ** 2), 0.0)
     if row_normalize:
         row_sums = weights.sum(axis=1, keepdims=True)
@@ -58,6 +62,8 @@ def make_ring_layout(layout: str, rings: int = 6) -> tuple[np.ndarray, np.ndarra
     """
     if layout not in ("mixed", "clustered", "separated"):
         raise ValueError(f"Unknown layout: {layout}")
+    if rings <= 0:
+        return np.zeros((0, 2), dtype=np.float64), np.zeros((0,), dtype=np.int32)
 
     coords_list: list[tuple[float, float]] = []
     labels_list: list[int] = []
@@ -94,21 +100,31 @@ def simulate_tissue(
     steps: int = 2,
     dt: float = 0.5,
     relaxation_rate: float = 1.0,
+    homeostatic_targets: np.ndarray | None = None,
 ) -> SpatialSimulationResult:
     """Roll out an N-cell spatial tissue for `steps` coupled iterations."""
     states = np.asarray(initial_states, dtype=np.float64)
-    adj = build_spatial_adjacency(coords, radius=radius)
+    pts = np.asarray(coords, dtype=np.float64)
+    lbls = np.array(labels, dtype=np.int32, copy=True)
+    if states.ndim != 2 or pts.ndim != 2 or lbls.ndim != 1:
+        raise ValueError("Expected states(N,G), coords(N,D), labels(N,)")
+    if not (states.shape[0] == pts.shape[0] == lbls.shape[0]):
+        raise ValueError(
+            f"Cell count mismatch: states={states.shape[0]}, coords={pts.shape[0]}, labels={lbls.shape[0]}"
+        )
+    adj = build_spatial_adjacency(pts, radius=radius)
+    targets = states if homeostatic_targets is None else np.asarray(homeostatic_targets, dtype=np.float64)
     traj = operator.rollout(
         states,
         adj,
         n_steps=steps,
         dt=steps * dt,
-        homeostatic_targets=states,
+        homeostatic_targets=targets,
         relaxation_rate=relaxation_rate if operator.config.dynamics_mode == "equilibrium_etd" else 0.0,
         return_trajectory=True,
     )
     return SpatialSimulationResult(
         trajectory=traj,
         adjacency=adj,
-        labels=np.asarray(labels, dtype=np.int32),
+        labels=lbls,
     )

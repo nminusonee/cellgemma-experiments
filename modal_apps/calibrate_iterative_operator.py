@@ -1,12 +1,15 @@
 """Modal GPU (ananimm052) zero-leakage calibration for iterative two-way cell-to-cell rollout.
 
 Strictly zero-leakage (never touches GSE264477, GSE168405, or GSE359667):
-  1. Trains a 5-fold ensemble PropagatorNet on external CytoSig-expand (51 cytokines, 6,467 genes)
-     + PROGENy (14 pathways) + OmniPath/CollecTRI to produce both expanded responses and
-     per-gene epistemic uncertainty / confidence weights c_g in [0, 1].
-  2. Calibrates physical amplitude (alpha_cal: CytoSig z-score -> log1p(CPM)) and kinetics
-     (gamma_cal: relaxation rate in hr^-1) on external 9-timepoint cytokine RNA-seq (GSE129486,
-     TNF / TNF+IL17A at 0, 2, 4, 6, 8, 10, 12, 18, 24h).
+  1. Pre-GPU CPU function (cached on Modal Volume with retries) resolves GSE129486 Ensembl IDs
+     to HGNC symbols so billed GPU time is never spent on external HTTP calls.
+  2. T4 GPU function trains a seeded 5-fold ensemble PropagatorNet on external CytoSig-expand
+     (51 cytokines, 6,467 genes) + PROGENy (14 pathways) + deduplicated OmniPath/CollecTRI
+     to produce expanded responses and finite per-gene epistemic confidence weights c_g in [0, 1].
+  3. Calibrates physical amplitude (alpha_cal) and kinetics (gamma_cal_per_hour) on external
+     9-timepoint cytokine RNA-seq (GSE129486, TNF at 0..24h) with exact structural parity
+     (gene_confidence + soft-thresholding) and validates via scale-sensitive held-out
+     12h/18h/24h MAE and R^2.
 """
 from __future__ import annotations
 
@@ -14,22 +17,71 @@ import csv
 import gzip
 import io
 import json
+import math
 from pathlib import Path
 
 import modal
 
 APP_NAME = "cell-replay-iterative-calibrator"
+CACHE_VOL = modal.Volume.from_name("cell-replay-hf-cache", create_if_missing=True)
+CACHE_PATH = "/cache/gse129486_ens_to_sym.json"
+
 app = modal.App(APP_NAME)
 
-image = modal.Image.debian_slim(python_version="3.11").pip_install(
-    "torch==2.4.1",
-    "numpy==1.26.4",
-    "scipy==1.14.1",
+cpu_image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "mygene==3.2.2",
 )
 
+gpu_image = modal.Image.debian_slim(python_version="3.11").pip_install(
+    "torch==2.4.1",
+    "numpy==1.26.4",
+    "scipy==1.14.1",
+)
 
-@app.function(image=image, gpu="T4", timeout=900)
+
+@app.function(
+    image=cpu_image,
+    volumes={"/cache": CACHE_VOL},
+    timeout=180,
+    retries=2,
+)
+def resolve_ensembl_mapping_cpu(ens_ids: list[str]) -> dict[str, str]:
+    """Resolve Ensembl IDs -> HGNC symbols on CPU with Volume caching and retries."""
+    cache_file = Path(CACHE_PATH)
+    if cache_file.exists():
+        cached = json.loads(cache_file.read_text(encoding="utf-8"))
+        if isinstance(cached, dict) and len(cached) > 10000:
+            return cached
+
+    import mygene
+
+    mg = mygene.MyGeneInfo()
+    res_mg = mg.querymany(
+        ens_ids,
+        scopes="ensembl.gene",
+        fields="symbol",
+        species="human",
+        verbose=False,
+    )
+    ens_to_sym: dict[str, str] = {}
+    for item in res_mg:
+        if not isinstance(item, dict):
+            continue
+        q = item.get("query")
+        sym = item.get("symbol")
+        if isinstance(q, str) and isinstance(sym, str) and q and sym and q not in ens_to_sym:
+            ens_to_sym[q] = sym.strip().upper()
+
+    if len(ens_to_sym) < 1000:
+        raise RuntimeError(f"mygene.info returned only {len(ens_to_sym)} Ensembl->HGNC mappings")
+
+    cache_file.parent.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text(json.dumps(ens_to_sym), encoding="utf-8")
+    CACHE_VOL.commit()
+    return ens_to_sym
+
+
+@app.function(image=gpu_image, gpu="T4", timeout=900)
 def calibrate_on_gpu(
     cytosig_tsv_bytes: bytes,
     progeny_tsv_bytes: bytes,
@@ -37,18 +89,23 @@ def calibrate_on_gpu(
     grn_tsv_bytes: bytes,
     gse129486_meta_gz: bytes,
     gse129486_counts_gz: bytes,
+    ens_to_sym: dict[str, str],
+    response_threshold: float = 0.25,
     epochs: int = 200,
     lr: float = 3e-3,
 ) -> dict:
-    import mygene
     import numpy as np
     import torch
     import torch.nn as nn
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA GPU unavailable on billed T4 container; failing fast.")
+    device = torch.device("cuda")
+    torch.manual_seed(42)
+    torch.cuda.manual_seed_all(42)
 
-    # 1. Parse CytoSig expanded matrix (genes x 51 cytokines)
-    cyto_reader = csv.reader(io.StringIO(cytosig_tsv_bytes.decode("utf-8", errors="ignore")), delimiter="\t")
+    # 1. Parse CytoSig expanded matrix (genes x 51 cytokines) with strict finiteness checks
+    cyto_reader = csv.reader(io.StringIO(cytosig_tsv_bytes.decode("utf-8")), delimiter="\t")
     cytokines = [c.strip() for c in next(cyto_reader)]
     cyto_map: dict[str, np.ndarray] = {}
     for row in cyto_reader:
@@ -61,20 +118,22 @@ def calibrate_on_gpu(
             vals = np.asarray([float(v) for v in row[1 : len(cytokines) + 1]], dtype=np.float32)
         except ValueError:
             continue
+        if not np.all(np.isfinite(vals)):
+            continue
         cyto_map[g] = vals
 
-    # 2. Parse PROGENy annotations
+    # 2. Parse PROGENy annotations with strict NaN-safe p_value and weight checks
     progeny_records: dict[str, dict[str, str]] = {}
-    prog_reader = csv.DictReader(io.StringIO(progeny_tsv_bytes.decode("utf-8", errors="ignore")), delimiter="\t")
+    prog_reader = csv.DictReader(io.StringIO(progeny_tsv_bytes.decode("utf-8")), delimiter="\t")
     for row in prog_reader:
-        rid = row.get("record_id", "")
+        rid = row.get("record_id") or ""
         g = (row.get("genesymbol") or "").strip().upper()
         if not rid or not g:
             continue
         rec = progeny_records.setdefault(rid, {"gene": g})
-        lbl = row.get("label", "")
+        lbl = row.get("label") or ""
         if lbl in ("pathway", "weight", "p_value"):
-            rec[lbl] = row.get("value", "")
+            rec[lbl] = row.get("value") or ""
 
     pathways = sorted({r["pathway"] for r in progeny_records.values() if "pathway" in r})
     p_idx = {p: i for i, p in enumerate(pathways)}
@@ -87,15 +146,15 @@ def calibrate_on_gpu(
             pval = float(r.get("p_value", "1.0"))
         except ValueError:
             continue
-        if pval > 0.05:
+        if not (math.isfinite(w) and math.isfinite(pval)) or pval > 0.05:
             continue
         vec = progeny_map.setdefault(r["gene"], np.zeros(len(pathways), dtype=np.float32))
         vec[p_idx[r["pathway"]]] = w
 
-    # 3. Parse OmniPath signed edges
-    edges: list[tuple[str, str, float]] = []
+    # 3. Parse and deduplicate OmniPath signed edges (drop conflicting +1/-1 pairs)
+    edge_signs: dict[tuple[str, str], set[float]] = {}
     for raw_bytes in (sig_tsv_bytes, grn_tsv_bytes):
-        reader = csv.DictReader(io.StringIO(raw_bytes.decode("utf-8", errors="ignore")), delimiter="\t")
+        reader = csv.DictReader(io.StringIO(raw_bytes.decode("utf-8")), delimiter="\t")
         for row in reader:
             src = (row.get("source_genesymbol") or "").strip().upper()
             tgt = (row.get("target_genesymbol") or "").strip().upper()
@@ -104,9 +163,10 @@ def calibrate_on_gpu(
             stim = row.get("is_stimulation") in ("1", "True", "true")
             inhib = row.get("is_inhibition") in ("1", "True", "true")
             if stim and not inhib:
-                edges.append((src, tgt, 1.0))
+                edge_signs.setdefault((src, tgt), set()).add(1.0)
             elif inhib and not stim:
-                edges.append((src, tgt, -1.0))
+                edge_signs.setdefault((src, tgt), set()).add(-1.0)
+    edges = [(s, t, next(iter(signs))) for (s, t), signs in edge_signs.items() if len(signs) == 1]
 
     all_genes = sorted(
         set(cyto_map.keys()) | set(progeny_map.keys()) | {t for _, t, _ in edges} | {s for s, _, _ in edges}
@@ -162,7 +222,7 @@ def calibrate_on_gpu(
             prop2 = torch.sparse.mm(A_sp, prop1)
             return h0 + self.alpha1 * prop1 + self.alpha2 * prop2
 
-    # 4. 5-fold ensemble for CV correlation + per-gene epistemic uncertainty
+    # 4. Seeded 5-fold ensemble for CV correlation + per-gene epistemic uncertainty
     rng = np.random.default_rng(42)
     folds = np.array_split(rng.permutation(known_indices), 5)
     val_corrs: list[float] = []
@@ -171,6 +231,7 @@ def calibrate_on_gpu(
     seed_all[known_mask] = Y_t[known_mask]
 
     for f_idx, val_idx in enumerate(folds):
+        torch.manual_seed(42 + f_idx)
         train_mask = known_mask.copy()
         train_mask[val_idx] = False
         seed = torch.zeros_like(Y_t)
@@ -191,121 +252,138 @@ def calibrate_on_gpu(
         with torch.no_grad():
             pred_val = model(X_t, seed)[val_idx].cpu().numpy().ravel()
             true_val = Y_full[val_idx].ravel()
-            val_corrs.append(float(np.corrcoef(pred_val, true_val)[0, 1]))
+            r_val = float(np.corrcoef(pred_val, true_val)[0, 1]) if np.std(pred_val) > 0 else 0.0
+            if not math.isfinite(r_val):
+                r_val = 0.0
+            val_corrs.append(r_val)
             fold_preds[f_idx] = model(X_t, seed_all).cpu().numpy()
 
     mean_cv_r = float(np.mean(val_corrs))
     ens_mean = fold_preds.mean(axis=0)
     ens_std = fold_preds.std(axis=0)
-    # Epistemic confidence per gene: 1.0 for known CytoSig genes; precision-weighted for imputed
     gene_std = ens_std.mean(axis=1)
-    imputed_conf = np.clip(mean_cv_r / (1.0 + 2.0 * gene_std), 0.0, 1.0)
+    imputed_conf = np.clip(max(mean_cv_r, 0.0) / (1.0 + 2.0 * gene_std), 0.0, 1.0)
     gene_conf = np.where(known_mask, 1.0, imputed_conf).astype(np.float32)
     final_resp = np.where(known_mask[:, None], Y_full, ens_mean).astype(np.float32)
 
-    # Filter to known + meaningful imputed genes
-    keep = known_mask | (np.max(np.abs(final_resp), axis=1) >= 0.25)
+    keep = known_mask | (np.max(np.abs(final_resp), axis=1) >= response_threshold)
     kept_genes = [all_genes[i] for i in range(n_genes) if keep[i]]
     kept_resp = final_resp[keep]
     kept_conf = gene_conf[keep]
 
-    # 5. External kinetics & amplitude calibration on GSE129486 (TNF & TNF+IL17A, 0..24h)
+    # 5. External kinetics & amplitude calibration on GSE129486 (TNF, 0..24h) — FAIL CLOSED
+    if "TNFA" not in cytokines:
+        raise RuntimeError("TNFA column missing from CytoSig matrix; cannot calibrate on GSE129486.")
+    tnfa_col = cytokines.index("TNFA")
+
     meta_rows = list(csv.DictReader(io.StringIO(gzip.decompress(gse129486_meta_gz).decode("utf-8")), delimiter="\t"))
-    counts_text = gzip.decompress(gse129486_counts_gz).decode("utf-8", errors="ignore")
+    counts_text = gzip.decompress(gse129486_counts_gz).decode("utf-8")
     c_reader = csv.reader(io.StringIO(counts_text), delimiter="\t")
     c_header = next(c_reader)
     s_col = {sid: i for i, sid in enumerate(c_header)}
 
-    ens_ids = []
-    raw_rows = []
+    ens_ids: list[str] = []
+    raw_rows: list[list[float]] = []
     for row in c_reader:
-        if len(row) < 2:
-            continue
+        if len(row) != len(c_header):
+            raise ValueError(f"Malformed GSE129486 row length {len(row)} != header {len(c_header)}")
         ens_ids.append(row[0].split(".")[0])
-        raw_rows.append([float(v) for v in row[1:]])
-    raw_mat = np.asarray(raw_rows, dtype=np.float64)  # (G_ens, S)
-    # Convert counts -> log1p(CPM)
-    col_sums = np.maximum(raw_mat.sum(axis=0, keepdims=True), 1.0)
+        vals = [float(v) for v in row[1:]]
+        raw_rows.append(vals)
+    raw_mat = np.asarray(raw_rows, dtype=np.float64)
+    if not np.all(np.isfinite(raw_mat)) or np.any(raw_mat < 0.0):
+        raise ValueError("Non-finite or negative raw counts in GSE129486")
+    col_sums = raw_mat.sum(axis=0, keepdims=True)
+    if np.any(col_sums <= 0.0):
+        raise ValueError("Zero library-size column in GSE129486")
     log_cpm = np.log1p(raw_mat * (1e6 / col_sums))
 
-    # Map Ensembl IDs to HGNC symbols via mygene (strictly external human reference)
-    mg = mygene.MyGeneInfo()
-    res_mg = mg.querymany(ens_ids, scopes="ensembl.gene", fields="symbol", species="human", verbose=False)
-    ens_to_sym: dict[str, str] = {}
-    for item in res_mg:
-        sym = item.get("symbol")
-        if sym and item.get("query") not in ens_to_sym:
-            ens_to_sym[item["query"]] = sym.upper()
+    # Deduplicate Ensembl IDs mapping to the same HGNC symbol by averaging expression
+    sym_to_kidx = {g: i for i, g in enumerate(kept_genes)}
+    sym_to_ens_rows: dict[str, list[int]] = {}
+    for r_i, eid in enumerate(ens_ids):
+        sym = ens_to_sym.get(eid)
+        if sym and sym in sym_to_kidx:
+            sym_to_ens_rows.setdefault(sym, []).append(r_i)
+    matched_syms = sorted(sym_to_ens_rows.keys())
+    if len(matched_syms) < 500:
+        raise RuntimeError(f"Only {len(matched_syms)} GSE129486 genes matched CytoSig; aborting calibration.")
 
-    # Align GSE129486 TNF (1) time-course genes with CytoSig TNFA column
-    tnfa_col = cytokines.index("TNFA") if "TNFA" in cytokines else None
-    alpha_cal = 0.25
-    gamma_cal = 0.20  # hr^-1
-    cal_r_12h = 0.0
-    cal_matched = 0
+    sub_expr = np.stack([log_cpm[sym_to_ens_rows[s]].mean(axis=0) for s in matched_syms], axis=0)
+    # Structural parity: apply gene_confidence + soft-thresholding matching PairwiseCytoSigOperator
+    raw_z = np.asarray([float(kept_resp[sym_to_kidx[s], tnfa_col]) for s in matched_syms], dtype=np.float64)
+    conf_vec = np.asarray([float(kept_conf[sym_to_kidx[s]]) for s in matched_syms], dtype=np.float64)
+    drive_tnf = raw_z * conf_vec
+    drive_tnf = np.sign(drive_tnf) * np.maximum(np.abs(drive_tnf) - response_threshold, 0.0)
 
-    if tnfa_col is not None:
-        sym_to_kidx = {g: i for i, g in enumerate(kept_genes)}
-        matched_ens_rows = []
-        matched_cyto_vals = []
-        for r_i, eid in enumerate(ens_ids):
-            sym = ens_to_sym.get(eid)
-            if sym and sym in sym_to_kidx:
-                matched_ens_rows.append(r_i)
-                matched_cyto_vals.append(float(kept_resp[sym_to_kidx[sym], tnfa_col]))
-        cal_matched = len(matched_ens_rows)
-        if cal_matched > 100:
-            sub_expr = log_cpm[matched_ens_rows]  # (M, S)
-            z_tnf = np.asarray(matched_cyto_vals, dtype=np.float64)
+    # Strict t=0 baseline (stimulation == None AND time == 0)
+    t0_cols = [
+        s_col[r["sample"]] - 1
+        for r in meta_rows
+        if r["stimulation"] == "None" and float(r["time"]) == 0.0 and r["sample"] in s_col and s_col[r["sample"]] >= 1
+    ]
+    if not t0_cols:
+        raise RuntimeError("No valid t=0 unstimulated baseline samples found in GSE129486")
+    x0 = sub_expr[:, t0_cols].mean(axis=1)
 
-            # Group TNF (1) samples by timepoint
-            t0_cols = [s_col[r["sample"]] - 1 for r in meta_rows if r["stimulation"] == "None" and r["sample"] in s_col]
-            x0 = sub_expr[:, t0_cols].mean(axis=1)
+    times_hr = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 18.0, 24.0]
+    obs_deltas = []
+    valid_times = []
+    for t_hr in times_hr:
+        cols = [
+            s_col[r["sample"]] - 1
+            for r in meta_rows
+            if r["stimulation"] == "TNF (1)" and float(r["time"]) == t_hr and r["sample"] in s_col and s_col[r["sample"]] >= 1
+        ]
+        if cols:
+            obs_deltas.append(sub_expr[:, cols].mean(axis=1) - x0)
+            valid_times.append(t_hr)
+    obs_mat = np.stack(obs_deltas, axis=0)
+    t_arr = np.asarray(valid_times, dtype=np.float64)
 
-            times_hr = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 18.0, 24.0]
-            obs_deltas = []
-            valid_times = []
-            for t_hr in times_hr:
-                cols = [
-                    s_col[r["sample"]] - 1
-                    for r in meta_rows
-                    if r["stimulation"] == "TNF (1)" and float(r["time"]) == t_hr and r["sample"] in s_col
-                ]
-                if cols:
-                    obs_deltas.append(sub_expr[:, cols].mean(axis=1) - x0)
-                    valid_times.append(t_hr)
-            obs_mat = np.stack(obs_deltas, axis=0)  # (T, M)
-            t_arr = np.asarray(valid_times, dtype=np.float64)
+    train_t_mask = t_arr <= 10.0
+    heldout_t_mask = t_arr >= 12.0
+    if not np.any(train_t_mask) or not np.any(heldout_t_mask):
+        raise RuntimeError("GSE129486 missing train (<=10h) or held-out (>=12h) timepoints")
 
-            # Fit equilibrium ODE: delta(t) = (1 - exp(-gamma * t)) * alpha * z_tnf
-            # using PyTorch on GPU with L1 (MAE) loss matching PROTOCOL.md!
-            obs_t = torch.tensor(obs_mat, dtype=torch.float32, device=device)
-            z_t = torch.tensor(z_tnf, dtype=torch.float32, device=device)
-            time_t = torch.tensor(t_arr, dtype=torch.float32, device=device)
+    obs_t = torch.tensor(obs_mat, dtype=torch.float32, device=device)
+    d_t = torch.tensor(drive_tnf, dtype=torch.float32, device=device)
+    time_t = torch.tensor(t_arr, dtype=torch.float32, device=device)
+    train_mask_t = torch.tensor(train_t_mask, dtype=torch.bool, device=device)
 
-            log_alpha = torch.tensor(np.log(0.25), dtype=torch.float32, device=device, requires_grad=True)
-            log_gamma = torch.tensor(np.log(0.20), dtype=torch.float32, device=device, requires_grad=True)
-            opt_cal = torch.optim.Adam([log_alpha, log_gamma], lr=0.05)
-            # Fit on early/mid timepoints (2..10h), evaluate held-out on 12..24h
-            train_t_mask = time_t <= 10.0
-            for _ in range(400):
-                opt_cal.zero_grad()
-                a = torch.exp(log_alpha)
-                g = torch.exp(log_gamma)
-                pred_d = (1.0 - torch.exp(-g * time_t[:, None])) * (a * z_t[None, :])
-                loss = torch.mean(torch.abs(pred_d[train_t_mask] - obs_t[train_t_mask]))
-                loss.backward()
-                opt_cal.step()
+    # Fit on 2..10h with L1 (MAE) loss matching PROTOCOL.md
+    log_alpha = torch.tensor(math.log(0.50), dtype=torch.float32, device=device, requires_grad=True)
+    log_gamma = torch.tensor(math.log(0.25), dtype=torch.float32, device=device, requires_grad=True)
+    opt_cal = torch.optim.Adam([log_alpha, log_gamma], lr=0.05)
+    for _ in range(400):
+        opt_cal.zero_grad()
+        a = torch.exp(log_alpha)
+        g = torch.exp(log_gamma)
+        pred_d = (1.0 - torch.exp(-g * time_t[:, None])) * (a * d_t[None, :])
+        loss = torch.mean(torch.abs(pred_d[train_mask_t] - obs_t[train_mask_t]))
+        loss.backward()
+        opt_cal.step()
 
-            alpha_cal = float(torch.exp(log_alpha).item())
-            gamma_cal = float(torch.exp(log_gamma).item())
-            with torch.no_grad():
-                pred_12 = ((1.0 - torch.exp(-gamma_cal * torch.tensor(12.0, device=device))) * alpha_cal * z_t).cpu().numpy()
-                idx_12 = valid_times.index(12.0) if 12.0 in valid_times else -1
-                if idx_12 >= 0:
-                    cal_r_12h = float(np.corrcoef(pred_12, obs_mat[idx_12])[0, 1])
+    alpha_cal = float(torch.exp(log_alpha).item())
+    gamma_cal = float(torch.exp(log_gamma).item())
+    if not (math.isfinite(alpha_cal) and alpha_cal > 0.0 and math.isfinite(gamma_cal) and gamma_cal > 0.0):
+        raise RuntimeError(f"Invalid calibrated parameters: alpha={alpha_cal}, gamma={gamma_cal}")
 
-    # Serialize calibrated bundle to bytes (.npz)
+    # Scale-sensitive held-out validation on 12h, 18h, 24h (MAE, zero-baseline MAE, R^2)
+    with torch.no_grad():
+        pred_all_t = ((1.0 - torch.exp(-gamma_cal * time_t[:, None])) * (alpha_cal * d_t[None, :])).cpu().numpy()
+    ho_pred = pred_all_t[heldout_t_mask]
+    ho_true = obs_mat[heldout_t_mask]
+    ho_mae = float(np.mean(np.abs(ho_pred - ho_true)))
+    ho_zero_mae = float(np.mean(np.abs(ho_true)))
+    ss_res = float(np.sum((ho_true - ho_pred) ** 2))
+    ss_tot = float(np.sum((ho_true - np.mean(ho_true)) ** 2))
+    ho_r2 = 1.0 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
+
+    # Validate finite arrays before serialization
+    if not (np.all(np.isfinite(kept_resp)) and np.all(np.isfinite(kept_conf))):
+        raise RuntimeError("Non-finite values detected in calibrated bundle prior to serialization")
+
     npz_buf = io.BytesIO()
     np.savez_compressed(
         npz_buf,
@@ -322,12 +400,15 @@ def calibrate_on_gpu(
         "n_known_genes": int(known_mask.sum()),
         "n_kept_genes": len(kept_genes),
         "n_cytokines": n_cyto,
+        "n_dedup_edges": len(edges),
         "cv_pearson_folds": [round(r, 4) for r in val_corrs],
         "cv_pearson_mean": round(mean_cv_r, 4),
-        "gse129486_matched_genes": cal_matched,
-        "alpha_cal_log1p_per_z": round(alpha_cal, 4),
+        "gse129486_dedup_genes": len(matched_syms),
+        "alpha_cal_log1p_per_drive": round(alpha_cal, 4),
         "gamma_cal_per_hour": round(gamma_cal, 4),
-        "gse129486_heldout_12h_pearson": round(cal_r_12h, 4),
+        "gse129486_heldout_12_24h_mae": round(ho_mae, 5),
+        "gse129486_heldout_12_24h_zero_mae": round(ho_zero_mae, 5),
+        "gse129486_heldout_12_24h_r2": round(ho_r2, 4),
         "npz_bytes": npz_buf.getvalue(),
     }
 
@@ -340,19 +421,36 @@ def main(
     out_npz: str = "",
     epochs: int = 200,
 ):
+    if species not in ("mouse", "human"):
+        raise ValueError(f"species must be 'mouse' or 'human', got {species!r}")
+    out_path = Path(out_npz) if out_npz else None
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+
     pdir = Path(prior_dir)
     cdir = Path(calibration_dir)
+    counts_gz = (cdir / "gene-counts.tsv.gz").read_bytes()
+
+    # Extract Ensembl IDs locally and resolve on CPU (cached on Modal Volume) BEFORE billing GPU
+    with gzip.open(io.BytesIO(counts_gz), "rt", encoding="utf-8") as f:
+        next(f)
+        ens_ids = [line.split("\t", 1)[0].split(".")[0] for line in f if line.strip()]
+    ens_to_sym = resolve_ensembl_mapping_cpu.remote(ens_ids)
+
     res = calibrate_on_gpu.remote(
         cytosig_tsv_bytes=(pdir / "cytosig_expand.tsv").read_bytes(),
         progeny_tsv_bytes=(pdir / "omnipath_progeny.tsv").read_bytes(),
         sig_tsv_bytes=(pdir / f"omnipath_sig_{species}.tsv").read_bytes(),
         grn_tsv_bytes=(pdir / f"omnipath_grn_{species}.tsv").read_bytes(),
         gse129486_meta_gz=(cdir / "metadata.tsv.gz").read_bytes(),
-        gse129486_counts_gz=(cdir / "gene-counts.tsv.gz").read_bytes(),
+        gse129486_counts_gz=counts_gz,
+        ens_to_sym=ens_to_sym,
         epochs=epochs,
     )
     npz_bytes = res.pop("npz_bytes")
     print(json.dumps(res, indent=2))
-    if out_npz:
-        Path(out_npz).write_bytes(npz_bytes)
-        print(f"Wrote calibrated bundle to {out_npz} ({len(npz_bytes)} bytes)")
+    if out_path is not None:
+        tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
+        tmp_path.write_bytes(npz_bytes)
+        tmp_path.replace(out_path)
+        print(f"Wrote calibrated bundle atomically to {out_path} ({len(npz_bytes)} bytes)")

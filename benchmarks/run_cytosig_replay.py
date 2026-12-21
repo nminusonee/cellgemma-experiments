@@ -56,11 +56,17 @@ def main() -> None:
     parser.add_argument("--integrator", choices=("etd1", "etd2"), default="etd2")
     parser.add_argument("--step-scale", type=float, default=0.25)
     parser.add_argument("--response-threshold", type=float, default=0.25)
+    parser.add_argument("--threshold-mode", choices=("soft", "hard"), default="soft")
     parser.add_argument("--edge-aggregation", choices=("mean", "expressed_mean", "max"), default="mean")
     parser.add_argument("--normalize-scale", action="store_true")
     parser.add_argument("--n-steps", type=int, default=1)
     parser.add_argument("--expressed-only", action="store_true")
     args = parser.parse_args()
+
+    if args.calibrated_npz is not None and args.cytosig_tsv is not None:
+        raise ValueError("Specify at most one of --calibrated-npz and --cytosig-tsv, not both")
+    if args.n_steps < 1:
+        raise ValueError(f"--n-steps must be >= 1, got {args.n_steps}")
 
     cfg = STUDY_CONFIG[args.study]
     sheet = (
@@ -103,6 +109,7 @@ def main() -> None:
         PairwiseCytoSigConfig(
             step_scale=args.step_scale,
             response_threshold=args.response_threshold,
+            threshold_mode=args.threshold_mode,
             expressed_only=args.expressed_only,
             edge_aggregation=args.edge_aggregation,
             normalize_scale=args.normalize_scale,
@@ -127,6 +134,8 @@ def main() -> None:
             ]
             if not matched:
                 matched = [init_idx[s["sample_id"]] for s in init_samples if s["population"] == pop]
+            if not matched:
+                raise ValueError(f"No initial samples found for population={pop!r}, arm={arm!r}")
             pop_medians[arm, pop] = np.median(init_mat[matched], axis=0)
 
     keys = sorted({
@@ -150,6 +159,10 @@ def main() -> None:
                     for s in init_samples
                     if s["population"] == pop and (not pat or s.get("patient", "") == pat)
                 ]
+            if not matched:
+                raise ValueError(
+                    f"No initial samples found for population={pop!r}, arm={arm!r}, patient={pat!r}"
+                )
             start_vecs[arm, pat, pop] = init_mat[matched].mean(axis=0)
         for rec, snd in ((pop0, pop1), (pop1, pop0)):
             pair_key = f"{arm}|{pat}|{rec}<-{arm}|{pat}|{snd}"
@@ -166,7 +179,11 @@ def main() -> None:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     pred_vectors: list[np.ndarray] = []
+    if not outcome_samples:
+        raise ValueError(f"No outcome samples found for study {args.study}")
     max_hours = max(int(s["time_hours"]) for s in outcome_samples)
+    if max_hours <= 0:
+        raise ValueError(f"max_hours must be > 0, got {max_hours}")
 
     with args.output.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
@@ -194,7 +211,7 @@ def main() -> None:
                 final_states = op.rollout(
                     states0,
                     adj,
-                    n_steps=max(args.n_steps, 1),
+                    n_steps=args.n_steps,
                     dt=time_frac,
                     homeostatic_targets=targets,
                     relaxation_rate=1.0,
@@ -210,7 +227,7 @@ def main() -> None:
                     or (args.dynamics == "second_receives" and pop == pop1)
                 )
                 delta = args.step_scale * time_frac * drives[pair_key] if receives else 0.0
-                pred = np.clip(base + delta, 0.0, 20.0)
+                pred = np.clip(base + delta, 0.0, op.config.max_expression)
             pred_vectors.append(pred)
 
             truth = out_mat[out_idx[sid]]
