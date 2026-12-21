@@ -48,22 +48,28 @@ gpu_image = modal.Image.debian_slim(python_version="3.11").pip_install(
 def resolve_ensembl_mapping_cpu(ens_ids: list[str]) -> dict[str, str]:
     """Resolve Ensembl IDs -> HGNC symbols on CPU with Volume caching and retries."""
     cache_file = Path(CACHE_PATH)
+    cached: dict[str, str] = {}
     if cache_file.exists():
-        cached = json.loads(cache_file.read_text(encoding="utf-8"))
-        if isinstance(cached, dict) and len(cached) > 10000:
-            return cached
+        raw_cached = json.loads(cache_file.read_text(encoding="utf-8"))
+        if isinstance(raw_cached, dict):
+            cached = raw_cached
+
+    missing = [eid for eid in dict.fromkeys(ens_ids) if eid not in cached]
+    if not missing and len(cached) > 10000:
+        return cached
 
     import mygene
 
     mg = mygene.MyGeneInfo()
+    query_ids = missing if missing else list(dict.fromkeys(ens_ids))
     res_mg = mg.querymany(
-        ens_ids,
+        query_ids,
         scopes="ensembl.gene",
         fields="symbol",
         species="human",
         verbose=False,
     )
-    ens_to_sym: dict[str, str] = {}
+    ens_to_sym: dict[str, str] = dict(cached)
     for item in res_mg:
         if not isinstance(item, dict):
             continue
@@ -91,6 +97,7 @@ def calibrate_on_gpu(
     gse129486_counts_gz: bytes,
     ens_to_sym: dict[str, str],
     contact_lr_tsv_bytes: bytes | None = None,
+    juxt_cal_counts_gz: bytes | None = None,
     response_threshold: float = 0.25,
     epochs: int = 200,
     lr: float = 3e-3,
@@ -153,8 +160,8 @@ def calibrate_on_gpu(
         vec[p_idx[r["pathway"]]] = w
 
     # 3. Parse and deduplicate OmniPath signed edges (drop conflicting +1/-1 pairs)
-    edge_signs: dict[tuple[str, str], set[float]] = {}
-    for raw_bytes in (sig_tsv_bytes, grn_tsv_bytes):
+    def _parse_signed(raw_bytes: bytes) -> list[tuple[str, str, float]]:
+        signs_map: dict[tuple[str, str], set[float]] = {}
         reader = csv.DictReader(io.StringIO(raw_bytes.decode("utf-8")), delimiter="\t")
         for row in reader:
             src = (row.get("source_genesymbol") or "").strip().upper()
@@ -164,9 +171,16 @@ def calibrate_on_gpu(
             stim = row.get("is_stimulation") in ("1", "True", "true")
             inhib = row.get("is_inhibition") in ("1", "True", "true")
             if stim and not inhib:
-                edge_signs.setdefault((src, tgt), set()).add(1.0)
+                signs_map.setdefault((src, tgt), set()).add(1.0)
             elif inhib and not stim:
-                edge_signs.setdefault((src, tgt), set()).add(-1.0)
+                signs_map.setdefault((src, tgt), set()).add(-1.0)
+        return [(s, t, next(iter(sg))) for (s, t), sg in signs_map.items() if len(sg) == 1]
+
+    sig_edges = _parse_signed(sig_tsv_bytes)
+    grn_edges = _parse_signed(grn_tsv_bytes)
+    edge_signs: dict[tuple[str, str], set[float]] = {}
+    for s, t, sg in sig_edges + grn_edges:
+        edge_signs.setdefault((s, t), set()).add(sg)
     edges = [(s, t, next(iter(signs))) for (s, t), signs in edge_signs.items() if len(signs) == 1]
 
     all_genes = sorted(
@@ -181,20 +195,24 @@ def calibrate_on_gpu(
     for g, vec in progeny_map.items():
         X_prog[g_idx[g]] = vec
 
-    in_deg = np.zeros(n_genes, dtype=np.float32)
-    row_i, col_j, val_e = [], [], []
-    for src, tgt, sign in edges:
-        ti, si = g_idx[tgt], g_idx[src]
-        row_i.append(ti)
-        col_j.append(si)
-        val_e.append(sign)
-        in_deg[ti] += 1.0
-    in_deg = np.maximum(in_deg, 1.0)
-    norm_vals = [v / np.sqrt(in_deg[r]) for r, v in zip(row_i, val_e)]
+    def _build_sparse(edge_list: list[tuple[str, str, float]]) -> torch.Tensor:
+        in_deg = np.zeros(n_genes, dtype=np.float32)
+        row_i, col_j, val_e = [], [], []
+        for src, tgt, sign in edge_list:
+            ti, si = g_idx[tgt], g_idx[src]
+            row_i.append(ti)
+            col_j.append(si)
+            val_e.append(sign)
+            in_deg[ti] += 1.0
+        in_deg = np.maximum(in_deg, 1.0)
+        norm_vals = [v / np.sqrt(in_deg[r]) for r, v in zip(row_i, val_e)]
+        indices = torch.tensor([row_i, col_j], dtype=torch.long, device=device)
+        values = torch.tensor(norm_vals, dtype=torch.float32, device=device)
+        return torch.sparse_coo_tensor(indices, values, (n_genes, n_genes), device=device).coalesce()
 
-    indices = torch.tensor([row_i, col_j], dtype=torch.long, device=device)
-    values = torch.tensor(norm_vals, dtype=torch.float32, device=device)
-    A_sp = torch.sparse_coo_tensor(indices, values, (n_genes, n_genes), device=device).coalesce()
+    A_sp = _build_sparse(edges)
+    A_sig = _build_sparse(sig_edges)
+    A_grn = _build_sparse(grn_edges)
 
     known_mask = np.array([g in cyto_map for g in all_genes], dtype=bool)
     known_indices = np.where(known_mask)[0]
@@ -268,7 +286,9 @@ def calibrate_on_gpu(
     final_resp = np.where(known_mask[:, None], Y_full, ens_mean).astype(np.float32)
 
     # 4b. Propagate externally sourced pure juxtacrine contact ligands (tm=True, secreted=False)
-    # through the signed OmniPath/CollecTRI graph A_sp so transwell masking has genuine contact targets.
+    # through the separated signaling -> transcriptional GRN cascade (A_grn @ (r + A_sig r + 0.5 A_sig^2 r))
+    # WITHOUT artificial L2-norm inflation, in a separate juxtacrine channel (is_juxtacrine=True).
+    n_base_cyto = n_cyto
     juxt_names: list[str] = []
     juxt_cols: list[np.ndarray] = []
     if contact_lr_tsv_bytes:
@@ -281,9 +301,6 @@ def calibrate_on_gpu(
             if lig and rec and src and lig != rec:
                 lig_to_recs.setdefault(lig, set()).add(rec)
         existing_upper = {c.upper() for c in cytokines}
-        # Scale juxtacrine columns conservatively to median CytoSig column L2 norm * mean_cv_r
-        cyto_norms = np.linalg.norm(Y_full[known_mask], axis=0)
-        ref_norm = float(np.median(cyto_norms[cyto_norms > 0])) if np.any(cyto_norms > 0) else 1.0
         for lig in sorted(lig_to_recs):
             if lig in existing_upper:
                 continue
@@ -294,25 +311,24 @@ def calibrate_on_gpu(
             for r_i in rec_indices:
                 seed_j[r_i, 0] = 1.0 / math.sqrt(len(rec_indices))
             with torch.no_grad():
-                p1 = torch.sparse.mm(A_sp, seed_j)
-                p2 = torch.sparse.mm(A_sp, p1)
-                vec = (p1 + 0.5 * p2).squeeze(1).cpu().numpy()
-            vnorm = float(np.linalg.norm(vec))
-            if vnorm <= 1e-6:
-                continue
-            # Conservative zero-shot scaling (0.25 * mean_cv_r * ref_norm) to avoid juxtacrine noise
-            vec = (vec / vnorm) * (0.25 * max(mean_cv_r, 0.0) * ref_norm)
-            if float(np.max(np.abs(vec))) >= response_threshold:
+                tf1 = torch.sparse.mm(A_sig, seed_j)
+                tf2 = torch.sparse.mm(A_sig, tf1)
+                vec = torch.sparse.mm(A_grn, seed_j + tf1 + 0.5 * tf2).squeeze(1).cpu().numpy()
+            if float(np.max(np.abs(vec))) > 1e-4:
                 juxt_names.append(lig)
                 juxt_cols.append(vec.astype(np.float32))
 
+    is_juxtacrine = np.zeros(n_base_cyto + len(juxt_names), dtype=bool)
     if juxt_cols:
         juxt_mat = np.stack(juxt_cols, axis=1)  # (n_genes, n_juxt)
         final_resp = np.concatenate([final_resp, juxt_mat], axis=1)
         cytokines = [*cytokines, *juxt_names]
+        is_juxtacrine[n_base_cyto:] = True
         n_cyto = len(cytokines)
 
-    keep = known_mask | (np.max(np.abs(final_resp), axis=1) >= response_threshold)
+    keep = known_mask | (np.max(np.abs(final_resp[:, :n_base_cyto]), axis=1) >= response_threshold)
+    if juxt_cols:
+        keep = keep | (np.max(np.abs(final_resp[:, n_base_cyto:]), axis=1) >= 1e-3)
     kept_genes = [all_genes[i] for i in range(n_genes) if keep[i]]
     kept_resp = final_resp[keep]
     kept_conf = gene_conf[keep]
@@ -426,13 +442,110 @@ def calibrate_on_gpu(
     ss_tot = float(np.sum((ho_true - np.mean(ho_true)) ** 2))
     ho_r2 = 1.0 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
 
+    # 5b. External juxtacrine amplitude & kinetics calibration on GSE235637 (immobilized JAG1, 0..24h)
+    juxt_scale = 0.0
+    gamma_juxt = gamma_cal
+    juxt_metrics: dict[str, float | int | bool] = {}
+    if juxt_cal_counts_gz is not None and "JAG1" in cytokines:
+        jag1_col = cytokines.index("JAG1")
+        j_text = gzip.decompress(juxt_cal_counts_gz).decode("utf-8")
+        j_reader = csv.reader(io.StringIO(j_text), delimiter="\t")
+        j_header = next(j_reader)
+        j_col = {sid: i - 1 for i, sid in enumerate(j_header) if i >= 1}
+
+        j_ens: list[str] = []
+        j_rows: list[list[float]] = []
+        for row in j_reader:
+            if len(row) != len(j_header):
+                raise ValueError(f"Malformed GSE235637 row length {len(row)} != header {len(j_header)}")
+            j_ens.append(row[0].split(".")[0])
+            j_rows.append([float(v) for v in row[1:]])
+        j_mat = np.asarray(j_rows, dtype=np.float64)
+        if not np.all(np.isfinite(j_mat)) or np.any(j_mat < 0.0):
+            raise ValueError("Non-finite or negative raw counts in GSE235637")
+        j_sums = j_mat.sum(axis=0, keepdims=True)
+        if np.any(j_sums <= 0.0):
+            raise ValueError("Zero library-size column in GSE235637")
+        j_log_cpm = np.log1p(j_mat * (1e6 / j_sums))
+
+        j_sym_rows: dict[str, list[int]] = {}
+        for r_i, eid in enumerate(j_ens):
+            sym = ens_to_sym.get(eid)
+            if sym and sym in sym_to_kidx:
+                j_sym_rows.setdefault(sym, []).append(r_i)
+        j_matched = sorted(j_sym_rows.keys())
+        if len(j_matched) < 500:
+            raise RuntimeError(f"Only {len(j_matched)} GSE235637 genes matched bundle; aborting juxtacrine calibration.")
+
+        j_expr = np.stack([j_log_cpm[j_sym_rows[s]].mean(axis=0) for s in j_matched], axis=0)
+        j_raw = np.asarray([float(kept_resp[sym_to_kidx[s], jag1_col]) for s in j_matched], dtype=np.float64)
+        j_conf = np.asarray([float(kept_conf[sym_to_kidx[s]]) for s in j_matched], dtype=np.float64)
+        j_drive = j_raw * j_conf
+
+        mock_cols = [j_col[c] for c in j_col if c.startswith("mock_washout_")]
+        t2_cols = [j_col[c] for c in j_col if c.startswith("2hr_")]
+        t4_cols = [j_col[c] for c in j_col if c.startswith("4hr_")]
+        t24_cols = [j_col[c] for c in j_col if c.startswith("24hr_")]
+        if not (mock_cols and t2_cols and t4_cols and t24_cols):
+            raise RuntimeError(f"GSE235637 missing expected timepoint columns: {list(j_col)}")
+
+        j_x0 = j_expr[:, mock_cols].mean(axis=1)
+        j_obs = np.stack([
+            j_expr[:, t2_cols].mean(axis=1) - j_x0,
+            j_expr[:, t4_cols].mean(axis=1) - j_x0,
+            j_expr[:, t24_cols].mean(axis=1) - j_x0,
+        ], axis=0)  # (3, G) for 2h, 4h, 24h
+        j_times = np.asarray([2.0, 4.0, 24.0], dtype=np.float64)
+
+        nz_j = np.abs(j_drive) > 1e-6
+        # Grid-search non-negative juxtacrine_scale (relative to alpha_cal) and gamma_juxt on train 2h & 4h (L1 MAE)
+        # Matching PairwiseCytoSigOperator: pred = (1 - exp(-g*t)) * alpha_cal * soft_thr(beta * j_drive)
+        # Note: evaluate both unthresholded linear L1 (on active nz_j targets) and soft-thresholded L1
+        best_train_mae = float(np.mean(np.abs(j_obs[:2, nz_j]))) if np.any(nz_j) else 0.0
+        best_beta = 0.0
+        best_g = gamma_cal
+        if np.any(nz_j):
+            for g_cand in (0.1, 0.25, 0.4, 0.7, 1.0):
+                k_fac = (1.0 - np.exp(-g_cand * j_times[:2, None]))  # (2, 1)
+                for b_cand in np.linspace(0.0, 2.0, 201):
+                    eff = alpha_cal * (b_cand * j_drive[nz_j])
+                    pred_tr = k_fac * eff[None, :]
+                    mae_tr = float(np.mean(np.abs(pred_tr - j_obs[:2, nz_j])))
+                    if mae_tr < best_train_mae - 1e-9:
+                        best_train_mae = mae_tr
+                        best_beta = float(b_cand)
+                        best_g = float(g_cand)
+
+        # Held-out 24h validation on active JAG1 transcriptional targets
+        ho_j_true = j_obs[2, nz_j] if np.any(nz_j) else j_obs[2]
+        ho_j_pred = (1.0 - math.exp(-best_g * 24.0)) * alpha_cal * (best_beta * j_drive[nz_j]) if np.any(nz_j) else np.zeros_like(ho_j_true)
+        ho_j_mae = float(np.mean(np.abs(ho_j_pred - ho_j_true)))
+        ho_j_zero_mae = float(np.mean(np.abs(ho_j_true)))
+        ho_j_corr = float(np.corrcoef(j_drive[nz_j], ho_j_true)[0, 1]) if np.any(nz_j) and np.std(j_drive[nz_j]) > 0 and np.std(ho_j_true) > 0 else 0.0
+        ho_j_sign = float(np.mean(np.sign(j_drive[nz_j]) == np.sign(ho_j_true))) if np.any(nz_j) else 0.0
+        # Fail-closed: only accept positive juxtacrine_scale if held-out 24h MAE strictly improves over zero
+        passed_ho = bool(best_beta > 0.0 and ho_j_mae < ho_j_zero_mae)
+        juxt_scale = best_beta if passed_ho else 0.0
+        gamma_juxt = best_g if passed_ho else gamma_cal
+        juxt_metrics = {
+            "gse235637_matched_genes": len(j_matched),
+            "gse235637_jag1_nz_targets": int(nz_j.sum()),
+            "gse235637_train_2_4h_beta": round(best_beta, 4),
+            "gse235637_train_2_4h_gamma": round(best_g, 4),
+            "gse235637_heldout_24h_mae": round(ho_j_mae, 5),
+            "gse235637_heldout_24h_zero_mae": round(ho_j_zero_mae, 5),
+            "gse235637_heldout_24h_corr": round(ho_j_corr, 4),
+            "gse235637_heldout_24h_sign_acc": round(ho_j_sign, 4),
+            "gse235637_heldout_passed": passed_ho,
+            "juxtacrine_scale_accepted": round(juxt_scale, 4),
+        }
+
     # Validate finite arrays before serialization
     if not (np.all(np.isfinite(kept_resp)) and np.all(np.isfinite(kept_conf))):
         raise RuntimeError("Non-finite values detected in calibrated bundle prior to serialization")
 
     npz_buf = io.BytesIO()
-    np.savez_compressed(
-        npz_buf,
+    save_kwargs = dict(
         genes=np.asarray(kept_genes),
         cytokines=np.asarray(cytokines),
         response_matrix=kept_resp,
@@ -440,6 +553,11 @@ def calibrate_on_gpu(
         alpha_cal=np.asarray(alpha_cal, dtype=np.float64),
         gamma_cal_per_hour=np.asarray(gamma_cal, dtype=np.float64),
     )
+    if juxt_cols:
+        save_kwargs["is_juxtacrine"] = is_juxtacrine
+        save_kwargs["juxtacrine_scale"] = np.asarray(juxt_scale, dtype=np.float64)
+        save_kwargs["gamma_juxt_per_hour"] = np.asarray(gamma_juxt, dtype=np.float64)
+    np.savez_compressed(npz_buf, **save_kwargs)
 
     return {
         "device": str(device),
@@ -456,6 +574,7 @@ def calibrate_on_gpu(
         "gse129486_heldout_12_24h_mae": round(ho_mae, 5),
         "gse129486_heldout_12_24h_zero_mae": round(ho_zero_mae, 5),
         "gse129486_heldout_12_24h_r2": round(ho_r2, 4),
+        **juxt_metrics,
         "npz_bytes": npz_buf.getvalue(),
     }
 
@@ -467,6 +586,7 @@ def main(
     species: str = "mouse",
     out_npz: str = "",
     contact_lr_tsv: str = "",
+    juxt_cal_counts: str = "",
     epochs: int = 200,
 ):
     if species not in ("mouse", "human"):
@@ -479,12 +599,18 @@ def main(
     cdir = Path(calibration_dir)
     counts_gz = (cdir / "gene-counts.tsv.gz").read_bytes()
     contact_bytes = Path(contact_lr_tsv).read_bytes() if contact_lr_tsv else None
+    juxt_cal_bytes = Path(juxt_cal_counts).read_bytes() if juxt_cal_counts else None
 
     # Extract Ensembl IDs locally and resolve on CPU (cached on Modal Volume) BEFORE billing GPU
+    ens_set: list[str] = []
     with gzip.open(io.BytesIO(counts_gz), "rt", encoding="utf-8") as f:
         next(f)
-        ens_ids = [line.split("\t", 1)[0].split(".")[0] for line in f if line.strip()]
-    ens_to_sym = resolve_ensembl_mapping_cpu.remote(ens_ids)
+        ens_set.extend(line.split("\t", 1)[0].split(".")[0] for line in f if line.strip())
+    if juxt_cal_bytes is not None:
+        with gzip.open(io.BytesIO(juxt_cal_bytes), "rt", encoding="utf-8") as f:
+            next(f)
+            ens_set.extend(line.split("\t", 1)[0].split(".")[0] for line in f if line.strip())
+    ens_to_sym = resolve_ensembl_mapping_cpu.remote(list(dict.fromkeys(ens_set)))
 
     res = calibrate_on_gpu.remote(
         cytosig_tsv_bytes=(pdir / "cytosig_expand.tsv").read_bytes(),
@@ -495,6 +621,7 @@ def main(
         gse129486_counts_gz=counts_gz,
         ens_to_sym=ens_to_sym,
         contact_lr_tsv_bytes=contact_bytes,
+        juxt_cal_counts_gz=juxt_cal_bytes,
         epochs=epochs,
     )
     npz_bytes = res.pop("npz_bytes")

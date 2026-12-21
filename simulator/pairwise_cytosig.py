@@ -49,6 +49,10 @@ class CytoSigPriors:
     # Optional externally calibrated physical parameters (stored in .npz bundles)
     alpha_cal: float | None = None
     gamma_cal_per_hour: float | None = None
+    # Optional boolean mask [C] separating juxtacrine contact ligands from soluble CytoSig cytokines
+    is_juxtacrine: np.ndarray | None = None
+    # Optional externally calibrated amplitude multiplier for the juxtacrine channel
+    juxtacrine_scale: float | None = None
 
     @staticmethod
     def _load_lr_edges(
@@ -142,6 +146,22 @@ class CytoSigPriors:
                     raise ValueError(f"Invalid gamma_cal_per_hour={val} in {npz_path}")
                 gamma_cal = val
 
+            is_juxtacrine = None
+            if "is_juxtacrine" in data:
+                mask = np.asarray(data["is_juxtacrine"], dtype=bool)
+                if mask.shape != (len(cytokines),):
+                    raise ValueError(
+                        f"is_juxtacrine shape {mask.shape} does not match ({len(cytokines)},)"
+                    )
+                is_juxtacrine = mask
+
+            juxtacrine_scale = None
+            if "juxtacrine_scale" in data:
+                val = float(data["juxtacrine_scale"])
+                if not np.isfinite(val) or val < 0.0:
+                    raise ValueError(f"Invalid juxtacrine_scale={val} in {npz_path}")
+                juxtacrine_scale = val
+
         resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
         conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
         for row_i, g_upper in enumerate(src_genes):
@@ -162,6 +182,8 @@ class CytoSigPriors:
             gene_confidence=conf,
             alpha_cal=alpha_cal,
             gamma_cal_per_hour=gamma_cal,
+            is_juxtacrine=is_juxtacrine,
+            juxtacrine_scale=juxtacrine_scale,
         )
 
     @classmethod
@@ -314,12 +336,31 @@ class PairwiseCytoSigOperator:
     def pairwise_message(self, receiver: np.ndarray, sender: np.ndarray) -> np.ndarray:
         """Compute directed experimental delta-expression drive m_{j->i} on receiver from sender."""
         act = self.cytokine_activity(receiver, sender)
-        total_act = float(act.sum())
-        if total_act <= 0.0:
-            return np.zeros(len(self.priors.genes), dtype=np.float64)
-        # Michaelis-Menten / Hill saturation over total incoming cytokine load
-        weights = act / (self.config.hill_km + total_act)
-        drive = self.priors.response_matrix @ weights
+        juxt_mask = self.priors.is_juxtacrine
+        if juxt_mask is not None and np.any(juxt_mask):
+            para_mask = ~juxt_mask
+            act_para = act[para_mask]
+            act_juxt = act[juxt_mask]
+            total_para = float(act_para.sum())
+            total_juxt = float(act_juxt.sum())
+            if total_para <= 0.0 and total_juxt <= 0.0:
+                return np.zeros(len(self.priors.genes), dtype=np.float64)
+            drive = np.zeros(len(self.priors.genes), dtype=np.float64)
+            if total_para > 0.0:
+                w_para = act_para / (self.config.hill_km + total_para)
+                drive += self.priors.response_matrix[:, para_mask] @ w_para
+            if total_juxt > 0.0:
+                j_scale = 1.0 if self.priors.juxtacrine_scale is None else float(self.priors.juxtacrine_scale)
+                if j_scale > 0.0:
+                    w_juxt = act_juxt / (self.config.hill_km + total_juxt)
+                    drive += j_scale * (self.priors.response_matrix[:, juxt_mask] @ w_juxt)
+        else:
+            total_act = float(act.sum())
+            if total_act <= 0.0:
+                return np.zeros(len(self.priors.genes), dtype=np.float64)
+            # Michaelis-Menten / Hill saturation over total incoming cytokine load
+            weights = act / (self.config.hill_km + total_act)
+            drive = self.priors.response_matrix @ weights
         if self.priors.gene_confidence is not None:
             drive = drive * self.priors.gene_confidence
         thr = self.config.response_threshold

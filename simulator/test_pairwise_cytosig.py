@@ -69,6 +69,64 @@ class PairwiseCytoSigOperatorTest(unittest.TestCase):
         perm = np.array([3, 0, 4, 1, 2])
         np.testing.assert_allclose(self.op.step(states[perm], adj[np.ix_(perm, perm)]), out[perm])
 
+    def test_juxtacrine_channel_does_not_dilute_paracrine(self) -> None:
+        # Add an active juxtacrine ligand (Jag1 -> Notch1) to the same gene panel
+        genes = [*self.genes, "Jag1", "Notch1"]
+        lr_juxt = Path(self.tmp.name) / "lr_juxt.tsv"
+        lr_juxt.write_text(
+            "source_genesymbol\ttarget_genesymbol\n"
+            "Ifng\tIfngr1\n"
+            "Jag1\tNotch1\n",
+            encoding="utf-8",
+        )
+        base_priors = CytoSigPriors.from_files(genes, self.cytosig, lr_juxt)
+        resp_juxt = np.column_stack([base_priors.response_matrix, np.array([0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0])])
+        npz_path = Path(self.tmp.name) / "juxt_zero.npz"
+        np.savez(
+            npz_path,
+            genes=np.asarray([g.upper() for g in genes]),
+            cytokines=np.asarray([*base_priors.cytokines, "JAG1"]),
+            response_matrix=resp_juxt,
+            is_juxtacrine=np.asarray([False, False, True]),
+            juxtacrine_scale=np.asarray(0.0, dtype=np.float64),
+        )
+        priors_zero = CytoSigPriors.from_npz(genes, npz_path, lr_juxt)
+        cfg = PairwiseCytoSigConfig(step_scale=0.5, response_threshold=0.1)
+        rec = np.array([0.0, 4.0, 1.0, 0.5, 2.0, 3.0, 0.0, 4.0])
+        snd = np.array([4.0, 0.0, 1.0, 0.5, 2.0, 3.0, 4.0, 0.0])
+
+        # With juxtacrine_scale=0.0, paracrine message must be bit-for-bit identical (zero dilution)
+        msg_base = PairwiseCytoSigOperator(base_priors, cfg).pairwise_message(rec, snd)
+        msg_zero = PairwiseCytoSigOperator(priors_zero, cfg).pairwise_message(rec, snd)
+        np.testing.assert_allclose(msg_zero, msg_base, rtol=0.0, atol=1e-15)
+
+        # With positive juxtacrine_scale, juxtacrine adds strictly on top of paracrine
+        npz_pos = Path(self.tmp.name) / "juxt_pos.npz"
+        np.savez(
+            npz_pos,
+            genes=np.asarray([g.upper() for g in genes]),
+            cytokines=np.asarray([*base_priors.cytokines, "JAG1"]),
+            response_matrix=resp_juxt,
+            is_juxtacrine=np.asarray([False, False, True]),
+            juxtacrine_scale=np.asarray(0.5, dtype=np.float64),
+        )
+        priors_pos = CytoSigPriors.from_npz(genes, npz_pos, lr_juxt)
+        msg_pos = PairwiseCytoSigOperator(priors_pos, cfg).pairwise_message(rec, snd)
+        self.assertGreater(msg_pos[2], msg_base[2])
+
+    def test_juxtacrine_npz_fail_closed(self) -> None:
+        bad_npz = Path(self.tmp.name) / "bad_juxt.npz"
+        np.savez(
+            bad_npz,
+            genes=np.asarray([g.upper() for g in self.genes]),
+            cytokines=np.asarray(["IFNG", "TNFA"]),
+            response_matrix=self.priors.response_matrix,
+            is_juxtacrine=np.asarray([False, True]),
+            juxtacrine_scale=np.asarray(-0.1, dtype=np.float64),
+        )
+        with self.assertRaises(ValueError):
+            CytoSigPriors.from_npz(self.genes, bad_npz, self.lr)
+
 
 if __name__ == "__main__":
     unittest.main()
