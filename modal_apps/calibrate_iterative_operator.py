@@ -97,7 +97,9 @@ def calibrate_on_gpu(
     gse129486_counts_gz: bytes,
     ens_to_sym: dict[str, str],
     contact_lr_tsv_bytes: bytes | None = None,
+    juxtasig_tsv_bytes: bytes | None = None,
     juxt_cal_counts_gz: bytes | None = None,
+    juxt_cal_dll4_tpm_gz: bytes | None = None,
     response_threshold: float = 0.25,
     epochs: int = 200,
     lr: float = 3e-3,
@@ -285,13 +287,58 @@ def calibrate_on_gpu(
     gene_conf = np.where(known_mask, 1.0, imputed_conf).astype(np.float32)
     final_resp = np.where(known_mask[:, None], Y_full, ens_mean).astype(np.float32)
 
-    # 4b. Propagate externally sourced pure juxtacrine contact ligands (tm=True, secreted=False)
-    # through the separated signaling -> transcriptional GRN cascade (A_grn @ (r + A_sig r + 0.5 A_sig^2 r))
-    # WITHOUT artificial L2-norm inflation, in a separate juxtacrine channel (is_juxtacrine=True).
+    # 4b. Load experimental JuxtaSig signatures (preferred) OR fall back to static OmniPath propagation
     n_base_cyto = n_cyto
     juxt_names: list[str] = []
     juxt_cols: list[np.ndarray] = []
-    if contact_lr_tsv_bytes:
+    juxt_source = "none"
+    if juxtasig_tsv_bytes:
+        juxt_source = "experimental_juxtasig"
+        j_reader_s = csv.reader(io.StringIO(juxtasig_tsv_bytes.decode("utf-8")), delimiter="\t")
+        j_ligands = [c.strip().upper() for c in next(j_reader_s)]
+        j_map: dict[str, np.ndarray] = {}
+        for row in j_reader_s:
+            if len(row) < len(j_ligands) + 1:
+                continue
+            g = row[0].strip().upper()
+            if not g:
+                continue
+            try:
+                vals = np.asarray([float(v) for v in row[1 : len(j_ligands) + 1]], dtype=np.float32)
+            except ValueError:
+                continue
+            if np.all(np.isfinite(vals)):
+                j_map[g] = vals
+        existing_upper = {c.upper() for c in cytokines}
+        keep_lig_idx = [i for i, lig in enumerate(j_ligands) if lig not in existing_upper]
+        if keep_lig_idx:
+            # Expand all_genes if experimental JuxtaSig has strong target genes outside OmniPath/CytoSig
+            extra_genes = sorted(
+                g for g, v in j_map.items() if g not in g_idx and float(np.max(np.abs(v[keep_lig_idx]))) >= 0.15
+            )
+            if extra_genes:
+                n_extra = len(extra_genes)
+                all_genes = [*all_genes, *extra_genes]
+                for k_e, eg in enumerate(extra_genes):
+                    g_idx[eg] = n_genes + k_e
+                n_genes = len(all_genes)
+                known_mask = np.concatenate([known_mask, np.zeros(n_extra, dtype=bool)])
+                gene_conf = np.concatenate([gene_conf, np.ones(n_extra, dtype=np.float32)])
+                final_resp = np.concatenate(
+                    [final_resp, np.zeros((n_extra, n_base_cyto), dtype=np.float32)], axis=0
+                )
+            juxt_names = [j_ligands[i] for i in keep_lig_idx]
+            juxt_mat = np.zeros((n_genes, len(juxt_names)), dtype=np.float32)
+            juxt_measured = np.zeros(n_genes, dtype=bool)
+            for g, v in j_map.items():
+                if g in g_idx:
+                    juxt_mat[g_idx[g]] = v[keep_lig_idx]
+                    juxt_measured[g_idx[g]] = True
+            # Genes experimentally measured in JuxtaSig receive confidence 1.0 if not already CytoSig-known
+            gene_conf = np.where(known_mask | juxt_measured, 1.0, gene_conf).astype(np.float32)
+            juxt_cols = [juxt_mat[:, k] for k in range(len(juxt_names))]
+    elif contact_lr_tsv_bytes:
+        juxt_source = "static_omnipath_grn"
         c_reader_j = csv.DictReader(io.StringIO(contact_lr_tsv_bytes.decode("utf-8")), delimiter="\t")
         lig_to_recs: dict[str, set[str]] = {}
         for row in c_reader_j:
@@ -442,11 +489,125 @@ def calibrate_on_gpu(
     ss_tot = float(np.sum((ho_true - np.mean(ho_true)) ** 2))
     ho_r2 = 1.0 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
 
-    # 5b. External juxtacrine amplitude & kinetics calibration on GSE235637 (immobilized JAG1, 0..24h)
+    # 5a-2. External signaling-load basal attenuation (compositional shift) calibration on GSE129486
+    # Fit on ALL stimulated 2..10h samples with ETD kinetics (1 - exp(-gamma_cal * t)), validate fail-closed on 12..24h
+    full_x0 = log_cpm[:, t0_cols].mean(axis=1)
+    tr_stim_pairs = [
+        (s_col[r["sample"]] - 1, float(r["time"]))
+        for r in meta_rows
+        if r["stimulation"] != "None" and 2.0 <= float(r["time"]) <= 10.0 and r["sample"] in s_col and s_col[r["sample"]] >= 1
+    ]
+    ho_stim_pairs = [
+        (s_col[r["sample"]] - 1, float(r["time"]))
+        for r in meta_rows
+        if r["stimulation"] != "None" and float(r["time"]) >= 12.0 and r["sample"] in s_col and s_col[r["sample"]] >= 1
+    ]
+    basal_attenuation = 0.0
+    basal_metrics: dict[str, float | int | bool] = {}
+    if tr_stim_pairs and ho_stim_pairs:
+        tr_y = log_cpm[:, [c for c, _ in tr_stim_pairs]]
+        tr_k = np.asarray([1.0 - math.exp(-gamma_cal * t_h) for _, t_h in tr_stim_pairs], dtype=np.float64)
+        ho_y = log_cpm[:, [c for c, _ in ho_stim_pairs]]
+        ho_k = np.asarray([1.0 - math.exp(-gamma_cal * t_h) for _, t_h in ho_stim_pairs], dtype=np.float64)
+
+        best_b_att = 0.0
+        best_tr_att_mae = float(np.mean(np.abs(full_x0[:, None] - tr_y)))
+        for b_cand in np.linspace(0.0, 0.05, 101):
+            pred_tr_att = (1.0 - b_cand * tr_k[None, :]) * full_x0[:, None]
+            m = float(np.mean(np.abs(pred_tr_att - tr_y)))
+            if m < best_tr_att_mae - 1e-9:
+                best_tr_att_mae = m
+                best_b_att = float(b_cand)
+
+        ho_att_zero = float(np.mean(np.abs(full_x0[:, None] - ho_y)))
+        ho_att_mae = float(np.mean(np.abs((1.0 - best_b_att * ho_k[None, :]) * full_x0[:, None] - ho_y)))
+        att_passed = bool(best_b_att > 0.0 and ho_att_mae < ho_att_zero)
+        basal_attenuation = best_b_att if att_passed else 0.0
+        basal_metrics = {
+            "gse129486_stim_train_beta_comp": round(best_b_att, 4),
+            "gse129486_stim_heldout_mae": round(ho_att_mae, 6),
+            "gse129486_stim_heldout_zero_mae": round(ho_att_zero, 6),
+            "gse129486_stim_heldout_passed": att_passed,
+            "basal_attenuation_accepted": round(basal_attenuation, 4),
+        }
+
+    # 5b. External juxtacrine amplitude calibration — prefer held-out GSE318807 (DLL4 24h) if provided
     juxt_scale = 0.0
     gamma_juxt = gamma_cal
     juxt_metrics: dict[str, float | int | bool] = {}
-    if juxt_cal_counts_gz is not None and "JAG1" in cytokines:
+
+    def _soft_thr_np(v: np.ndarray, thr: float) -> np.ndarray:
+        return np.sign(v) * np.maximum(np.abs(v) - thr, 0.0) if thr > 0.0 else v
+
+    if juxt_cal_dll4_tpm_gz is not None and "DLL4" in cytokines:
+        dll4_col = cytokines.index("DLL4")
+        d_text = gzip.decompress(juxt_cal_dll4_tpm_gz).decode("utf-8")
+        d_reader = csv.reader(io.StringIO(d_text), delimiter="\t")
+        d_header = next(d_reader)
+        d_col = {h.strip(): i for i, h in enumerate(d_header)}
+        req_cols = ("IgG_NT2_ATCACG", "DLL4_NT2_CAGATC", "IgG_NT3_CGATGT", "DLL4_NT3_ACTTGA")
+        if not all(c in d_col for c in req_cols):
+            raise RuntimeError(f"GSE318807 missing required columns {req_cols}; found {d_header}")
+
+        tr_obs_map: dict[str, list[float]] = {}
+        ho_obs_map: dict[str, list[float]] = {}
+        for row in d_reader:
+            if len(row) <= max(d_col[c] for c in req_cols):
+                continue
+            sym = row[0].strip().upper()
+            if sym not in sym_to_kidx:
+                continue
+            c2 = math.log1p(float(row[d_col["IgG_NT2_ATCACG"]]))
+            t2 = math.log1p(float(row[d_col["DLL4_NT2_CAGATC"]]))
+            c3 = math.log1p(float(row[d_col["IgG_NT3_CGATGT"]]))
+            t3 = math.log1p(float(row[d_col["DLL4_NT3_ACTTGA"]]))
+            tr_obs_map.setdefault(sym, []).append(t2 - c2)
+            ho_obs_map.setdefault(sym, []).append(t3 - c3)
+
+        d_matched = sorted(tr_obs_map.keys())
+        if len(d_matched) < 1000:
+            raise RuntimeError(f"Only {len(d_matched)} GSE318807 genes matched bundle; aborting calibration.")
+        d_drive = np.asarray(
+            [float(kept_resp[sym_to_kidx[s], dll4_col]) * float(kept_conf[sym_to_kidx[s]]) for s in d_matched],
+            dtype=np.float64,
+        )
+        d_tr_y = np.asarray([float(np.mean(tr_obs_map[s])) for s in d_matched], dtype=np.float64)
+        d_ho_y = np.asarray([float(np.mean(ho_obs_map[s])) for s in d_matched], dtype=np.float64)
+
+        k_24 = 1.0 - math.exp(-gamma_cal * 24.0)
+        best_tr_mae = float(np.mean(np.abs(d_tr_y)))
+        best_beta = 0.0
+        for b_cand in np.linspace(0.0, 2.0, 201):
+            pred_tr = k_24 * alpha_cal * _soft_thr_np(b_cand * d_drive, response_threshold)
+            m = float(np.mean(np.abs(pred_tr - d_tr_y)))
+            if m < best_tr_mae - 1e-9:
+                best_tr_mae = m
+                best_beta = float(b_cand)
+
+        ho_pred = k_24 * alpha_cal * _soft_thr_np(best_beta * d_drive, response_threshold)
+        ho_mae_d = float(np.mean(np.abs(ho_pred - d_ho_y)))
+        ho_zero_d = float(np.mean(np.abs(d_ho_y)))
+        ho_corr_d = float(np.corrcoef(d_drive, d_ho_y)[0, 1]) if np.std(d_drive) > 0 and np.std(d_ho_y) > 0 else 0.0
+        active_d = np.abs(best_beta * d_drive) > response_threshold
+        active_corr_d = (
+            float(np.corrcoef(d_drive[active_d], d_ho_y[active_d])[0, 1])
+            if int(active_d.sum()) >= 10
+            else 0.0
+        )
+        passed_ho = bool(best_beta > 0.0 and ho_mae_d < ho_zero_d and ho_corr_d > 0.2)
+        juxt_scale = best_beta if passed_ho else 0.0
+        juxt_metrics = {
+            "gse318807_matched_genes": len(d_matched),
+            "gse318807_train_nt2_beta": round(best_beta, 4),
+            "gse318807_heldout_nt3_mae": round(ho_mae_d, 6),
+            "gse318807_heldout_nt3_zero_mae": round(ho_zero_d, 6),
+            "gse318807_heldout_nt3_corr": round(ho_corr_d, 4),
+            "gse318807_active_targets": int(active_d.sum()),
+            "gse318807_active_corr": round(active_corr_d, 4),
+            "gse318807_heldout_passed": passed_ho,
+            "juxtacrine_scale_accepted": round(juxt_scale, 4),
+        }
+    elif juxt_cal_counts_gz is not None and "JAG1" in cytokines:
         jag1_col = cytokines.index("JAG1")
         j_text = gzip.decompress(juxt_cal_counts_gz).decode("utf-8")
         j_reader = csv.reader(io.StringIO(j_text), delimiter="\t")
@@ -499,8 +660,10 @@ def calibrate_on_gpu(
 
         nz_j = np.abs(j_drive) > 1e-6
         # Grid-search non-negative juxtacrine_scale (relative to alpha_cal) and gamma_juxt on train 2h & 4h (L1 MAE)
-        # Matching PairwiseCytoSigOperator: pred = (1 - exp(-g*t)) * alpha_cal * soft_thr(beta * j_drive)
-        # Note: evaluate both unthresholded linear L1 (on active nz_j targets) and soft-thresholded L1
+        # Structural parity with PairwiseCytoSigOperator: soft-thresholded drive with response_threshold
+        def _soft_thr(v: np.ndarray, thr: float) -> np.ndarray:
+            return np.sign(v) * np.maximum(np.abs(v) - thr, 0.0) if thr > 0.0 else v
+
         best_train_mae = float(np.mean(np.abs(j_obs[:2, nz_j]))) if np.any(nz_j) else 0.0
         best_beta = 0.0
         best_g = gamma_cal
@@ -508,7 +671,7 @@ def calibrate_on_gpu(
             for g_cand in (0.1, 0.25, 0.4, 0.7, 1.0):
                 k_fac = (1.0 - np.exp(-g_cand * j_times[:2, None]))  # (2, 1)
                 for b_cand in np.linspace(0.0, 2.0, 201):
-                    eff = alpha_cal * (b_cand * j_drive[nz_j])
+                    eff = alpha_cal * _soft_thr(b_cand * j_drive[nz_j], response_threshold)
                     pred_tr = k_fac * eff[None, :]
                     mae_tr = float(np.mean(np.abs(pred_tr - j_obs[:2, nz_j])))
                     if mae_tr < best_train_mae - 1e-9:
@@ -516,9 +679,13 @@ def calibrate_on_gpu(
                         best_beta = float(b_cand)
                         best_g = float(g_cand)
 
-        # Held-out 24h validation on active JAG1 transcriptional targets
+        # Held-out 24h validation on active JAG1 transcriptional targets (exact structural parity)
         ho_j_true = j_obs[2, nz_j] if np.any(nz_j) else j_obs[2]
-        ho_j_pred = (1.0 - math.exp(-best_g * 24.0)) * alpha_cal * (best_beta * j_drive[nz_j]) if np.any(nz_j) else np.zeros_like(ho_j_true)
+        ho_j_pred = (
+            (1.0 - math.exp(-best_g * 24.0)) * alpha_cal * _soft_thr(best_beta * j_drive[nz_j], response_threshold)
+            if np.any(nz_j)
+            else np.zeros_like(ho_j_true)
+        )
         ho_j_mae = float(np.mean(np.abs(ho_j_pred - ho_j_true)))
         ho_j_zero_mae = float(np.mean(np.abs(ho_j_true)))
         ho_j_corr = float(np.corrcoef(j_drive[nz_j], ho_j_true)[0, 1]) if np.any(nz_j) and np.std(j_drive[nz_j]) > 0 and np.std(ho_j_true) > 0 else 0.0
@@ -552,6 +719,7 @@ def calibrate_on_gpu(
         gene_confidence=kept_conf,
         alpha_cal=np.asarray(alpha_cal, dtype=np.float64),
         gamma_cal_per_hour=np.asarray(gamma_cal, dtype=np.float64),
+        basal_attenuation=np.asarray(basal_attenuation, dtype=np.float64),
     )
     if juxt_cols:
         save_kwargs["is_juxtacrine"] = is_juxtacrine
@@ -565,6 +733,7 @@ def calibrate_on_gpu(
         "n_kept_genes": len(kept_genes),
         "n_cytokines": n_cyto,
         "n_juxtacrine_ligands": len(juxt_names),
+        "juxtacrine_source": juxt_source,
         "n_dedup_edges": len(edges),
         "cv_pearson_folds": [round(r, 4) for r in val_corrs],
         "cv_pearson_mean": round(mean_cv_r, 4),
@@ -574,6 +743,7 @@ def calibrate_on_gpu(
         "gse129486_heldout_12_24h_mae": round(ho_mae, 5),
         "gse129486_heldout_12_24h_zero_mae": round(ho_zero_mae, 5),
         "gse129486_heldout_12_24h_r2": round(ho_r2, 4),
+        **basal_metrics,
         **juxt_metrics,
         "npz_bytes": npz_buf.getvalue(),
     }
@@ -586,7 +756,9 @@ def main(
     species: str = "mouse",
     out_npz: str = "",
     contact_lr_tsv: str = "",
+    juxtasig_tsv: str = "",
     juxt_cal_counts: str = "",
+    juxt_cal_dll4_tpm: str = "",
     epochs: int = 200,
 ):
     if species not in ("mouse", "human"):
@@ -599,7 +771,9 @@ def main(
     cdir = Path(calibration_dir)
     counts_gz = (cdir / "gene-counts.tsv.gz").read_bytes()
     contact_bytes = Path(contact_lr_tsv).read_bytes() if contact_lr_tsv else None
+    juxtasig_bytes = Path(juxtasig_tsv).read_bytes() if juxtasig_tsv else None
     juxt_cal_bytes = Path(juxt_cal_counts).read_bytes() if juxt_cal_counts else None
+    juxt_dll4_bytes = Path(juxt_cal_dll4_tpm).read_bytes() if juxt_cal_dll4_tpm else None
 
     # Extract Ensembl IDs locally and resolve on CPU (cached on Modal Volume) BEFORE billing GPU
     ens_set: list[str] = []
@@ -621,7 +795,9 @@ def main(
         gse129486_counts_gz=counts_gz,
         ens_to_sym=ens_to_sym,
         contact_lr_tsv_bytes=contact_bytes,
+        juxtasig_tsv_bytes=juxtasig_bytes,
         juxt_cal_counts_gz=juxt_cal_bytes,
+        juxt_cal_dll4_tpm_gz=juxt_dll4_bytes,
         epochs=epochs,
     )
     npz_bytes = res.pop("npz_bytes")

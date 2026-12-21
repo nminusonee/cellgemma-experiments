@@ -53,6 +53,8 @@ class CytoSigPriors:
     is_juxtacrine: np.ndarray | None = None
     # Optional externally calibrated amplitude multiplier for the juxtacrine channel
     juxtacrine_scale: float | None = None
+    # Optional externally calibrated signaling-load-dependent basal attenuation (compositional shift)
+    basal_attenuation: float | None = None
 
     @staticmethod
     def _load_lr_edges(
@@ -162,6 +164,13 @@ class CytoSigPriors:
                     raise ValueError(f"Invalid juxtacrine_scale={val} in {npz_path}")
                 juxtacrine_scale = val
 
+            basal_attenuation = None
+            if "basal_attenuation" in data:
+                val = float(data["basal_attenuation"])
+                if not np.isfinite(val) or val < 0.0 or val >= 0.25:
+                    raise ValueError(f"Invalid basal_attenuation={val} in {npz_path}")
+                basal_attenuation = val
+
         resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
         conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
         for row_i, g_upper in enumerate(src_genes):
@@ -184,6 +193,7 @@ class CytoSigPriors:
             gamma_cal_per_hour=gamma_cal,
             is_juxtacrine=is_juxtacrine,
             juxtacrine_scale=juxtacrine_scale,
+            basal_attenuation=basal_attenuation,
         )
 
     @classmethod
@@ -333,8 +343,8 @@ class PairwiseCytoSigOperator:
                 act[c_idx] = total / len(edges)
         return act
 
-    def pairwise_message(self, receiver: np.ndarray, sender: np.ndarray) -> np.ndarray:
-        """Compute directed experimental delta-expression drive m_{j->i} on receiver from sender."""
+    def _pairwise_message_and_activity(self, receiver: np.ndarray, sender: np.ndarray) -> tuple[np.ndarray, float]:
+        """Compute directed delta-expression drive m_{j->i} and total active signaling load."""
         act = self.cytokine_activity(receiver, sender)
         juxt_mask = self.priors.is_juxtacrine
         if juxt_mask is not None and np.any(juxt_mask):
@@ -343,21 +353,22 @@ class PairwiseCytoSigOperator:
             act_juxt = act[juxt_mask]
             total_para = float(act_para.sum())
             total_juxt = float(act_juxt.sum())
-            if total_para <= 0.0 and total_juxt <= 0.0:
-                return np.zeros(len(self.priors.genes), dtype=np.float64)
+            j_scale = 1.0 if self.priors.juxtacrine_scale is None else float(self.priors.juxtacrine_scale)
+            active_load = total_para + (total_juxt if j_scale > 0.0 else 0.0)
+            if total_para <= 0.0 and (total_juxt <= 0.0 or j_scale <= 0.0):
+                return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
             drive = np.zeros(len(self.priors.genes), dtype=np.float64)
             if total_para > 0.0:
                 w_para = act_para / (self.config.hill_km + total_para)
                 drive += self.priors.response_matrix[:, para_mask] @ w_para
-            if total_juxt > 0.0:
-                j_scale = 1.0 if self.priors.juxtacrine_scale is None else float(self.priors.juxtacrine_scale)
-                if j_scale > 0.0:
-                    w_juxt = act_juxt / (self.config.hill_km + total_juxt)
-                    drive += j_scale * (self.priors.response_matrix[:, juxt_mask] @ w_juxt)
+            if total_juxt > 0.0 and j_scale > 0.0:
+                w_juxt = act_juxt / (self.config.hill_km + total_juxt)
+                drive += j_scale * (self.priors.response_matrix[:, juxt_mask] @ w_juxt)
         else:
             total_act = float(act.sum())
+            active_load = total_act
             if total_act <= 0.0:
-                return np.zeros(len(self.priors.genes), dtype=np.float64)
+                return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
             # Michaelis-Menten / Hill saturation over total incoming cytokine load
             weights = act / (self.config.hill_km + total_act)
             drive = self.priors.response_matrix @ weights
@@ -372,10 +383,18 @@ class PairwiseCytoSigOperator:
                 drive = np.where(np.abs(drive) >= thr, drive, 0.0)
         if self.config.expressed_only:
             drive = np.where(receiver > 0.0, drive, 0.0)
+        return drive, active_load
+
+    def pairwise_message(self, receiver: np.ndarray, sender: np.ndarray) -> np.ndarray:
+        """Compute directed experimental delta-expression drive m_{j->i} on receiver from sender."""
+        drive, active_load = self._pairwise_message_and_activity(receiver, sender)
+        self._last_active_load = active_load
         return drive
 
-    def aggregate_messages(self, states: np.ndarray, adjacency: np.ndarray) -> np.ndarray:
-        """Compute aggregated incoming paracrine drive (N, G) for all N cells."""
+    def _aggregate_messages_and_loads(
+        self, states: np.ndarray, adjacency: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Compute aggregated incoming drive (N, G) and Hill-saturated signaling load (N,)."""
         states = np.asarray(states, dtype=np.float64)
         adjacency = np.asarray(adjacency, dtype=np.float64)
         if states.ndim != 2:
@@ -389,11 +408,23 @@ class PairwiseCytoSigOperator:
             raise ValueError("Non-finite values in states or adjacency")
 
         aggregated = np.zeros((n_cells, n_genes), dtype=np.float64)
+        raw_loads = np.zeros(n_cells, dtype=np.float64)
         for i in range(n_cells):
             for j in range(n_cells):
                 w = adjacency[i, j]
                 if w != 0.0:
-                    aggregated[i] += w * self.pairwise_message(states[i], states[j])
+                    self._last_active_load = 0.0
+                    msg = self.pairwise_message(states[i], states[j])
+                    act_load = float(self._last_active_load)
+                    aggregated[i] += w * msg
+                    if w > 0.0 and act_load > 0.0:
+                        raw_loads[i] += w * act_load
+        loads = raw_loads / (self.config.hill_km + raw_loads)
+        return aggregated, loads
+
+    def aggregate_messages(self, states: np.ndarray, adjacency: np.ndarray) -> np.ndarray:
+        """Compute aggregated incoming paracrine drive (N, G) for all N cells."""
+        aggregated, _ = self._aggregate_messages_and_loads(states, adjacency)
         return aggregated
 
     def equilibrium_target(
@@ -402,7 +433,7 @@ class PairwiseCytoSigOperator:
         adjacency: np.ndarray,
         homeostatic_targets: np.ndarray,
     ) -> np.ndarray:
-        """Compute moving coupled equilibrium x*(x) = clip(b + alpha * W m(x), 0, max_expr)."""
+        """Compute moving coupled equilibrium x*(x) = clip((1 - beta*L(x)) b + alpha * W m(x), 0, max_expr)."""
         states = np.asarray(states, dtype=np.float64)
         homeostatic_targets = np.asarray(homeostatic_targets, dtype=np.float64)
         if homeostatic_targets.shape != states.shape:
@@ -411,6 +442,11 @@ class PairwiseCytoSigOperator:
             )
         if not np.all(np.isfinite(homeostatic_targets)):
             raise ValueError("Non-finite values in homeostatic_targets")
+        beta = 0.0 if self.priors.basal_attenuation is None else float(self.priors.basal_attenuation)
+        if beta > 0.0:
+            agg, loads = self._aggregate_messages_and_loads(states, adjacency)
+            attenuated_base = (1.0 - beta * loads[:, None]) * homeostatic_targets
+            return np.clip(attenuated_base + self.config.step_scale * agg, 0.0, self.config.max_expression)
         agg = self.aggregate_messages(states, adjacency)
         return np.clip(homeostatic_targets + self.config.step_scale * agg, 0.0, self.config.max_expression)
 

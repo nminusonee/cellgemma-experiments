@@ -127,6 +127,55 @@ class PairwiseCytoSigOperatorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             CytoSigPriors.from_npz(self.genes, bad_npz, self.lr)
 
+    def test_basal_attenuation_zero_when_unstimulated_and_active_when_signaled(self) -> None:
+        npz_path = Path(self.tmp.name) / "basal_att.npz"
+        np.savez(
+            npz_path,
+            genes=np.asarray([g.upper() for g in self.genes]),
+            cytokines=np.asarray(["IFNG", "TNFA"]),
+            response_matrix=self.priors.response_matrix,
+            basal_attenuation=np.asarray(0.02, dtype=np.float64),
+        )
+        priors = CytoSigPriors.from_npz(self.genes, npz_path, self.lr)
+        cfg = PairwiseCytoSigConfig(step_scale=0.5, response_threshold=0.1, dynamics_mode="equilibrium_etd")
+        op = PairwiseCytoSigOperator(priors, cfg)
+
+        mel = np.array([0.0, 4.0, 1.0, 0.5, 2.0, 3.0])
+        cd8 = np.array([4.0, 0.0, 1.0, 0.5, 2.0, 3.0])
+        # Zero adjacency -> zero signaling load -> exact homeostatic target (no attenuation)
+        eq_zero = op.equilibrium_target(np.stack([mel, cd8]), np.zeros((2, 2)), np.stack([mel, cd8]))
+        np.testing.assert_allclose(eq_zero, np.stack([mel, cd8]), atol=1e-15)
+
+        # Coupled adjacency -> melanoma receives IFNG load (Housekeeping slightly attenuated), CD8 has 0 load
+        eq_coupled = op.equilibrium_target(
+            np.stack([mel, cd8]), np.array([[0.0, 1.0], [1.0, 0.0]]), np.stack([mel, cd8])
+        )
+        self.assertLess(eq_coupled[0, 5], mel[5])
+        np.testing.assert_allclose(eq_coupled[1], cd8, atol=1e-15)
+
+        # Subclass overriding pairwise_message (like frozen_replay.PermutedSender) must also affect load
+        class ZeroSenderOp(PairwiseCytoSigOperator):
+            def pairwise_message(self, receiver: np.ndarray, sender: np.ndarray) -> np.ndarray:
+                return super().pairwise_message(receiver, np.zeros_like(sender))
+
+        op_zero_snd = ZeroSenderOp(priors, cfg)
+        eq_zero_snd = op_zero_snd.equilibrium_target(
+            np.stack([mel, cd8]), np.array([[0.0, 1.0], [1.0, 0.0]]), np.stack([mel, cd8])
+        )
+        np.testing.assert_allclose(eq_zero_snd[0], mel, atol=1e-15)
+
+        # Fail-closed validation for out-of-range basal_attenuation
+        bad_att = Path(self.tmp.name) / "bad_att.npz"
+        np.savez(
+            bad_att,
+            genes=np.asarray([g.upper() for g in self.genes]),
+            cytokines=np.asarray(["IFNG", "TNFA"]),
+            response_matrix=self.priors.response_matrix,
+            basal_attenuation=np.asarray(0.5, dtype=np.float64),
+        )
+        with self.assertRaises(ValueError):
+            CytoSigPriors.from_npz(self.genes, bad_att, self.lr)
+
 
 if __name__ == "__main__":
     unittest.main()
