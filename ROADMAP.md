@@ -7,16 +7,16 @@
 
 ## Current Status
 
-- **Active Phase:** Phase 7b — Deep Check Remediation Completed (pure zero-override calibrated `etd2_cal_zero_override`: **`9/10`** primary wins + `3/4` 6h secondary; held-out `GSE129486` 12h–24h MAE `0.2590` vs `0.2670` / R² `+0.1184`)
-- **Immediate Next Step:** Commit Phase 7b work locally on `main` (do **not** push to `origin` without explicit user approval), or begin Phase 8 (juxtacrine/contact-dependent ligands and spatial tissue validation).
-- **Last Completed:** **Phase 7b Deep Check Remediation COMPLETED** — Fixed all 4 Deep Check blockers: (1) smooth $C^\infty$ soft-thresholding (`softplus_gate`) + RMS scale norm + smooth receptor-presence weights (`sigmoid`), (2) CPU-cached Modal `mygene` lookup moved off billed GPU, (3) structural calibration parity with real scale-sensitive held-out `GSE129486` 12h–24h MAE `0.2590` vs `0.2670` / R² `+0.1184`, and (4) strict fail-closed validation across all simulator/benchmark modules (`27/27` simulator + `5/5` diagnostics tests passing). Pure zero-override `etd2_cal_zero_override` (`alpha_cal=3.5259` mouse / `3.5246` human directly from `GSE129486`, ZERO manual override) achieves **`9/10`** primary wins (`GSE264477` `3/4` primary + `3/4` 6h, `GSE168405` `2/2`, `GSE359667` `4/4`) with zero step-count drift across `n_steps=2..32`; the earlier `14/14` `step_scale=0.50` run is an exploratory paracrine damping sensitivity check.
+- **Active Phase:** Phase 7b — Deep Check Remediation Completed; Frozen Replay Verification Open (`benchmarks/frozen_replay.py`)
+- **Immediate Next Step:** Run `etd2_cal_zero_override` through the new [frozen replay](benchmarks/PROTOCOL.md#frozen-replay) harness (`benchmarks/frozen_replay.py`) against the stronger `scale99` and PDAC contact-contrast controls introduced in PR #2.
+- **Last Completed:** **Phase 7b Deep Check Remediation COMPLETED** — Fixed all 4 Deep Check blockers (smooth $C^\infty$ soft-thresholding + RMS scale norm + smooth receptor-presence weights, CPU-cached Modal `mygene` lookup off billed GPU, structural calibration parity with scale-sensitive held-out `GSE129486` 12h–24h MAE `0.2590` vs `0.2670` / R² `+0.1184`, and strict fail-closed validation across simulator/benchmark modules; `27/27` simulator + `5/5` diagnostics tests passing). Merged PR #2 (`fd24cca`) adding `frozen_replay.py` and `scale99` controls.
 
 ---
 
 ## Non-Negotiable Constraints
 
 1. **Strict Zero-Leakage (`benchmarks/PROTOCOL.md`):** Never fit, tune, or select parameters on target study outcomes. Predictions must be frozen from $t=0$ expression and public design metadata only, scored across the full measured gene panel in `log1p(RPKM)` (mouse) or `log1p(CPM)` (human).
-2. **Primary Success Gate:** A candidate model is only flagged for follow-up if `benchmarks/compare_replay.py` shows strictly lower primary endpoint MAE than the best uncoupled control (`pooled`, `patient`, `independent`, `direct`) across **every** primary group (`4/4` on `GSE264477`, `2/2` on `GSE168405`).
+2. **Primary Success Gate:** Use frozen predictions and recompute full-panel MAE. Require a strict improvement over every applicable control in each primary group, plus both PDAC contrasts. Historical score tables are descriptive only.
 3. **2-Cell $\to$ $N$-Cell Architecture:** Every interaction operator must be formulated as a directed pairwise message $m_{j \to i} = \phi(x_i, x_j)$ with permutation-invariant neighbor aggregation so 2-population co-culture generalizes directly to $N$-cell spatial graphs.
 4. **Modal Compute (`ananimm052`):** Target Modal workspace `ananimm052` for GPU/heavy workloads. Always clear overriding shell tokens before running Modal CLI/SDK commands:
    ```powershell
@@ -64,7 +64,7 @@
 
 ### Phase 4: Scaling from 2-Cell Co-Culture to $N$-Cell Tissue Simulation
 - [x] Validate permutation-invariant $N$-cell rollout using `PairwiseCytoSigOperator` on spatial ring geometries matching `simulator/lab.html` (`simulator/spatial_rollout.py`, `simulator/test_spatial_rollout.py`, 17/17 simulator tests passing).
-- [x] Run one-way ablations (`first_receives`, `second_receives`) on `GSE264477` and `GSE168405` confirming two-way `exchange` (`6/6`) strictly outperforms both one-way ablations (`3/6` each, `Follow up: no`).
+- [x] Run one-way ablations (`first_receives`, `second_receives`) on `GSE264477` and `GSE168405` under the historical gate. The single-step test cannot establish feedback.
 - [x] Audited `GSE243039` (`benchmarks/GSE243039.samples.tsv`): confirmed single-population stromal-only design (no partner population for two-way co-culture).
 
 ### Phase 5: Freeze, Reproducibility & Release
@@ -77,6 +77,14 @@
 - [x] Commit cleanly on `main` (do **not** push to `origin` until explicit user approval).
 
 ### Phase 6: Stronger Two-Way Coupling, Modal Nonlinear Response & New GEO Generalization
+- [x] Separate freeze from scoring, add scale and partner controls and verify the two archived outcomes.
+- [x] Test direct versus transwell masking with synthetic contact annotations.
+- [ ] Verify PDAC time labels and contact annotations independently of outcomes.
+- [ ] Publish the exact priors, predictions and scores for the two historical candidates where licensing permits. Replay all three studies.
+- [ ] Register a fourth study and lock the model and control hashes before outcomes are accessed.
+
+The entries below record prior runs under the retired gate. Their win counts and interpretations remain unverified.
+
 - [x] **Track A (Multi-Step Reciprocal Feedback & Broader Priors):**
   - Fixed receptor-count dilution (`edge_aggregation="expressed_mean"`) and added multi-step coupled rollout (`rollout(..., n_steps=4)`) in `simulator/pairwise_cytosig.py`; tripled `GSE168405` `epithelial 96h` gain (`-0.00000415` vs `-0.00000146`) while holding `6/6` (`Follow up: yes`).
   - Integrated `PROGENy` (14 canonical signaling pathways, `699,832` OmniPath rows) with `CytoSig` + `OmniPath/CollecTRI`.
@@ -110,9 +118,11 @@
 | 2026-12-20 | `hybrid_lr_sf` (OmniPath L–R + SpatialFormer sign-consensus gate, `|z|>=1.0`, homeostatic base) | `GSE168405` | `0/2` | `+0.000025` (stromal 96h) / `+0.000018` (epithelial 96h) | Halved residual gap to `independent` across 66–92 dual-support genes, confirming static spatial MLM alone lacks temporal $\Delta x$ calibration. |
 | 2026-12-20 | `pairwise_cytosig` (OmniPath L–R $\to$ CytoSig experimental centroids, `step=0.25`, `thr=0.25`, homeostatic base) | `GSE264477` | **`4/4`** | `-0.0000182` (CD8 WT 12h) / **`-0.0000516`** (melanoma OVA 12h) | **PASSED (`Follow up: yes`).** Beat controls on 4/4 primary (`12h`) + 3/4 secondary (`6h`) groups zero-shot; `spearman_delta` = `+0.243` (melanoma OVA). |
 | 2026-12-20 | `pairwise_cytosig` (OmniPath L–R $\to$ CytoSig experimental centroids, `step=0.25`, `thr=0.25`, homeostatic base) | `GSE168405` | **`2/2`** | `-0.0000015` (epithelial 96h) / **`-0.0000396`** (stromal 96h) | **PASSED (`Follow up: yes`).** Beat `independent` on 2/2 primary (`96h`) groups zero-shot; recovered canonical HGF/BMP/FGF2 (stromal$\to$epi) & TNFA/LIF/IL1A (epi$\to$stromal) paracrine axes. |
-| 2026-12-20 | `cytosig_first_receives` (one-way ablation: pop 1 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000275` (CD8 OVA 12h) | `Follow up: no` on both studies; confirms bidirectional signaling is required to improve both populations. |
-| 2026-12-20 | `cytosig_second_receives` (one-way ablation: pop 2 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000516` (melanoma OVA 12h) | `Follow up: no` on both studies; exact mirror of `first_receives`, confirming symmetric two-way `exchange` drives the `6/6` win. |
-| 2026-12-20 | `cytosig_v2` (`expressed_mean`, `n_steps=4` coupled rollout) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000415` (epi 96h, 2.8x better) / `-0.00003631` (macrophage direct) | **`10/10` zero-shot wins** across 3 independent studies; confirmed generalization to unseen mouse PDAC + macrophage direct & transwell co-culture. |
+| 2026-12-20 | `cytosig_first_receives` (one-way ablation: pop 1 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000275` (CD8 OVA 12h) | `Follow up: no` on both studies; the disabled receiver reverts to the independent forecast by construction. |
+| 2026-12-20 | `cytosig_second_receives` (one-way ablation: pop 2 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000516` (melanoma OVA 12h) | `Follow up: no` on both studies; exact mirror of `first_receives`, which does not establish feedback. |
+| 2026-12-20 | `cytosig_v2` (`expressed_mean`, `n_steps=4` coupled rollout) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000415` (epi 96h, 2.8x better) / `-0.00003631` (macrophage direct) | **`10/10` zero-shot wins** across 3 independent studies; both PDAC arms used the same forecast for each population. |
 | 2026-12-20 | `modal_prop` (Modal T4 GPU `CytoSig+PROGENy+OmniPath` 2-hop propagator, CV `r=0.51`) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000220` (epi 96h) / **`-0.00005202`** (melanoma OVA 12h, best yet) | **`10/10` zero-shot wins**; expanded gene coverage by +250–285 genes strictly from external priors with zero target leakage. |
-| 2026-12-21 | `etd2_cal` (exploratory `step_scale=0.50` paracrine damping sensitivity check; Contractive ETD2 + Option B 51-cytokine/7.6k-gene bundle, `norm_scale`) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` (+`4/4` 6h) / `2/2` / `4/4`** | `-0.00000786` (CD8 WT 12h) / **`-0.00007029`** (melanoma OVA 12h) | Exploratory paracrine damping sensitivity check (`step_scale=0.50`): `14/14` across primary & 6h secondary groups (`14x` stronger human epi `-0.00002063`), zero step-count drift (`n_steps=2..32`), `10x_drift=0.0031`. |
-| 2026-12-21 | `etd2_cal_zero_override` (`alpha_cal=3.5259` mouse / `3.5246` human directly from `GSE129486`, ZERO manual override, smooth $C^\infty$ soft-threshold ETD2) | `GSE264477` / `GSE168405` / `GSE359667` | **`9/10` (`3/4` +`3/4` 6h / `2/2` / `4/4`)** | `melanoma OVA 12h = -0.0001171` / `pdac direct = -0.0000792` | Pure zero-override calibrated ETD2 with smooth soft-thresholding, RMS scale norm & smooth receptor-presence weights; held-out `GSE129486` 12h–24h MAE `0.2590` vs `0.2670` (R² `+0.1184`); zero step-count drift across `n_steps=2..32`, `10x_drift = 0.0073–0.0152`. (Earlier `14/14` `step_scale=0.50` run is an exploratory paracrine damping sensitivity check.) |
+| 2026-12-20 | `scale99` (exploratory, PR #2) | `GSE168405` / `GSE264477` | `2/2` and `4/4` vs historical controls | `-0.00000174` to `-0.00549051` | No partner input. All 72 archived uncoupled scores match to rounding. New frozen-replay gate requires beating `scale99`. |
+| 2026-12-20 | `PDAC contact mask` (PR #2) | Synthetic fixture only | N/A | Identical arms without contact annotations | Only transwell changed with the mask. No real PDAC result. |
+| 2026-12-21 | `etd2_cal` (exploratory `step_scale=0.50` paracrine damping sensitivity check; Contractive ETD2 + Option B 51-cytokine/7.6k-gene bundle, `norm_scale`) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` (+`4/4` 6h) / `2/2` / `4/4`** (vs historical controls) | `-0.00000786` (CD8 WT 12h) / **`-0.00007029`** (melanoma OVA 12h) | Exploratory paracrine damping sensitivity check (`step_scale=0.50`): `14/14` across primary & 6h secondary groups (`14x` stronger human epi `-0.00002063`), zero step-count drift (`n_steps=2..32`), `10x_drift=0.0031`. |
+| 2026-12-21 | `etd2_cal_zero_override` (`alpha_cal=3.5259` mouse / `3.5246` human directly from `GSE129486`, ZERO manual override, smooth $C^\infty$ soft-threshold ETD2) | `GSE264477` / `GSE168405` / `GSE359667` | **`9/10` (`3/4` +`3/4` 6h / `2/2` / `4/4`)** (vs historical controls) | `melanoma OVA 12h = -0.0001171` / `pdac direct = -0.0000792` | Pure zero-override calibrated ETD2 with smooth soft-thresholding, RMS scale norm & smooth receptor-presence weights; held-out `GSE129486` 12h–24h MAE `0.2590` vs `0.2670` (R² `+0.1184`); zero step-count drift across `n_steps=2..32`, `10x_drift = 0.0073–0.0152`. Pending `frozen_replay.py` verification vs `scale99`. |

@@ -106,10 +106,27 @@ def compare(study, candidate=None, name="exchange"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--study", choices=STUDIES)
+    parser.add_argument("--bundle", type=Path, help="Frozen replay NPZ (study in manifest)")
+    parser.add_argument("--sha256", help="Digest recorded before opening outcomes")
+    parser.add_argument("--outcome", type=Path)
+    parser.add_argument("--study", choices=(*STUDIES, "GSE359667"))
     parser.add_argument("--model", default="exchange")
     parser.add_argument("--candidate", type=Path, help="Single-model score TSV for --study")
     args = parser.parse_args()
+    if args.bundle or args.outcome or args.sha256:
+        if not (args.bundle and args.outcome and args.sha256) or args.candidate or args.model != "exchange":
+            parser.error("Use --bundle, --sha256 and --outcome together without a score TSV")
+        from frozen_replay import score
+        try:
+            report = score(args.bundle, args.sha256, args.outcome)
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
+        if args.study and args.study != report["metadata"]["study"]:
+            parser.error("Study mismatch")
+        print(json.dumps(report, allow_nan=False, indent=2))
+        return
+    if args.study == "GSE359667":
+        parser.error("PDAC requires --bundle, --sha256 and --outcome")
     if args.candidate and not args.study:
         parser.error("--candidate requires --study")
     studies = [args.study] if args.study else STUDIES
@@ -124,7 +141,7 @@ def main():
     primary = [r for r in rows if r.primary]
     wins = sum(r.better for r in primary)
     print(f"{args.model} improved {wins}/{len(primary)} primary groups. "
-          f"Follow up: {'yes' if wins == len(primary) else 'no'}", file=sys.stderr)
+          "Historical scores only. Follow up: unverified", file=sys.stderr)
 
 
 if __name__ == "__main__":

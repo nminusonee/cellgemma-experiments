@@ -1,0 +1,942 @@
+{
+  "metadata": {
+    "config": {
+      "edge_aggregation": "expressed_mean",
+      "expressed_only": false,
+      "hill_km": 1.0,
+      "max_expression": 20.0,
+      "response_threshold": 0.25,
+      "step_scale": 0.25,
+      "subtract_autocrine": true
+    },
+    "numpy": "2.5.2",
+    "rows": [
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "melanoma",
+        "role": "initial",
+        "sample_id": "GSM8218767",
+        "time_hours": "0"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "melanoma",
+        "role": "initial",
+        "sample_id": "GSM8218768",
+        "time_hours": "0"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "melanoma",
+        "role": "initial",
+        "sample_id": "GSM8218769",
+        "time_hours": "0"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "melanoma",
+        "role": "initial",
+        "sample_id": "GSM8218770",
+        "time_hours": "0"
+      },
+      {
+        "arm": "shared",
+        "patient": "",
+        "population": "CD8",
+        "role": "initial",
+        "sample_id": "GSM8218771",
+        "time_hours": "0"
+      },
+      {
+        "arm": "shared",
+        "patient": "",
+        "population": "CD8",
+        "role": "initial",
+        "sample_id": "GSM8218772",
+        "time_hours": "0"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218773",
+        "time_hours": "6"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218774",
+        "time_hours": "6"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218775",
+        "time_hours": "6"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218776",
+        "time_hours": "6"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218777",
+        "time_hours": "6"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218778",
+        "time_hours": "6"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218779",
+        "time_hours": "6"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218780",
+        "time_hours": "6"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218781",
+        "time_hours": "12"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218782",
+        "time_hours": "12"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218783",
+        "time_hours": "12"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "melanoma",
+        "role": "outcome",
+        "sample_id": "GSM8218784",
+        "time_hours": "12"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218785",
+        "time_hours": "12"
+      },
+      {
+        "arm": "WT",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218786",
+        "time_hours": "12"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218787",
+        "time_hours": "12"
+      },
+      {
+        "arm": "OVA",
+        "patient": "",
+        "population": "CD8",
+        "role": "outcome",
+        "sample_id": "GSM8218788",
+        "time_hours": "12"
+      }
+    ],
+    "seed": 1729,
+    "source_sha256": {
+      "design": "82d594d83460364aaefde4a07ecf9244ae7f4345011937ff227a488b6cd7d4cc",
+      "harness": "b04fbab06fd764a339576b1595127c739faca74939bb22317f031179c60796b7",
+      "initial": "519ad8cf453482b05fa6e0a113658a5bbeedc601c4d655483aaa05dd7c01e872",
+      "metrics": "b01b0b1dbc2740e9915df590f8b860cfb66e2c04e7a101c18159153e9dca36d9",
+      "operator": "38d97bf01335d76ef7eab2560ca6aec946ba52919e932fe4f45487515eb6e6cb",
+      "runner": "0fcfed8224cd3643664c5bf5af351ef00f61de6461c40b1d1e719e50dcd87e5b"
+    },
+    "steps": 4,
+    "study": "GSE264477"
+  },
+  "bundle_sha256": "7224322c43d5899800827c99f343e47a423382681c967c4f79e2f9bdb61fe479",
+  "outcome_sha256": "0eb7c3b68b487959d612eda0892317eebde25e6c55b14e7c1fa20f706a6020e5",
+  "groups": [
+    {
+      "population": "CD8",
+      "arm": "OVA",
+      "hours": 6,
+      "primary": false,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.08922089301723607,
+        "independent": 0.08922089301723607,
+        "scale99": 0.08914150127694573,
+        "direct": 0.17080680023777553
+      },
+      "scale99_delta_legacy": -7.939174029034102e-05,
+      "best_control": "scale99"
+    },
+    {
+      "population": "CD8",
+      "arm": "OVA",
+      "hours": 12,
+      "primary": true,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.10795415259930748,
+        "independent": 0.10795415259930748,
+        "scale99": 0.10756039552603185,
+        "direct": 0.17165894686326705
+      },
+      "scale99_delta_legacy": -0.00039375707327563014,
+      "best_control": "scale99"
+    },
+    {
+      "population": "CD8",
+      "arm": "WT",
+      "hours": 6,
+      "primary": false,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.09328338270348743,
+        "independent": 0.09328338270348743,
+        "scale99": 0.09303234795365625,
+        "direct": 0.16660964289918306
+      },
+      "scale99_delta_legacy": -0.00025103474983118046,
+      "best_control": "scale99"
+    },
+    {
+      "population": "CD8",
+      "arm": "WT",
+      "hours": 12,
+      "primary": true,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.10690557590735358,
+        "independent": 0.10690557590735358,
+        "scale99": 0.10672378051533887,
+        "direct": 0.1690406746354522
+      },
+      "scale99_delta_legacy": -0.00018179539201471084,
+      "best_control": "scale99"
+    },
+    {
+      "population": "melanoma",
+      "arm": "OVA",
+      "hours": 6,
+      "primary": false,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.09199018035415046,
+        "independent": 0.09199018035415046,
+        "scale99": 0.09133874181385691,
+        "direct": 0.15073487460769774
+      },
+      "scale99_delta_legacy": -0.0006514385402935502,
+      "best_control": "scale99"
+    },
+    {
+      "population": "melanoma",
+      "arm": "OVA",
+      "hours": 12,
+      "primary": true,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.10032287398795903,
+        "independent": 0.10032287398795903,
+        "scale99": 0.09936046889854408,
+        "direct": 0.16216418827371515
+      },
+      "scale99_delta_legacy": -0.0009624050894149472,
+      "best_control": "scale99"
+    },
+    {
+      "population": "melanoma",
+      "arm": "WT",
+      "hours": 6,
+      "primary": false,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.08002520129944615,
+        "independent": 0.08002520129944615,
+        "scale99": 0.07964846903311289,
+        "direct": 0.15254439609717238
+      },
+      "scale99_delta_legacy": -0.0003767322663332656,
+      "best_control": "scale99"
+    },
+    {
+      "population": "melanoma",
+      "arm": "WT",
+      "hours": 12,
+      "primary": true,
+      "n": 2,
+      "mean_mae": {
+        "pooled": 0.08109143546362435,
+        "independent": 0.08109143546362435,
+        "scale99": 0.08108969478301678,
+        "direct": 0.14886272123390837
+      },
+      "scale99_delta_legacy": -1.7406806075703773e-06,
+      "best_control": "scale99"
+    }
+  ],
+  "samples": [
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218773",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.07846324012645059,
+          "topk_mae": 0.8699043205446872,
+          "sign_agree": 0.4454080498109851,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.07846324012645059,
+          "topk_mae": 0.8699043205446872,
+          "sign_agree": 0.4454080498109851,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.07812933972586067,
+          "topk_mae": 0.8638676709812639,
+          "sign_agree": 0.75,
+          "topk_sign_agree": 0.504,
+          "spearman_delta": 0.16472683833074575
+        },
+        "direct": {
+          "full_mae": 0.15196702429542852,
+          "topk_mae": 0.8449831598629586,
+          "sign_agree": 0.7158105403602402,
+          "topk_sign_agree": 0.724,
+          "spearman_delta": 0.24329522162607478
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218774",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.0815871624724417,
+          "topk_mae": 0.8598401841184391,
+          "sign_agree": 0.45288525683789194,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.0815871624724417,
+          "topk_mae": 0.8598401841184391,
+          "sign_agree": 0.45288525683789194,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.0811675983403651,
+          "topk_mae": 0.8540146071255205,
+          "sign_agree": 0.7707638425617078,
+          "topk_sign_agree": 0.514,
+          "spearman_delta": 0.19180664763974903
+        },
+        "direct": {
+          "full_mae": 0.15312176789891624,
+          "topk_mae": 0.8644372870926442,
+          "sign_agree": 0.7202857460529242,
+          "topk_sign_agree": 0.728,
+          "spearman_delta": 0.2447334768021771
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218775",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.09191281656156844,
+          "topk_mae": 1.2751134519236624,
+          "sign_agree": 0.44118301089615297,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.09191281656156844,
+          "topk_mae": 1.2751134519236624,
+          "sign_agree": 0.44118301089615297,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.09127549984280928,
+          "topk_mae": 1.277826187856504,
+          "sign_agree": 0.7362686235267957,
+          "topk_sign_agree": 0.176,
+          "spearman_delta": 0.1688956426879802
+        },
+        "direct": {
+          "full_mae": 0.1509995365419757,
+          "topk_mae": 0.9826091703406753,
+          "sign_agree": 0.7201467645096731,
+          "topk_sign_agree": 0.752,
+          "spearman_delta": 0.2588305402055462
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218776",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.09206754414673249,
+          "topk_mae": 1.2811874039590456,
+          "sign_agree": 0.4384033800311319,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.09206754414673249,
+          "topk_mae": 1.2811874039590456,
+          "sign_agree": 0.4384033800311319,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.09140198378490455,
+          "topk_mae": 1.2831829050908792,
+          "sign_agree": 0.7354069379586391,
+          "topk_sign_agree": 0.186,
+          "spearman_delta": 0.17404139590980447
+        },
+        "direct": {
+          "full_mae": 0.15047021267341978,
+          "topk_mae": 0.9842576196526702,
+          "sign_agree": 0.7232321547698466,
+          "topk_sign_agree": 0.746,
+          "spearman_delta": 0.26613109680126973
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218777",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.09274789661857348,
+          "topk_mae": 1.0613980879123293,
+          "sign_agree": 0.45021681120747165,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.09274789661857348,
+          "topk_mae": 1.0613980879123293,
+          "sign_agree": 0.45021681120747165,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.09252523278607591,
+          "topk_mae": 1.0562710286433563,
+          "sign_agree": 0.7466644429619747,
+          "topk_sign_agree": 0.482,
+          "spearman_delta": 0.13678287368204659
+        },
+        "direct": {
+          "full_mae": 0.16599287226622436,
+          "topk_mae": 0.9224727462857185,
+          "sign_agree": 0.7113353346675562,
+          "topk_sign_agree": 0.676,
+          "spearman_delta": 0.19933426295041193
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218778",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.0938188687884014,
+          "topk_mae": 1.0713105919787447,
+          "sign_agree": 0.4500778296642206,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.0938188687884014,
+          "topk_mae": 1.0713105919787447,
+          "sign_agree": 0.4500778296642206,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.09353946312123658,
+          "topk_mae": 1.066934735588329,
+          "sign_agree": 0.7463030909495219,
+          "topk_sign_agree": 0.456,
+          "spearman_delta": 0.13632895046887422
+        },
+        "direct": {
+          "full_mae": 0.16722641353214174,
+          "topk_mae": 0.949487524256753,
+          "sign_agree": 0.7051923504558595,
+          "topk_sign_agree": 0.654,
+          "spearman_delta": 0.18744579440847725
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218779",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.08970426800331774,
+          "topk_mae": 1.0400255301971855,
+          "sign_agree": 0.44551923504558594,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.08970426800331774,
+          "topk_mae": 1.0400255301971855,
+          "sign_agree": 0.44551923504558594,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.08967136670930022,
+          "topk_mae": 1.0394836853738254,
+          "sign_agree": 0.7136146319768735,
+          "topk_sign_agree": 0.358,
+          "spearman_delta": 0.06612311922693329
+        },
+        "direct": {
+          "full_mae": 0.17093314045604058,
+          "topk_mae": 1.060361582365442,
+          "sign_agree": 0.69604736490994,
+          "topk_sign_agree": 0.538,
+          "spearman_delta": 0.15833658773177275
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218780",
+      "time_hours": "6",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.08873751803115439,
+          "topk_mae": 1.045205364799964,
+          "sign_agree": 0.4513286635534801,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.08873751803115439,
+          "topk_mae": 1.045205364799964,
+          "sign_agree": 0.4513286635534801,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.08861163584459122,
+          "topk_mae": 1.0443163620345564,
+          "sign_agree": 0.7332388258839226,
+          "topk_sign_agree": 0.37,
+          "spearman_delta": 0.09762953335156001
+        },
+        "direct": {
+          "full_mae": 0.17068046001951048,
+          "topk_mae": 1.0331127702874388,
+          "sign_agree": 0.6958805870580387,
+          "topk_sign_agree": 0.564,
+          "spearman_delta": 0.1548808369339539
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218781",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.08071886385771372,
+          "topk_mae": 0.9712975200503929,
+          "sign_agree": 0.44385145652657326,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.08071886385771372,
+          "topk_mae": 0.9712975200503929,
+          "sign_agree": 0.44385145652657326,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.0808519886822025,
+          "topk_mae": 0.9693796854825014,
+          "sign_agree": 0.7307093617967534,
+          "topk_sign_agree": 0.348,
+          "spearman_delta": 0.11512535797898041
+        },
+        "direct": {
+          "full_mae": 0.14887130291739084,
+          "topk_mae": 0.9016657603892612,
+          "sign_agree": 0.7208694685345786,
+          "topk_sign_agree": 0.744,
+          "spearman_delta": 0.2680001700917287
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218782",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.08146400706953498,
+          "topk_mae": 0.9594124946953575,
+          "sign_agree": 0.4431009561930176,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.08146400706953498,
+          "topk_mae": 0.9594124946953575,
+          "sign_agree": 0.4431009561930176,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.08132740088383107,
+          "topk_mae": 0.9576702212839086,
+          "sign_agree": 0.7396319768734712,
+          "topk_sign_agree": 0.374,
+          "spearman_delta": 0.142703358016832
+        },
+        "direct": {
+          "full_mae": 0.14885413955042587,
+          "topk_mae": 0.9043414860960609,
+          "sign_agree": 0.7227318212141428,
+          "topk_sign_agree": 0.708,
+          "spearman_delta": 0.27453994176438834
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218783",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.10115153972267896,
+          "topk_mae": 1.527254903088326,
+          "sign_agree": 0.43834778741383146,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.10115153972267896,
+          "topk_mae": 1.527254903088326,
+          "sign_agree": 0.43834778741383146,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.10023621520060924,
+          "topk_mae": 1.5326481276365604,
+          "sign_agree": 0.7365187903046475,
+          "topk_sign_agree": 0.144,
+          "spearman_delta": 0.1888031675174599
+        },
+        "direct": {
+          "full_mae": 0.16234701737207918,
+          "topk_mae": 1.2789590911276958,
+          "sign_agree": 0.7171169668668,
+          "topk_sign_agree": 0.706,
+          "spearman_delta": 0.24864678045620855
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "melanoma",
+      "role": "outcome",
+      "sample_id": "GSM8218784",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.0994942082532391,
+          "topk_mae": 1.510529486630047,
+          "sign_agree": 0.44082165888370023,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.0994942082532391,
+          "topk_mae": 1.510529486630047,
+          "sign_agree": 0.44082165888370023,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.0984847225964789,
+          "topk_mae": 1.5155590054475743,
+          "sign_agree": 0.7430509228374472,
+          "topk_sign_agree": 0.152,
+          "spearman_delta": 0.20234159053847858
+        },
+        "direct": {
+          "full_mae": 0.16198135917535111,
+          "topk_mae": 1.2697961485029203,
+          "sign_agree": 0.7167000222370469,
+          "topk_sign_agree": 0.704,
+          "spearman_delta": 0.24338434378354767
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218785",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.10724585973393912,
+          "topk_mae": 1.2165281482816817,
+          "sign_agree": 0.44579719813208807,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.10724585973393912,
+          "topk_mae": 1.2165281482816817,
+          "sign_agree": 0.44579719813208807,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.10711885616529593,
+          "topk_mae": 1.211841450571603,
+          "sign_agree": 0.7437180342450522,
+          "topk_sign_agree": 0.442,
+          "spearman_delta": 0.13391463247612345
+        },
+        "direct": {
+          "full_mae": 0.16819543001260184,
+          "topk_mae": 1.0292696496156488,
+          "sign_agree": 0.7181732265955081,
+          "topk_sign_agree": 0.658,
+          "spearman_delta": 0.22562897583886973
+        }
+      }
+    },
+    {
+      "arm": "WT",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218786",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.10656529208076804,
+          "topk_mae": 1.2125876775646802,
+          "sign_agree": 0.4412108072048032,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.10656529208076804,
+          "topk_mae": 1.2125876775646802,
+          "sign_agree": 0.4412108072048032,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.10632870486538183,
+          "topk_mae": 1.208950065073505,
+          "sign_agree": 0.7329608627974205,
+          "topk_sign_agree": 0.416,
+          "spearman_delta": 0.12660038656521028
+        },
+        "direct": {
+          "full_mae": 0.16988591925830254,
+          "topk_mae": 1.02832872306879,
+          "sign_agree": 0.7124749833222148,
+          "topk_sign_agree": 0.644,
+          "spearman_delta": 0.2109510711039323
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218787",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.10870532849624372,
+          "topk_mae": 1.258729248290259,
+          "sign_agree": 0.4426562152546142,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.10870532849624372,
+          "topk_mae": 1.258729248290259,
+          "sign_agree": 0.4426562152546142,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.1083182928115752,
+          "topk_mae": 1.2553884973624785,
+          "sign_agree": 0.7297086946853458,
+          "topk_sign_agree": 0.4,
+          "spearman_delta": 0.1225650419018933
+        },
+        "direct": {
+          "full_mae": 0.17026597231384388,
+          "topk_mae": 1.0908820091202671,
+          "sign_agree": 0.715143428952635,
+          "topk_sign_agree": 0.652,
+          "spearman_delta": 0.22677068952215224
+        }
+      }
+    },
+    {
+      "arm": "OVA",
+      "patient": "",
+      "population": "CD8",
+      "role": "outcome",
+      "sample_id": "GSM8218788",
+      "time_hours": "12",
+      "metrics": {
+        "pooled": {
+          "full_mae": 0.10720297670237124,
+          "topk_mae": 1.2440231350161388,
+          "sign_agree": 0.44426840115632643,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "independent": {
+          "full_mae": 0.10720297670237124,
+          "topk_mae": 1.2440231350161388,
+          "sign_agree": 0.44426840115632643,
+          "topk_sign_agree": 0.0,
+          "spearman_delta": null
+        },
+        "scale99": {
+          "full_mae": 0.10680249824048849,
+          "topk_mae": 1.2416394204251955,
+          "sign_agree": 0.7329052701801201,
+          "topk_sign_agree": 0.38,
+          "spearman_delta": 0.1255090669896155
+        },
+        "direct": {
+          "full_mae": 0.1730519214126902,
+          "topk_mae": 1.1177308226477862,
+          "sign_agree": 0.712113631309762,
+          "topk_sign_agree": 0.6,
+          "spearman_delta": 0.2105527052508745
+        }
+      }
+    }
+  ],
+  "direct_minus_transwell": {},
+  "archive_match": true,
+  "primary_groups": 4,
+  "wins": 0,
+  "development_follow_up": false
+}

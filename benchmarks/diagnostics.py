@@ -44,6 +44,8 @@ def load_matrix_tsv(path: Path, units: str | None = None) -> tuple[list[str], li
         header = next(reader)
         sample_ids = header[1:]
         for row in reader:
+            if not row:
+                continue
             genes.append(row[0])
             rows.append([float(v) for v in row[1:]])
     mat = np.asarray(rows, dtype=np.float64).T
