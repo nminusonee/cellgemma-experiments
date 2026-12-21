@@ -421,6 +421,8 @@ def build_juxtasig(
     out_tsv: Path,
     out_qc_json: Path | None = None,
     juxt_geo_p11_dir: Path | None = None,
+    prune_noisy_efna5: bool = False,
+    single_study_weight: float = 1.0,
 ) -> dict:
     """Build JuxtaSig experimental juxtacrine signature matrix (GSE235637 strictly held out)."""
     sig_jag1_252953 = _load_delimited_contrast(
@@ -494,30 +496,34 @@ def build_juxtasig(
     if juxt_geo_p11_dir is not None:
         sig_sema6d_226507, ens_to_sym = _load_gse226507_sema6d_and_ens_map(juxt_geo_p11_dir)
         sig_efna5_165911 = _load_gse165911_efna5(juxt_geo_p11_dir)
-        sig_efna5_u3013 = _load_htseq_dir_contrast(
-            juxt_geo_p11_dir / "GSE138620",
-            ["*U3013_ctrl_1.txt.gz", "*U3013_ctrl_2.txt.gz", "*U3013_ctrl_3.txt.gz"],
-            ["*U3013_treatment_1.txt.gz", "*U3013_treatment_2.txt.gz", "*U3013_treatment_3.txt.gz"],
-            ens_to_sym,
-        )
-        sig_efna5_mda = _load_htseq_dir_contrast(
-            juxt_geo_p11_dir / "GSE138620",
-            ["*MDA_ctrl_1.txt.gz", "*MDA_ctrl_2.txt.gz", "*MDA_ctrl_3.txt.gz"],
-            ["*MDA_treatment_1.txt.gz", "*MDA_treatment_2.txt.gz", "*MDA_treatment_3.txt.gz"],
-            ens_to_sym,
-        )
-        sig_efna5_nc0 = _load_htseq_dir_contrast(
-            juxt_geo_p11_dir / "GSE138622",
-            ["*NC-Empty_1.txt.gz", "*NC-Empty_2.txt.gz", "*NC-Empty_3.txt.gz", "*NC-Empty_4.txt.gz"],
-            ["*NC-0_1.txt.gz", "*NC-0_2.txt.gz", "*NC-0_3.txt.gz", "*NC-0_4.txt.gz"],
-            ens_to_sym,
-        )
-        ligand_studies["EFNA5"] = [
+        efna5_studies: list[tuple[str, dict[str, float]]] = [
             ("GSE165911_CB", sig_efna5_165911),
-            ("GSE138620_U3013", sig_efna5_u3013),
-            ("GSE138620_MDA", sig_efna5_mda),
-            ("GSE138622_NC0", sig_efna5_nc0),
         ]
+        if not prune_noisy_efna5:
+            sig_efna5_u3013 = _load_htseq_dir_contrast(
+                juxt_geo_p11_dir / "GSE138620",
+                ["*U3013_ctrl_1.txt.gz", "*U3013_ctrl_2.txt.gz", "*U3013_ctrl_3.txt.gz"],
+                ["*U3013_treatment_1.txt.gz", "*U3013_treatment_2.txt.gz", "*U3013_treatment_3.txt.gz"],
+                ens_to_sym,
+            )
+            sig_efna5_mda = _load_htseq_dir_contrast(
+                juxt_geo_p11_dir / "GSE138620",
+                ["*MDA_ctrl_1.txt.gz", "*MDA_ctrl_2.txt.gz", "*MDA_ctrl_3.txt.gz"],
+                ["*MDA_treatment_1.txt.gz", "*MDA_treatment_2.txt.gz", "*MDA_treatment_3.txt.gz"],
+                ens_to_sym,
+            )
+            sig_efna5_nc0 = _load_htseq_dir_contrast(
+                juxt_geo_p11_dir / "GSE138622",
+                ["*NC-Empty_1.txt.gz", "*NC-Empty_2.txt.gz", "*NC-Empty_3.txt.gz", "*NC-Empty_4.txt.gz"],
+                ["*NC-0_1.txt.gz", "*NC-0_2.txt.gz", "*NC-0_3.txt.gz", "*NC-0_4.txt.gz"],
+                ens_to_sym,
+            )
+            efna5_studies.extend([
+                ("GSE138620_U3013", sig_efna5_u3013),
+                ("GSE138620_MDA", sig_efna5_mda),
+                ("GSE138622_NC0", sig_efna5_nc0),
+            ])
+        ligand_studies["EFNA5"] = efna5_studies
         ligand_studies["SEMA6D"] = [
             ("GSE226507_iMGL", sig_sema6d_226507),
         ]
@@ -527,10 +533,14 @@ def build_juxtasig(
     qc: dict[str, dict] = {}
     for lig, studies in ligand_studies.items():
         merged, corrs = _merge_consensus(studies)
+        weight = single_study_weight if len(studies) == 1 else 1.0
+        if weight != 1.0:
+            merged = {g: v * weight for g, v in merged.items()}
         merged_by_lig[lig] = merged
         top_up = sorted(merged.items(), key=lambda kv: kv[1], reverse=True)[:5]
         qc[lig] = {
             "n_studies": len(studies),
+            "confidence_weight": round(weight, 4),
             "studies": [n for n, _ in studies],
             "n_genes": len(merged),
             "pairwise_pearson": corrs,
@@ -555,6 +565,8 @@ def build_juxtasig(
         "n_genes": len(kept_rows),
         "ligands": ligands,
         "held_out_calibration_study": "GSE235637",
+        "prune_noisy_efna5": prune_noisy_efna5,
+        "single_study_weight": single_study_weight,
         "per_ligand_qc": qc,
     }
     if out_qc_json is not None:
@@ -568,6 +580,8 @@ def main() -> None:
     p.add_argument("--juxt-geo-dir", type=Path, required=True)
     p.add_argument("--gse252953", type=Path, required=True)
     p.add_argument("--juxt-geo-p11-dir", type=Path, default=None)
+    p.add_argument("--prune-noisy-efna5", action="store_true", help="Exclude noisy 30-min EFNA5 studies (GSE138620, GSE138622)")
+    p.add_argument("--single-study-weight", type=float, default=1.0, help="Confidence weight applied to single-study ligands")
     p.add_argument("--out-tsv", type=Path, required=True)
     p.add_argument("--out-qc-json", type=Path, default=None)
     args = p.parse_args()
@@ -577,6 +591,8 @@ def main() -> None:
         args.out_tsv,
         args.out_qc_json,
         juxt_geo_p11_dir=args.juxt_geo_p11_dir,
+        prune_noisy_efna5=args.prune_noisy_efna5,
+        single_study_weight=args.single_study_weight,
     )
     print(json.dumps(summary, indent=2))
 
