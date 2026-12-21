@@ -86,7 +86,7 @@ class PermutedSender(PairwiseCytoSigOperator):
         return super().pairwise_message(receiver, sender[self.order])
 
 
-def predictions(study, rows, data, priors=None, soluble=None):
+def predictions(study, rows, data, priors=None, soluble=None, config=CONFIG, steps=STEPS):
     pops = STUDY_CONFIG[study]["populations"]
     inputs = [r for r in rows if r["role"] == "initial"]
     outputs = [r for r in rows if r["role"] == "outcome"]
@@ -118,9 +118,9 @@ def predictions(study, rows, data, priors=None, soluble=None):
             active = soluble if arm == "transwell" and soluble is not None else priors
 
             def simulate(other_profile, operator=PairwiseCytoSigOperator):
-                return operator(active, CONFIG).rollout(
+                return operator(active, config).rollout(
                     np.stack([own, other_profile[0]]), np.array([[0., 1.], [1., 0.]]),
-                    n_steps=STEPS, dt=t, homeostatic_targets=np.stack([center, other_profile[1]]),
+                    n_steps=steps, dt=t, homeostatic_targets=np.stack([center, other_profile[1]]),
                     relaxation_rate=1.)[0]
 
             result["candidate"] = simulate(other)
@@ -134,19 +134,52 @@ def predictions(study, rows, data, priors=None, soluble=None):
         yield result
 
 
-def freeze(study, initial, sheet, bundle, centroid=None, lr=None, contact=None):
-    if bool(centroid) != bool(lr) or (contact and (not lr or study != "GSE359667")):
-        raise ValueError("Supply centroid and LR together. Contact annotations require PDAC priors")
+def freeze(
+    study,
+    initial,
+    sheet,
+    bundle,
+    centroid=None,
+    lr=None,
+    contact=None,
+    *,
+    calibrated_npz=None,
+    dynamics_mode=None,
+    normalize_scale=False,
+    step_scale=None,
+    steps=STEPS,
+):
+    if centroid and calibrated_npz:
+        raise ValueError("Supply either centroid or calibrated_npz, not both")
+    has_prior = bool(centroid or calibrated_npz)
+    if has_prior != bool(lr) or (contact and (not lr or study != "GSE359667")):
+        raise ValueError("Supply centroid/calibrated_npz and LR together. Contact annotations require PDAC priors")
     rows = design(study, sheet)
     genes, data = matrix(initial, STUDY_CONFIG[study]["units"],
                          [r["sample_id"] for r in rows if r["role"] == "initial"])
-    priors = CytoSigPriors.from_files(genes, centroid, lr) if lr else None
+    if calibrated_npz:
+        priors = CytoSigPriors.from_npz(genes, calibrated_npz, lr)
+    elif centroid:
+        priors = CytoSigPriors.from_files(genes, centroid, lr)
+    else:
+        priors = None
     if priors is not None and (not any(priors.cytokine_lr_edges) or
                                not np.any(priors.response_matrix) or
                                not np.isfinite(priors.response_matrix).all()):
         raise ValueError("Missing or invalid prior coverage")
+    resolved_scale = (
+        step_scale
+        if step_scale is not None
+        else (priors.alpha_cal if priors is not None and priors.alpha_cal is not None else CONFIG.step_scale)
+    )
+    cfg = replace(
+        CONFIG,
+        dynamics_mode=dynamics_mode or CONFIG.dynamics_mode,
+        normalize_scale=normalize_scale,
+        step_scale=resolved_scale,
+    )
     soluble = soluble_only(priors, contact) if contact else None
-    forecasts = list(predictions(study, rows, data, priors, soluble))
+    forecasts = list(predictions(study, rows, data, priors, soluble, config=cfg, steps=steps))
     arrays = {key: np.stack([item[key] for item in forecasts])
               for key in forecasts[0] if key != "partner_swap"}
     # Some groups have a shared sender. Save a mask so swaps are never counted there.
@@ -155,10 +188,11 @@ def freeze(study, initial, sheet, bundle, centroid=None, lr=None, contact=None):
         arrays["swap_available"] = np.array(["partner_swap" in item for item in forecasts])
     if any(not np.isfinite(a).all() for a in arrays.values()):
         raise ValueError("Nonfinite forecast")
-    sources = dict(initial=initial, design=sheet, centroid=centroid, lr=lr, contact=contact,
-                   harness=Path(__file__), operator=ROOT.parent / "simulator/pairwise_cytosig.py",
+    sources = dict(initial=initial, design=sheet, centroid=centroid, calibrated_npz=calibrated_npz,
+                   lr=lr, contact=contact, harness=Path(__file__),
+                   operator=ROOT.parent / "simulator/pairwise_cytosig.py",
                    metrics=ROOT / "diagnostics.py", runner=ROOT / "run_cytosig_replay.py")
-    meta = dict(study=study, genes=genes, rows=rows, config=asdict(CONFIG), steps=STEPS, seed=SEED,
+    meta = dict(study=study, genes=genes, rows=rows, config=asdict(cfg), steps=steps, seed=SEED,
                 numpy=np.__version__, source_sha256={k: digest(p) for k, p in sources.items() if p})
     with bundle.open("xb") as f:
         np.savez_compressed(f, metadata=json.dumps(meta, sort_keys=True), **arrays)
@@ -184,7 +218,7 @@ def score(bundle, expected, outcome):
     required = {"pooled", "direct", "independent", "scale99"}
     if STUDY_CONFIG[study]["patient_specific"]:
         required.add("patient")
-    if "centroid" in meta["source_sha256"]:
+    if "centroid" in meta["source_sha256"] or "calibrated_npz" in meta["source_sha256"]:
         required.update(["candidate", "sender_permutation"])
         if study != "GSE359667":
             required.add("partner_swap")
@@ -263,9 +297,27 @@ def score(bundle, expected, outcome):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--study", choices=HOURS, required=True)
-    for name in ("initial", "sheet", "bundle", "centroid", "lr", "contact"):
+    for name in ("initial", "sheet", "bundle", "centroid", "calibrated-npz", "lr", "contact"):
         p.add_argument("--" + name, type=Path, required=name in ("initial", "sheet", "bundle"))
-    print(freeze(**vars(p.parse_args())))
+    p.add_argument("--dynamics-mode", choices=("additive", "equilibrium_etd"), default=None)
+    p.add_argument("--normalize-scale", action="store_true")
+    p.add_argument("--step-scale", type=float, default=None)
+    p.add_argument("--steps", type=int, default=STEPS)
+    args = p.parse_args()
+    print(freeze(
+        args.study,
+        args.initial,
+        args.sheet,
+        args.bundle,
+        centroid=args.centroid,
+        lr=args.lr,
+        contact=args.contact,
+        calibrated_npz=args.calibrated_npz,
+        dynamics_mode=args.dynamics_mode,
+        normalize_scale=args.normalize_scale,
+        step_scale=args.step_scale,
+        steps=args.steps,
+    ))
 
 
 if __name__ == "__main__":

@@ -112,3 +112,34 @@ class FrozenReplayTests(unittest.TestCase):
         pin = freeze("GSE359667", self.initial, self.sheet, self.bundle)
         self.write_matrix(self.outcome, [s[0] for s in SAMPLE_SPEC if s[3] == "outcome"])
         self.assertFalse(score(self.bundle, pin, self.outcome)["development_follow_up"])
+
+    def test_calibrated_npz_etd2_round_trip(self):
+        npz = self.d / "calibrated.npz"
+        np.savez_compressed(
+            npz,
+            genes=np.array(["X"]),
+            cytokines=np.array(["L", "M"]),
+            response_matrix=np.array([[2.0, 3.0]], dtype=np.float64),
+            gene_confidence=np.array([1.0], dtype=np.float64),
+            alpha_cal=np.array(0.5, dtype=np.float64),
+            gamma_cal_per_hour=np.array(0.9, dtype=np.float64),
+        )
+        pin = freeze(
+            "GSE359667",
+            self.initial,
+            self.sheet,
+            self.bundle,
+            lr=self.lr,
+            contact=self.contact,
+            calibrated_npz=npz,
+            dynamics_mode="equilibrium_etd",
+            normalize_scale=True,
+            steps=8,
+        )
+        self.write_matrix(self.outcome, [s[0] for s in SAMPLE_SPEC if s[3] == "outcome"])
+        result = score(self.bundle, pin, self.outcome)
+        self.assertEqual(result["metadata"]["config"]["dynamics_mode"], "equilibrium_etd")
+        self.assertEqual(result["metadata"]["config"]["step_scale"], 0.5)
+        self.assertIn("calibrated_npz", result["metadata"]["source_sha256"])
+        for c in result["direct_minus_transwell"].values():
+            self.assertGreater(c["max_abs_prediction"], 0.0)

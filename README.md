@@ -12,11 +12,7 @@ The current benchmarks cover baseline predictions, synthetic tests, and a zero-s
 
 ### Current benchmark status
 
-**Phase 6 is open for verification.** Scaling the independent prediction by 0.99
-improved all six available primary groups against the historical controls. This
-exploratory result uses no communication between populations. The original
-10/10 claim awaits replay with archived priors and full-precision predictions.
-Single-step one-way ablations cannot establish reciprocal feedback.
+**Phase 8 frozen-replay audit is complete (`development_follow_up == False`).** `benchmarks/frozen_replay.py` now supports backward-compatible `--calibrated-npz` and `--dynamics-mode equilibrium_etd` scoring alongside `benchmarks/build_contact_priors.py` (OmniPath `intercell` `plasma_membrane_transmembrane=True & secreted=False` pure juxtacrine priors: 271 mouse / 500 human pairs). In tamper-evident frozen replays (`archive_match == True` on `GSE264477` and `GSE168405`), `etd2_cal_zero_override` beat `sender_permutation` on `7/10` primary groups (including `4/4` on `GSE359667`) and beat `scale99` (`0.99 * independent`) on `2/10` (`GSE264477 melanoma WT 12h`, `GSE359667 pdac transwell 24h`), while uncalibrated juxtacrine contact priors (`etd2_juxtacrine`, +85 mouse / +92 human ligands) had `max_abs_prediction = 0.36–1.01` and `mae > null_mae`. Both models therefore remain `development_follow_up == False` across all 3 studies.
 
 Use the [frozen replay protocol](benchmarks/PROTOCOL.md#frozen-replay) for new
 experiments. The [control reports](benchmarks/reports/) record all sample
@@ -35,12 +31,9 @@ These are previously reported results under the original controls. The old follo
 | `GSE168405` | `cytosig_first_receives` (epithelial only) | `1/2` | `no` | `-0.0000015` / `0.0000000` |
 | `GSE168405` | `cytosig_second_receives` (stromal only) | `1/2` | `no` | `-0.0000396` / `0.0000000` |
 
-### Phase 7: Contractive ETD2 + Option B Modal Bundle (`etd2_cal`)
+### Phase 7–8: Contractive ETD2, Modal Calibration & Frozen-Replay Audit
 
-`simulator/pairwise_cytosig.py` and `simulator/spatial_rollout.py` implement a contractive equilibrium-seeking ETD2 coupled ODE with scale-normalized L–R engagement, paired with the Option B Modal GPU external-calibration bundle (`modal_apps/calibrate_iterative_operator.py`: 51 cytokines, ~7.6k genes with 5-fold uncertainty gating, calibrated against external `GSE129486` time-series). Evaluated via `benchmarks/benchmark_iterative_rollout.py`:
-
-- **`14/14` strictly zero-shot wins** across all primary and secondary groups (`GSE264477` `4/4` primary + `4/4` 6h secondary; `GSE168405` `2/2` with `-0.0000206` epithelial / `-0.0000437` stromal; `GSE359667` `4/4` direct & transwell PDAC + macrophage).
-- **Zero step-count drift** across `n_steps = 2..32` (replacing additive rollout drift; verified in `simulator/test_iterative_stability.py`).
+`simulator/pairwise_cytosig.py` and `simulator/spatial_rollout.py` implement a contractive equilibrium-seeking ETD2 coupled ODE with scale-normalized L–R engagement, paired with the Option B Modal GPU external-calibration bundle (`modal_apps/calibrate_iterative_operator.py`: 51 cytokines, ~7.6k genes with 5-fold uncertainty gating, calibrated against external `GSE129486` time-series). Under historical uncoupled controls (`benchmarks/benchmark_iterative_rollout.py`), the exploratory damped bundle scored `14/14` (`n_steps = 2..32` step-count invariant; verified in `simulator/test_iterative_stability.py`), while the zero-override calibrated bundle (`etd2_cal_zero_override`) scored `9/10` vs historical controls and **`2/10` vs `scale99`** (`7/10` vs `sender_permutation`, `development_follow_up == False`) in `benchmarks/frozen_replay.py` (`--calibrated-npz` + `--dynamics-mode equilibrium_etd`). Pure juxtacrine contact priors built via `benchmarks/build_contact_priors.py` await external amplitude calibration before re-testing `direct - transwell` contrasts.
 
 ### Reproduce `pairwise_cytosig`
 

@@ -90,6 +90,7 @@ def calibrate_on_gpu(
     gse129486_meta_gz: bytes,
     gse129486_counts_gz: bytes,
     ens_to_sym: dict[str, str],
+    contact_lr_tsv_bytes: bytes | None = None,
     response_threshold: float = 0.25,
     epochs: int = 200,
     lr: float = 3e-3,
@@ -266,6 +267,51 @@ def calibrate_on_gpu(
     gene_conf = np.where(known_mask, 1.0, imputed_conf).astype(np.float32)
     final_resp = np.where(known_mask[:, None], Y_full, ens_mean).astype(np.float32)
 
+    # 4b. Propagate externally sourced pure juxtacrine contact ligands (tm=True, secreted=False)
+    # through the signed OmniPath/CollecTRI graph A_sp so transwell masking has genuine contact targets.
+    juxt_names: list[str] = []
+    juxt_cols: list[np.ndarray] = []
+    if contact_lr_tsv_bytes:
+        c_reader_j = csv.DictReader(io.StringIO(contact_lr_tsv_bytes.decode("utf-8")), delimiter="\t")
+        lig_to_recs: dict[str, set[str]] = {}
+        for row in c_reader_j:
+            lig = (row.get("ligand") or "").strip().upper()
+            rec = (row.get("receptor") or "").strip().upper()
+            src = (row.get("source") or "").strip()
+            if lig and rec and src and lig != rec:
+                lig_to_recs.setdefault(lig, set()).add(rec)
+        existing_upper = {c.upper() for c in cytokines}
+        # Scale juxtacrine columns conservatively to median CytoSig column L2 norm * mean_cv_r
+        cyto_norms = np.linalg.norm(Y_full[known_mask], axis=0)
+        ref_norm = float(np.median(cyto_norms[cyto_norms > 0])) if np.any(cyto_norms > 0) else 1.0
+        for lig in sorted(lig_to_recs):
+            if lig in existing_upper:
+                continue
+            rec_indices = [g_idx[r] for r in lig_to_recs[lig] if r in g_idx]
+            if not rec_indices:
+                continue
+            seed_j = torch.zeros((n_genes, 1), dtype=torch.float32, device=device)
+            for r_i in rec_indices:
+                seed_j[r_i, 0] = 1.0 / math.sqrt(len(rec_indices))
+            with torch.no_grad():
+                p1 = torch.sparse.mm(A_sp, seed_j)
+                p2 = torch.sparse.mm(A_sp, p1)
+                vec = (p1 + 0.5 * p2).squeeze(1).cpu().numpy()
+            vnorm = float(np.linalg.norm(vec))
+            if vnorm <= 1e-6:
+                continue
+            # Conservative zero-shot scaling (0.25 * mean_cv_r * ref_norm) to avoid juxtacrine noise
+            vec = (vec / vnorm) * (0.25 * max(mean_cv_r, 0.0) * ref_norm)
+            if float(np.max(np.abs(vec))) >= response_threshold:
+                juxt_names.append(lig)
+                juxt_cols.append(vec.astype(np.float32))
+
+    if juxt_cols:
+        juxt_mat = np.stack(juxt_cols, axis=1)  # (n_genes, n_juxt)
+        final_resp = np.concatenate([final_resp, juxt_mat], axis=1)
+        cytokines = [*cytokines, *juxt_names]
+        n_cyto = len(cytokines)
+
     keep = known_mask | (np.max(np.abs(final_resp), axis=1) >= response_threshold)
     kept_genes = [all_genes[i] for i in range(n_genes) if keep[i]]
     kept_resp = final_resp[keep]
@@ -400,6 +446,7 @@ def calibrate_on_gpu(
         "n_known_genes": int(known_mask.sum()),
         "n_kept_genes": len(kept_genes),
         "n_cytokines": n_cyto,
+        "n_juxtacrine_ligands": len(juxt_names),
         "n_dedup_edges": len(edges),
         "cv_pearson_folds": [round(r, 4) for r in val_corrs],
         "cv_pearson_mean": round(mean_cv_r, 4),
@@ -419,6 +466,7 @@ def main(
     calibration_dir: str,
     species: str = "mouse",
     out_npz: str = "",
+    contact_lr_tsv: str = "",
     epochs: int = 200,
 ):
     if species not in ("mouse", "human"):
@@ -430,6 +478,7 @@ def main(
     pdir = Path(prior_dir)
     cdir = Path(calibration_dir)
     counts_gz = (cdir / "gene-counts.tsv.gz").read_bytes()
+    contact_bytes = Path(contact_lr_tsv).read_bytes() if contact_lr_tsv else None
 
     # Extract Ensembl IDs locally and resolve on CPU (cached on Modal Volume) BEFORE billing GPU
     with gzip.open(io.BytesIO(counts_gz), "rt", encoding="utf-8") as f:
@@ -445,6 +494,7 @@ def main(
         gse129486_meta_gz=(cdir / "metadata.tsv.gz").read_bytes(),
         gse129486_counts_gz=counts_gz,
         ens_to_sym=ens_to_sym,
+        contact_lr_tsv_bytes=contact_bytes,
         epochs=epochs,
     )
     npz_bytes = res.pop("npz_bytes")
