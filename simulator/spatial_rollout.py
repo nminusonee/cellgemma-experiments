@@ -93,14 +93,20 @@ def simulate_tissue(
     radius: float = 1.5,
     steps: int = 2,
     dt: float = 0.5,
+    relaxation_rate: float = 1.0,
 ) -> SpatialSimulationResult:
     """Roll out an N-cell spatial tissue for `steps` coupled iterations."""
     states = np.asarray(initial_states, dtype=np.float64)
     adj = build_spatial_adjacency(coords, radius=radius)
-    traj = np.empty((steps + 1, *states.shape), dtype=np.float64)
-    traj[0] = states
-    for t in range(steps):
-        traj[t + 1] = operator.step(traj[t], adj, dt=dt)
+    traj = operator.rollout(
+        states,
+        adj,
+        n_steps=steps,
+        dt=steps * dt,
+        homeostatic_targets=states,
+        relaxation_rate=relaxation_rate if operator.config.dynamics_mode == "equilibrium_etd" else 0.0,
+        return_trajectory=True,
+    )
     return SpatialSimulationResult(
         trajectory=traj,
         adjacency=adj,

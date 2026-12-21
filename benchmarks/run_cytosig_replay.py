@@ -47,13 +47,17 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--prior-dir", type=Path, required=True)
     parser.add_argument("--cytosig-tsv", type=Path, default=None)
+    parser.add_argument("--calibrated-npz", type=Path, default=None)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--predictions-out", type=Path, default=None)
     parser.add_argument("--model", default="pairwise_cytosig")
     parser.add_argument("--dynamics", choices=("exchange", "first_receives", "second_receives"), default="exchange")
+    parser.add_argument("--dynamics-mode", choices=("additive", "equilibrium_etd"), default="additive")
+    parser.add_argument("--integrator", choices=("etd1", "etd2"), default="etd2")
     parser.add_argument("--step-scale", type=float, default=0.25)
     parser.add_argument("--response-threshold", type=float, default=0.25)
     parser.add_argument("--edge-aggregation", choices=("mean", "expressed_mean", "max"), default="mean")
+    parser.add_argument("--normalize-scale", action="store_true")
     parser.add_argument("--n-steps", type=int, default=1)
     parser.add_argument("--expressed-only", action="store_true")
     args = parser.parse_args()
@@ -73,12 +77,19 @@ def main() -> None:
         raise ValueError("Gene panel mismatch")
 
     sp = cfg["species"]
-    cytosig_path = args.cytosig_tsv if args.cytosig_tsv is not None else args.prior_dir / "cytosig_centroid.tsv"
-    priors = CytoSigPriors.from_files(
-        init_genes,
-        cytosig_path,
-        args.prior_dir / f"omnipath_lr_{sp}.tsv",
-    )
+    if args.calibrated_npz is not None:
+        priors = CytoSigPriors.from_npz(
+            init_genes,
+            args.calibrated_npz,
+            args.prior_dir / f"omnipath_lr_{sp}.tsv",
+        )
+    else:
+        cytosig_path = args.cytosig_tsv if args.cytosig_tsv is not None else args.prior_dir / "cytosig_centroid.tsv"
+        priors = CytoSigPriors.from_files(
+            init_genes,
+            cytosig_path,
+            args.prior_dir / f"omnipath_lr_{sp}.tsv",
+        )
     active_cyto_count = sum(1 for e in priors.cytokine_lr_edges if e)
     matched_genes = int(np.any(priors.response_matrix != 0.0, axis=1).sum())
     print(
@@ -94,6 +105,9 @@ def main() -> None:
             response_threshold=args.response_threshold,
             expressed_only=args.expressed_only,
             edge_aggregation=args.edge_aggregation,
+            normalize_scale=args.normalize_scale,
+            dynamics_mode=args.dynamics_mode,
+            integrator=args.integrator,
         ),
     )
 
@@ -167,7 +181,7 @@ def main() -> None:
             pair_key = f"{arm}|{pat}|{pop}<-{arm}|{pat}|{partner}"
 
             time_frac = hours / max_hours
-            if args.n_steps > 1:
+            if args.n_steps > 1 or args.dynamics_mode == "equilibrium_etd":
                 adj = np.array(
                     [
                         [0.0, 1.0 if args.dynamics in ("exchange", "first_receives") else 0.0],
@@ -180,7 +194,7 @@ def main() -> None:
                 final_states = op.rollout(
                     states0,
                     adj,
-                    n_steps=args.n_steps,
+                    n_steps=max(args.n_steps, 1),
                     dt=time_frac,
                     homeostatic_targets=targets,
                     relaxation_rate=1.0,

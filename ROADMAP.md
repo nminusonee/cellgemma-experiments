@@ -7,9 +7,9 @@
 
 ## Current Status
 
-- **Active Phase:** Phase 6 — Completed (`10/10` zero-shot wins across 3 independent real co-culture studies)
-- **Immediate Next Step:** Commit Phase 6 work on `main` (and push to `origin` upon explicit user approval), or begin Phase 7 (e.g., larger perturbation atlas / contact-dependent juxtacrine priors).
-- **Last Completed:** **Phase 6 COMPLETED (Tracks A, B, D)** — Added multi-step coupled rollout (`n_steps=4`) + expressed-receptor weighting (`Track A`), trained a zero-leakage `CytoSig + PROGENy + OmniPath` 2-hop graph propagator on Modal T4 GPU (`ananimm052`, 5-fold CV Pearson `r=0.506` mouse / `0.509` human, `Track B`), and imported & evaluated a 3rd real two-population GEO co-culture study (`GSE359667`, mouse PDAC mT3 + BMDM macrophages, direct & transwell, `26,188` genes, `Track D`), achieving **`10/10`** zero-shot primary wins across all 3 studies.
+- **Active Phase:** Phase 7 — Completed (**`14/14`** zero-shot wins across all primary & secondary groups in 3 real co-culture studies; zero step-count blowup)
+- **Immediate Next Step:** Commit Phase 7 work on `main` (and push to `origin` upon explicit user approval), or begin Phase 8 (smooth soft-thresholding for strict $L_{\text{fb}} < 1$ + juxtacrine/contact-dependent ligands).
+- **Last Completed:** **Phase 7 COMPLETED** — Implemented contractive equilibrium-seeking ETD1/ETD2 coupled ODE + scale-normalized L–R engagement + Jacobian Lipschitz estimator (`simulator/pairwise_cytosig.py`, `22/22` simulator tests passing), ran Option B Modal GPU calibration (`modal_apps/calibrate_iterative_operator.py`: 51 cytokines, `7,606` genes, 5-fold uncertainty gating, `GSE129486` held-out `12h` Pearson `r = 0.654`), and verified **`14/14`** zero-shot wins (`GSE264477` `4/4` primary + `4/4` 6h secondary, `GSE168405` `2/2` with 14x stronger epithelial gain, `GSE359667` `4/4`) with zero drift across `n_steps = 2..32`.
 
 ---
 
@@ -87,6 +87,12 @@
   - Downloaded, SHA-256 hashed, and partitioned `GSE359667` (mouse PDAC mT3 + BMDM macrophages, `26,188` genes, direct & transwell co-culture) via `benchmarks/import_pdac_macrophage.py`.
   - Achieved **`4/4`** strictly zero-shot wins on both `cytosig_v2` and `modal_prop`.
 
+### Phase 7: Stable Iterative Two-Way Calibration (Contractive ETD2 + Option B External Modal Calibration)
+- [x] **Step 1 (Medium):** Reformulated `simulator/pairwise_cytosig.py` & `simulator/spatial_rollout.py` with contractive equilibrium-seeking ETD1/ETD2 coupled ODE, scale-normalized L–R engagement, per-gene confidence gating, and `estimate_feedback_lipschitz(...)`.
+- [x] **Step 2 (Low):** Added `simulator/test_iterative_stability.py` proving 100-step boundedness vs. additive blowup, quadratic ETD2 step-size convergence, $L_{\text{fb}} < 1$, Markov chaining consistency, and scale invariance (`22/22` simulator tests passing).
+- [x] **Step 3–4 (Low -> Medium):** Option B — Fetched external 9-timepoint cytokine RNA-seq `GSE129486` (`175` samples, `0..24h`) + expanded CytoSig (`6,467` genes $\times$ `51` cytokines) and ran `modal_apps/calibrate_iterative_operator.py` on Modal Tesla T4 GPU (`ananimm052`): `7,606` mouse / `7,560` human genes with 5-fold epistemic uncertainty gating, held-out `GSE129486` `12h` Pearson `r = 0.654`, $\gamma_{\text{cal}} \approx 0.41\text{ hr}^{-1}$.
+- [x] **Step 5–6 (Low):** Added `benchmarks/benchmark_iterative_rollout.py` and verified **`14/14`** zero-shot wins (`GSE264477` `4/4` primary + `4/4` 6h secondary, `GSE168405` `2/2`, `GSE359667` `4/4`) with zero step-count drift (`n_steps = 2..32` identical to 7 decimal places) and bounded 10x long-horizon rollout (`10x_drift = 0.0031`).
+
 ---
 
 ## Experiment Ledger
@@ -108,3 +114,4 @@
 | 2026-12-20 | `cytosig_second_receives` (one-way ablation: pop 2 only) | `GSE264477` / `GSE168405` | `2/4` / `1/2` | `0.0000000` (unreceived pop) / `-0.0000516` (melanoma OVA 12h) | `Follow up: no` on both studies; exact mirror of `first_receives`, confirming symmetric two-way `exchange` drives the `6/6` win. |
 | 2026-12-20 | `cytosig_v2` (`expressed_mean`, `n_steps=4` coupled rollout) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000415` (epi 96h, 2.8x better) / `-0.00003631` (macrophage direct) | **`10/10` zero-shot wins** across 3 independent studies; confirmed generalization to unseen mouse PDAC + macrophage direct & transwell co-culture. |
 | 2026-12-20 | `modal_prop` (Modal T4 GPU `CytoSig+PROGENy+OmniPath` 2-hop propagator, CV `r=0.51`) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` / `2/2` / `4/4`** | `-0.00000220` (epi 96h) / **`-0.00005202`** (melanoma OVA 12h, best yet) | **`10/10` zero-shot wins**; expanded gene coverage by +250–285 genes strictly from external priors with zero target leakage. |
+| 2026-12-21 | `etd2_cal` (Contractive ETD2 equilibrium ODE + Option B Modal 51-cytokine/7.6k-gene uncertainty bundle, `step=0.50`, `norm_scale`) | `GSE264477` / `GSE168405` / `GSE359667` | **`4/4` (+`4/4` 6h) / `2/2` / `4/4`** | `-0.00000786` (CD8 WT 12h) / **`-0.00007029`** (melanoma OVA 12h, new best) | **`14/14` zero-shot wins** across all primary & 6h secondary groups (`14x` stronger human epi `-0.00002063`); **zero step-count drift** (`n_steps=2..32` identical to 7 decimals), bounded 10x rollout (`10x_drift=0.0031`). |

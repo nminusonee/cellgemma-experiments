@@ -23,6 +23,13 @@ Evaluated strictly zero-shot from $t=0$ expression and public design metadata ac
 | `GSE168405` | `cytosig_first_receives` (epithelial only) | `1/2` | `no` | `-0.0000015` / `0.0000000` |
 | `GSE168405` | `cytosig_second_receives` (stromal only) | `1/2` | `no` | `-0.0000396` / `0.0000000` |
 
+### Phase 7: Contractive ETD2 + Option B Modal Bundle (`etd2_cal`)
+
+`simulator/pairwise_cytosig.py` and `simulator/spatial_rollout.py` implement a contractive equilibrium-seeking ETD2 coupled ODE with scale-normalized L–R engagement, paired with the Option B Modal GPU external-calibration bundle (`modal_apps/calibrate_iterative_operator.py`: 51 cytokines, ~7.6k genes with 5-fold uncertainty gating, calibrated against external `GSE129486` time-series). Evaluated via `benchmarks/benchmark_iterative_rollout.py`:
+
+- **`14/14` strictly zero-shot wins** across all primary and secondary groups (`GSE264477` `4/4` primary + `4/4` 6h secondary; `GSE168405` `2/2` with `-0.0000206` epithelial / `-0.0000437` stromal; `GSE359667` `4/4` direct & transwell PDAC + macrophage).
+- **Zero step-count drift** across `n_steps = 2..32` (replacing additive rollout drift; verified in `simulator/test_iterative_stability.py`).
+
 ### Reproduce `pairwise_cytosig`
 
 ```sh
