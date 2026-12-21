@@ -7,8 +7,8 @@
 
 ## Current Status
 
-- **Active Phase:** Phase 13 COMPLETED — Exploratory Prospective Evaluation of Pre-Registered 4th Study (`GSE264276`)
-- **Immediate Next Step:** **Go/No-Go Gate 13 (Awaiting Decision):** Opened pre-registered `GSE264276` (mouse primary `HSC` + `ICO` 3D Matrigel direct co-culture, Day 7 / `168h`, `35,624` genes) under strict zero-leakage frozen replay (`FROZEN_BUNDLE_SHA256 = 8ff96bd729c2620cfe3d7ed41275f26d4239fed2abe84b02a7281b9160d6338c` locked before scoring `outcome.tsv`): `wins = 0/2` full-gate (`development_follow_up == False`), beating `independent` & `pooled` on `2/2`, `scale99` on `1/2` (`HSC`: `0.256059` vs `0.256091`), and `sender_permutation` on `1/2` (`ICO`: `0.116507` vs `0.116528`). Notably, the `direct` `(own + partner)/2` mixture control beat `independent` by `-0.0536` on FACS-sorted `tdTomato-` `HSC` (`0.202433` vs `0.257271`), confirming the pre-registered FACS separation caveat. Across all 4 studies (`12` primary groups), Phase 12 `etd2` holds **`8/12` vs `scale99`**, `6/12` vs `sender_permutation`, `11/12` vs `independent`, and `3/12` full-gate wins.
+- **Active Phase:** Phase 14 IN PROGRESS — Receiver-State-Conditioned Neural Response Model (Detached Modal L4 `ananimm052`)
+- **Immediate Next Step:** Wait for detached Modal app `cell-replay-neural-response` (`modal_apps/train_neural_response.py`, Volume `cell-replay-phase14-data`) to finish Stage 1 (Tahoe-100M / external perturbation corpus prep) & Stage 2 (L4 GPU pretraining + 5-fold residual training + fail-closed calibration), then pull `/artifacts/neural_response_phase14_{mouse,human}.npz` and run tamper-evident frozen-replay evaluation across all 4 studies (`GSE264477`, `GSE168405`, `GSE359667`, `GSE264276`).
 - **Last Completed:** **Phase 13 COMPLETED (Prospective `GSE264276` Benchmark Opening & Frozen-Replay Scoring)**:
   - Implemented `benchmarks/import_hsc_ico.py` (`35,667` Kallisto rows $\to$ `35,624` unique `gene_name` symbols via exact count summation of 40 duplicate symbols, `n = 3` per arm, excluding `HSC_day0` and `HSC_plasticmonoculture_day7` per pre-registration) and registered `GSE264276` in `benchmarks/run_cytosig_replay.py` and `benchmarks/frozen_replay.py`.
   - Froze predictions with the locked Phase 12 mouse bundle (`cytosig_phase12_mouse.npz`, `e07ea524...`, `--dynamics-mode equilibrium_etd --normalize-scale`, zero manual override) and recorded `FROZEN_BUNDLE_SHA256 = 8ff96bd7...` in [docs/PREREGISTRATION_GSE264276.md](./docs/PREREGISTRATION_GSE264276.md) **before** scoring `outcome.tsv`.
@@ -145,6 +145,11 @@ The entries below record prior runs under the retired gate. Their win counts and
 - [x] **Step 13.2:** Downloaded `GSE264276_Count_QC-raw-count_tab.txt.gz` (`84a15a29...`), verified sample mapping from `GSE264276_series_matrix.txt.gz`, partitioned `35,624` unique genes into `initial.tsv` / `outcome.tsv` / `samples.tsv`, and froze Phase 12 predictions (`FROZEN_BUNDLE_SHA256 = 8ff96bd7...`) into `docs/PREREGISTRATION_GSE264276.md` **before** scoring `outcome.tsv`.
 - [x] **Step 13.3:** Scored frozen `GSE264276` predictions and saved `benchmarks/reports/GSE264276.json` (`0/2` full-gate, `2/2` vs `independent`/`pooled`, `1/2` vs `scale99` on `HSC`, `1/2` vs `sender_permutation` on `ICO`; `direct` mixture control `-0.0536` on FACS-sorted `HSC`).
 - [x] **Step 13.4:** Verified `simulator` and `benchmarks` test suites, updated `ROADMAP.md` and `README.md`, and committed Phase 13 cleanly on `main` (no push to `origin`).
+
+### Phase 14: Receiver-State-Conditioned Neural Response Model (Modal Detached `L4`)
+- [x] **Step 14.1:** Added pure-NumPy receiver-state-conditioned neural residual (`_eval_neural_residual`) to `simulator/pairwise_cytosig.py` + unit tests in `simulator/test_neural_response.py` (`33/33` simulator tests passing, zero-activity invariant, 100% backward-compatible with Phase 7–12 `.npz` bundles).
+- [x] **Step 14.2:** Built `modal_apps/train_neural_response.py` (`cell-replay-neural-response`, Volume `cell-replay-phase14-data`, `L4` GPU) with Tahoe-100M denoising encoder pretraining + external perturbation residual training + fail-closed `neural_scale` calibration, and launched detached on `ananimm052`.
+- [ ] **Step 14.3:** Retrieve `/artifacts/neural_response_phase14_{mouse,human}.npz` from Modal Volume `cell-replay-phase14-data` and run tamper-evident frozen-replay evaluation across `GSE264477`, `GSE168405`, `GSE359667`, and `GSE264276`.
 
 ---
 

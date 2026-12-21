@@ -55,6 +55,9 @@ class CytoSigPriors:
     juxtacrine_scale: float | None = None
     # Optional externally calibrated signaling-load-dependent basal attenuation (compositional shift)
     basal_attenuation: float | None = None
+    # Optional receiver-state-conditioned neural residual weights (pure-NumPy .npz export)
+    neural_weights: dict[str, np.ndarray] | None = None
+    neural_scale: float = 0.0
 
     @staticmethod
     def _load_lr_edges(
@@ -171,6 +174,32 @@ class CytoSigPriors:
                     raise ValueError(f"Invalid basal_attenuation={val} in {npz_path}")
                 basal_attenuation = val
 
+            neural_scale = 0.0
+            raw_neural: dict[str, np.ndarray] | None = None
+            if "neural_W_enc1" in data:
+                req_n = (
+                    "neural_state_genes",
+                    "neural_state_mean",
+                    "neural_state_std",
+                    "neural_W_enc1",
+                    "neural_b_enc1",
+                    "neural_W_enc2",
+                    "neural_b_enc2",
+                    "neural_W_a",
+                    "neural_W_mix",
+                    "neural_b_mix",
+                    "neural_W_dec",
+                )
+                for rk in req_n:
+                    if rk not in data:
+                        raise ValueError(f"Neural bundle {npz_path} missing key '{rk}'")
+                raw_neural = {k: np.asarray(data[k]) for k in req_n}
+                if "neural_scale" in data:
+                    val = float(data["neural_scale"])
+                    if not np.isfinite(val) or val < 0.0:
+                        raise ValueError(f"Invalid neural_scale={val} in {npz_path}")
+                    neural_scale = val
+
         resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
         conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
         for row_i, g_upper in enumerate(src_genes):
@@ -181,6 +210,35 @@ class CytoSigPriors:
                 resp[idx] = src_resp[row_i]
                 if conf is not None and src_conf is not None:
                     conf[idx] = float(src_conf[row_i])
+
+        aligned_neural: dict[str, np.ndarray] | None = None
+        if raw_neural is not None:
+            st_genes = [str(g).strip().upper() for g in raw_neural["neural_state_genes"]]
+            st_idx = np.array(
+                [upper_to_indices[g][0] if g in upper_to_indices else -1 for g in st_genes],
+                dtype=np.int64,
+            )
+            src_w_dec = np.asarray(raw_neural["neural_W_dec"], dtype=np.float64)  # [R, G_src]
+            aligned_w_dec = np.zeros((src_w_dec.shape[0], len(gene_tuple)), dtype=np.float64)
+            for row_i, g_upper in enumerate(src_genes):
+                targets = upper_to_indices.get(g_upper)
+                if not targets:
+                    continue
+                for idx in targets:
+                    aligned_w_dec[:, idx] = src_w_dec[:, row_i]
+            aligned_neural = {
+                "state_gene_idx": st_idx,
+                "state_mean": np.asarray(raw_neural["neural_state_mean"], dtype=np.float64),
+                "state_std": np.maximum(np.asarray(raw_neural["neural_state_std"], dtype=np.float64), 1e-6),
+                "W_enc1": np.asarray(raw_neural["neural_W_enc1"], dtype=np.float64),
+                "b_enc1": np.asarray(raw_neural["neural_b_enc1"], dtype=np.float64),
+                "W_enc2": np.asarray(raw_neural["neural_W_enc2"], dtype=np.float64),
+                "b_enc2": np.asarray(raw_neural["neural_b_enc2"], dtype=np.float64),
+                "W_a": np.asarray(raw_neural["neural_W_a"], dtype=np.float64),
+                "W_mix": np.asarray(raw_neural["neural_W_mix"], dtype=np.float64),
+                "b_mix": np.asarray(raw_neural["neural_b_mix"], dtype=np.float64),
+                "W_dec": aligned_w_dec,
+            }
 
         cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
         return cls(
@@ -194,6 +252,8 @@ class CytoSigPriors:
             is_juxtacrine=is_juxtacrine,
             juxtacrine_scale=juxtacrine_scale,
             basal_attenuation=basal_attenuation,
+            neural_weights=aligned_neural,
+            neural_scale=neural_scale,
         )
 
     @classmethod
@@ -343,10 +403,33 @@ class PairwiseCytoSigOperator:
                 act[c_idx] = total / len(edges)
         return act
 
+    def _eval_neural_residual(self, receiver: np.ndarray, w_act: np.ndarray) -> np.ndarray:
+        """Pure-NumPy forward pass for receiver-state-conditioned neural response residual."""
+        nw = self.priors.neural_weights
+        assert nw is not None
+        w_sum = float(np.sum(np.abs(w_act)))
+        if w_sum <= 0.0:
+            return np.zeros(len(self.priors.genes), dtype=np.float64)
+        st_idx = nw["state_gene_idx"]
+        valid = st_idx >= 0
+        x_s = np.zeros(len(st_idx), dtype=np.float64)
+        if np.any(valid):
+            x_s[valid] = receiver[st_idx[valid]]
+        x_s = np.clip((x_s - nw["state_mean"]) / nw["state_std"], -10.0, 10.0)
+        h = np.maximum(0.0, x_s @ nw["W_enc1"] + nw["b_enc1"])
+        h = np.maximum(0.0, h @ nw["W_enc2"] + nw["b_enc2"])
+        a_emb = w_act @ nw["W_a"]
+        fused = np.concatenate([h, a_emb, h * a_emb])
+        z = np.maximum(0.0, fused @ nw["W_mix"] + nw["b_mix"])
+        delta_raw = z @ nw["W_dec"]
+        gate = w_sum / (0.1 + w_sum)
+        return gate * 2.0 * np.tanh(delta_raw / 2.0)
+
     def _pairwise_message_and_activity(self, receiver: np.ndarray, sender: np.ndarray) -> tuple[np.ndarray, float]:
         """Compute directed delta-expression drive m_{j->i} and total active signaling load."""
         act = self.cytokine_activity(receiver, sender)
         juxt_mask = self.priors.is_juxtacrine
+        w_all = np.zeros(len(self.priors.cytokines), dtype=np.float64)
         if juxt_mask is not None and np.any(juxt_mask):
             para_mask = ~juxt_mask
             act_para = act[para_mask]
@@ -360,9 +443,11 @@ class PairwiseCytoSigOperator:
             drive = np.zeros(len(self.priors.genes), dtype=np.float64)
             if total_para > 0.0:
                 w_para = act_para / (self.config.hill_km + total_para)
+                w_all[para_mask] = w_para
                 drive += self.priors.response_matrix[:, para_mask] @ w_para
             if total_juxt > 0.0 and j_scale > 0.0:
                 w_juxt = act_juxt / (self.config.hill_km + total_juxt)
+                w_all[juxt_mask] = j_scale * w_juxt
                 drive += j_scale * (self.priors.response_matrix[:, juxt_mask] @ w_juxt)
         else:
             total_act = float(act.sum())
@@ -370,8 +455,15 @@ class PairwiseCytoSigOperator:
             if total_act <= 0.0:
                 return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
             # Michaelis-Menten / Hill saturation over total incoming cytokine load
-            weights = act / (self.config.hill_km + total_act)
-            drive = self.priors.response_matrix @ weights
+            w_all = act / (self.config.hill_km + total_act)
+            drive = self.priors.response_matrix @ w_all
+
+        if (
+            self.priors.neural_weights is not None
+            and self.priors.neural_scale > 0.0
+            and active_load > 0.0
+        ):
+            drive = drive + float(self.priors.neural_scale) * self._eval_neural_residual(receiver, w_all)
         if self.priors.gene_confidence is not None:
             drive = drive * self.priors.gene_confidence
         thr = self.config.response_threshold
