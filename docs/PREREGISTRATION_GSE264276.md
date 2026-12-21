@@ -1,7 +1,7 @@
 # Prospective Study Pre-Registration: `GSE264276` (Metadata-Only)
 
-> **Status:** `PRE-REGISTERED — OUTCOMES UNTOUCHED` (2026-12-21)
-> **Strict Zero-Leakage Guarantee:** No expression matrix, count table, or outcome file from `GSE264276` has been downloaded, opened, or inspected. All study details below come exclusively from public NCBI GEO series/sample metadata and PMC11968293.
+> **Status:** `OPENED — EXPLORATORY PROSPECTIVE BENCHMARK (PHASE 13, USER-AUTHORIZED)` (2026-12-21)
+> **Strict Zero-Leakage Guarantee:** Forecasts were frozen from `initial.tsv` and external Phase 12 priors (`FROZEN_BUNDLE_SHA256 = 8ff96bd729c2620cfe3d7ed41275f26d4239fed2abe84b02a7281b9160d6338c`) **before** `outcome.tsv` was scored. All study design and exclusion rules below were locked prior to opening outcomes.
 
 ---
 
@@ -52,17 +52,16 @@ All priors were built and calibrated strictly on external data (`CytoSig-expand`
 
 | Artifact | Provenance | SHA-256 Digest |
 | :--- | :--- | :--- |
-| `cytosig_juxt_cal_mouse.npz` | Modal T4 GPU (`ananimm052`) `modal_apps/calibrate_iterative_operator.py` on `CytoSig-expand` + `PROGENy` + `OmniPath` + `GSE129486` (`TNF`, 0–24h) + `GSE235637` (`JAG1`, 0–24h; fail-closed `juxtacrine_scale=0.0`) | `57b2137c61b02d93632eeb8a66239667c9b8d7adc62b32b4804994cb58dedffc` |
+| `cytosig_phase12_mouse.npz` | Modal T4 GPU (`ananimm052`) `modal_apps/calibrate_iterative_operator.py` on `CytoSig-expand` + `PROGENy` + `OmniPath` + `JuxtaSig` (Phase 12, 8 ligands, pruned 30-min `EFNA5`, `0.5` single-study confidence) + `GSE129486` (`basal_attenuation=0.017`) + held-out `GSE318807` (`juxtacrine_scale=0.75`) | `e07ea524ac7933f3b53e7ef4f9bed3e9f0730a0a441fad88878ae54c37afe8d4` |
 | `omnipath_lr_mouse.tsv` | OmniPath `ligrecextra` (`organisms=10090`) | `3467267f233c06e557a47d9e7051b261b8fe74bd2e8de07c3f5fdb5c75e6fd5c` |
-| `contact_lr_mouse.tsv` | `benchmarks/build_contact_priors.py` (`plasma_membrane_transmembrane=True & secreted=False`, 271 mouse pairs) | `f13de4178148b14c4971aa2ccd0034c8fa20739c3eb6883b6e06e405c30f322b` |
-| `GSE235637_counts.tsv.gz` | External immobilized `JAG1` time-series (`0h, 2h, 4h, 24h`, PMID `38574735`) | `4c4226b6b8e184a4022220d5e1b6058eed279e637e74c9f484b7cfd409975686` |
+| `GSE264276_Count_QC-raw-count_tab.txt.gz` | NCBI GEO `GSE264276` raw Kallisto `GRCm39` counts (`35,667` rows -> `35,624` unique `gene_name` symbols via exact count summation of 40 duplicate symbols) | `84a15a2969982d767cc4bb7f6ba39eca6da396a504f2e43a9891395e81ad6681` |
 
 - **Fixed Forecast Configuration (`benchmarks/frozen_replay.py`):**
   - `--dynamics-mode equilibrium_etd` (`integrator="etd2"`)
   - `--normalize-scale` (`True`)
   - `--steps 4`, `edge_aggregation="expressed_mean"`, `response_threshold=0.25`, `threshold_mode="soft"`, `seed=1729`
-  - `step_scale = alpha_cal` (`3.5270`, zero manual override)
-- **Frozen Forecast Digest:** `PENDING` (to be recorded here *before* `outcome.tsv` is exposed to any scorer).
+  - `step_scale = alpha_cal` (`3.32532477`, zero manual override)
+- **Frozen Forecast Digest:** `8ff96bd729c2620cfe3d7ed41275f26d4239fed2abe84b02a7281b9160d6338c` (locked *before* scoring `outcome.tsv`, `outcome_sha256 = 9f204a4f70bbdc2866d0f766ef05fecac5bf7d06f7e09d052124176cff20390e`).
 
 ---
 

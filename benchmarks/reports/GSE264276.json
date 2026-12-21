@@ -1,0 +1,509 @@
+{
+  "archive_match": null,
+  "bundle_sha256": "8ff96bd729c2620cfe3d7ed41275f26d4239fed2abe84b02a7281b9160d6338c",
+  "development_follow_up": false,
+  "direct_minus_transwell": {},
+  "groups": [
+    {
+      "arm": "direct",
+      "best_control": "direct",
+      "delta": 0.05362646745928332,
+      "hours": 168,
+      "improved_samples": 0,
+      "leave_one_out_delta": [
+        0.055744350913534385,
+        0.06714926321152245,
+        0.037985788252793085
+      ],
+      "mean_mae": {
+        "candidate": 0.2560594526966044,
+        "direct": 0.2024329852373211,
+        "independent": 0.25727091133772867,
+        "pooled": 0.25765726022827357,
+        "scale99": 0.256090733867487,
+        "sender_permutation": 0.2560455048834793
+      },
+      "n": 3,
+      "paired_range": [
+        0.026580875954805017,
+        0.08490782587226375
+      ],
+      "population": "HSC",
+      "primary": true,
+      "scale99_delta_legacy": 0.0536577486301659
+    },
+    {
+      "arm": "direct",
+      "best_control": "scale99",
+      "delta": 7.603872198169714e-05,
+      "hours": 168,
+      "improved_samples": 1,
+      "leave_one_out_delta": [
+        4.9936548908897926e-05,
+        0.00013092882393937744,
+        4.725079309687158e-05
+      ],
+      "mean_mae": {
+        "candidate": 0.11650734048215168,
+        "direct": 0.2093678116781432,
+        "independent": 0.11723522478063103,
+        "pooled": 0.11690401887468561,
+        "scale99": 0.11643130176016998,
+        "sender_permutation": 0.11652802515042004
+      },
+      "n": 3,
+      "paired_range": [
+        -3.374148193360793e-05,
+        0.00013361457975140378
+      ],
+      "population": "ICO",
+      "primary": true,
+      "scale99_delta_legacy": -0.0004727171145156306
+    }
+  ],
+  "metadata": {
+    "config": {
+      "dynamics_mode": "equilibrium_etd",
+      "edge_aggregation": "expressed_mean",
+      "expressed_only": false,
+      "hill_km": 1.0,
+      "integrator": "etd2",
+      "lr_smooth_eps": 0.001,
+      "max_expression": 20.0,
+      "normalize_scale": true,
+      "response_threshold": 0.25,
+      "step_scale": 3.325324773788452,
+      "subtract_autocrine": true,
+      "threshold_mode": "soft"
+    },
+    "numpy": "2.3.4",
+    "rows": [
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "HSC",
+        "role": "initial",
+        "sample_id": "C1",
+        "time_hours": "0"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "HSC",
+        "role": "initial",
+        "sample_id": "C2",
+        "time_hours": "0"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "HSC",
+        "role": "initial",
+        "sample_id": "C3",
+        "time_hours": "0"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "ICO",
+        "role": "initial",
+        "sample_id": "E1",
+        "time_hours": "0"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "ICO",
+        "role": "initial",
+        "sample_id": "E2",
+        "time_hours": "0"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "ICO",
+        "role": "initial",
+        "sample_id": "E3",
+        "time_hours": "0"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "HSC",
+        "role": "outcome",
+        "sample_id": "HSC_D1",
+        "time_hours": "168"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "HSC",
+        "role": "outcome",
+        "sample_id": "HSC_D2",
+        "time_hours": "168"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "HSC",
+        "role": "outcome",
+        "sample_id": "HSC_D3",
+        "time_hours": "168"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "ICO",
+        "role": "outcome",
+        "sample_id": "org_D1",
+        "time_hours": "168"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "ICO",
+        "role": "outcome",
+        "sample_id": "org_D2",
+        "time_hours": "168"
+      },
+      {
+        "arm": "direct",
+        "patient": "",
+        "population": "ICO",
+        "role": "outcome",
+        "sample_id": "org_D3",
+        "time_hours": "168"
+      }
+    ],
+    "seed": 1729,
+    "source_sha256": {
+      "calibrated_npz": "e07ea524ac7933f3b53e7ef4f9bed3e9f0730a0a441fad88878ae54c37afe8d4",
+      "design": "7802ac70b40c5340aaa9fc5d8f4ea63c3790213ea57540ef553b71ecd803f864",
+      "harness": "07125244dbe6c5ff29f612bb3dbcf9fd985b6dde130ffed8460faf298b670f35",
+      "initial": "61a5741cd458765d552013c00b4bf2c05cc51c8738d77236d8c7d3bcb57a0075",
+      "lr": "3467267f233c06e557a47d9e7051b261b8fe74bd2e8de07c3f5fdb5c75e6fd5c",
+      "metrics": "bea754b801a2ce0fcc948d5d583e95417e856b3158cf29e4f05ccff1e0c59ec5",
+      "operator": "6c63395dcdfd55341fc660421557dc04c54347053ab9701b030be495cf83e5dd",
+      "runner": "3b36c8fe6b2e548d2df4fa4218a7184bdbd6fd2ffad8e6b51d4c63960ca3b853"
+    },
+    "steps": 4,
+    "study": "GSE264276"
+  },
+  "outcome_sha256": "9f204a4f70bbdc2866d0f766ef05fecac5bf7d06f7e09d052124176cff20390e",
+  "primary_groups": 2,
+  "samples": [
+    {
+      "arm": "direct",
+      "metrics": {
+        "candidate": {
+          "full_mae": 0.2800396871823205,
+          "sign_agree": 0.6710083090051651,
+          "spearman_delta": 0.03728161789886711,
+          "topk_mae": 2.5272127777986055,
+          "topk_sign_agree": 0.634
+        },
+        "direct": {
+          "full_mae": 0.23064898663153932,
+          "sign_agree": 0.7483157421962722,
+          "spearman_delta": 0.4758082961879077,
+          "topk_mae": 1.6485465320537727,
+          "topk_sign_agree": 0.802
+        },
+        "independent": {
+          "full_mae": 0.28068858989675727,
+          "sign_agree": 0.647821693240512,
+          "spearman_delta": -0.02101612065080085,
+          "topk_mae": 2.546110890317812,
+          "topk_sign_agree": 0.446
+        },
+        "pooled": {
+          "full_mae": 0.28142685955096686,
+          "sign_agree": 0.2839658657085111,
+          "spearman_delta": null,
+          "topk_mae": 2.558989515830346,
+          "topk_sign_agree": 0.0
+        },
+        "scale99": {
+          "full_mae": 0.28002478008158277,
+          "sign_agree": 0.669548618908601,
+          "spearman_delta": 0.033869007077402605,
+          "topk_mae": 2.528456812119059,
+          "topk_sign_agree": 0.62
+        },
+        "sender_permutation": {
+          "full_mae": 0.2800190106779868,
+          "sign_agree": 0.6710925218953514,
+          "spearman_delta": 0.03750221044771724,
+          "topk_mae": 2.527399338898539,
+          "topk_sign_agree": 0.632
+        }
+      },
+      "patient": "",
+      "population": "HSC",
+      "role": "outcome",
+      "sample_id": "HSC_D1",
+      "time_hours": "168"
+    },
+    {
+      "arm": "direct",
+      "metrics": {
+        "candidate": {
+          "full_mae": 0.23436987858925318,
+          "sign_agree": 0.665253761509095,
+          "spearman_delta": 0.0536516417134897,
+          "topk_mae": 2.4650761061070936,
+          "topk_sign_agree": 0.57
+        },
+        "direct": {
+          "full_mae": 0.20778900263444816,
+          "sign_agree": 0.7514316191331687,
+          "spearman_delta": 0.49099235297074073,
+          "topk_mae": 1.7284242017616789,
+          "topk_sign_agree": 0.73
+        },
+        "independent": {
+          "full_mae": 0.2363204640532133,
+          "sign_agree": 0.6283685156074557,
+          "spearman_delta": -0.03712831824671088,
+          "topk_mae": 2.4793576254834524,
+          "topk_sign_agree": 0.428
+        },
+        "pooled": {
+          "full_mae": 0.23634067671022574,
+          "sign_agree": 0.27301818998428024,
+          "spearman_delta": null,
+          "topk_mae": 2.4794323678165098,
+          "topk_sign_agree": 0.0
+        },
+        "scale99": {
+          "full_mae": 0.2344455341513147,
+          "sign_agree": 0.6639624971929037,
+          "spearman_delta": 0.0493684075407258,
+          "topk_mae": 2.4662176590170604,
+          "topk_sign_agree": 0.562
+        },
+        "sender_permutation": {
+          "full_mae": 0.23435167892497855,
+          "sign_agree": 0.6653379743992813,
+          "spearman_delta": 0.053801298850230404,
+          "topk_mae": 2.4654165031095228,
+          "topk_sign_agree": 0.568
+        }
+      },
+      "patient": "",
+      "population": "HSC",
+      "role": "outcome",
+      "sample_id": "HSC_D2",
+      "time_hours": "168"
+    },
+    {
+      "arm": "direct",
+      "metrics": {
+        "candidate": {
+          "full_mae": 0.25376879231823946,
+          "sign_agree": 0.6685661351897597,
+          "spearman_delta": 0.04846605574387415,
+          "topk_mae": 2.384120296611557,
+          "topk_sign_agree": 0.654
+        },
+        "direct": {
+          "full_mae": 0.1688609664459757,
+          "sign_agree": 0.8072928362901415,
+          "spearman_delta": 0.6682387645817813,
+          "topk_mae": 1.3728814389176287,
+          "topk_sign_agree": 0.856
+        },
+        "independent": {
+          "full_mae": 0.25480368006321535,
+          "sign_agree": 0.6385302043566136,
+          "spearman_delta": -0.02645516128184461,
+          "topk_mae": 2.399303772903531,
+          "topk_sign_agree": 0.492
+        },
+        "pooled": {
+          "full_mae": 0.2552042444236281,
+          "sign_agree": 0.2778463956883,
+          "spearman_delta": null,
+          "topk_mae": 2.4387370937655066,
+          "topk_sign_agree": 0.0
+        },
+        "scale99": {
+          "full_mae": 0.2538018873695636,
+          "sign_agree": 0.6672187289467775,
+          "spearman_delta": 0.0443744097890368,
+          "topk_mae": 2.38495268060761,
+          "topk_sign_agree": 0.642
+        },
+        "sender_permutation": {
+          "full_mae": 0.25376582504747264,
+          "sign_agree": 0.6685380642263643,
+          "spearman_delta": 0.04852599417685459,
+          "topk_mae": 2.3843074000234252,
+          "topk_sign_agree": 0.652
+        }
+      },
+      "patient": "",
+      "population": "HSC",
+      "role": "outcome",
+      "sample_id": "HSC_D3",
+      "time_hours": "168"
+    },
+    {
+      "arm": "direct",
+      "metrics": {
+        "candidate": {
+          "full_mae": 0.12449841962662782,
+          "sign_agree": 0.6721872894677745,
+          "spearman_delta": 0.05345938037506554,
+          "topk_mae": 1.0131371183206093,
+          "topk_sign_agree": 0.528
+        },
+        "direct": {
+          "full_mae": 0.21172808343893929,
+          "sign_agree": 0.6319335279586795,
+          "spearman_delta": 0.1420500001528593,
+          "topk_mae": 0.9992449437436516,
+          "topk_sign_agree": 0.638
+        },
+        "independent": {
+          "full_mae": 0.12406493048020406,
+          "sign_agree": 0.6683977094093869,
+          "spearman_delta": 0.02593448460018215,
+          "topk_mae": 1.0196071735222008,
+          "topk_sign_agree": 0.45
+        },
+        "pooled": {
+          "full_mae": 0.12382426977807649,
+          "sign_agree": 0.3312654390298675,
+          "spearman_delta": null,
+          "topk_mae": 1.0123681539159346,
+          "topk_sign_agree": 0.0
+        },
+        "scale99": {
+          "full_mae": 0.12437017655850047,
+          "sign_agree": 0.6728048506624748,
+          "spearman_delta": 0.05409194658247152,
+          "topk_mae": 1.0118236290953575,
+          "topk_sign_agree": 0.53
+        },
+        "sender_permutation": {
+          "full_mae": 0.12449830815049825,
+          "sign_agree": 0.6722434313945654,
+          "spearman_delta": 0.05328515429606919,
+          "topk_mae": 1.0114240215044688,
+          "topk_sign_agree": 0.532
+        }
+      },
+      "patient": "",
+      "population": "ICO",
+      "role": "outcome",
+      "sample_id": "org_D1",
+      "time_hours": "168"
+    },
+    {
+      "arm": "direct",
+      "metrics": {
+        "candidate": {
+          "full_mae": 0.1164010149155765,
+          "sign_agree": 0.7086233999550865,
+          "spearman_delta": 0.1248450762651665,
+          "topk_mae": 0.9488194039083062,
+          "topk_sign_agree": 0.586
+        },
+        "direct": {
+          "full_mae": 0.2148601641647136,
+          "sign_agree": 0.6112732988996182,
+          "spearman_delta": 0.0995581058746907,
+          "topk_mae": 0.9113546713624019,
+          "topk_sign_agree": 0.642
+        },
+        "independent": {
+          "full_mae": 0.11882385252602423,
+          "sign_agree": 0.6721030765775882,
+          "spearman_delta": 0.006827081440182494,
+          "topk_mae": 0.9606302307402071,
+          "topk_sign_agree": 0.448
+        },
+        "pooled": {
+          "full_mae": 0.11846312610171136,
+          "sign_agree": 0.33564450931955986,
+          "spearman_delta": null,
+          "topk_mae": 0.9565450337879604,
+          "topk_sign_agree": 0.0
+        },
+        "scale99": {
+          "full_mae": 0.11643475639751011,
+          "sign_agree": 0.7078374129800135,
+          "spearman_delta": 0.12162642047970935,
+          "topk_mae": 0.9476746401748495,
+          "topk_sign_agree": 0.586
+        },
+        "sender_permutation": {
+          "full_mae": 0.1164305208874849,
+          "sign_agree": 0.7086233999550865,
+          "spearman_delta": 0.12453238730451999,
+          "topk_mae": 0.9491084036619225,
+          "topk_sign_agree": 0.59
+        }
+      },
+      "patient": "",
+      "population": "ICO",
+      "role": "outcome",
+      "sample_id": "org_D2",
+      "time_hours": "168"
+    },
+    {
+      "arm": "direct",
+      "metrics": {
+        "candidate": {
+          "full_mae": 0.10862258690425078,
+          "sign_agree": 0.6764540759038851,
+          "spearman_delta": 0.068459515463098,
+          "topk_mae": 0.8947612138410351,
+          "topk_sign_agree": 0.512
+        },
+        "direct": {
+          "full_mae": 0.20151518743077665,
+          "sign_agree": 0.6276105995957781,
+          "spearman_delta": 0.14208593793631355,
+          "topk_mae": 0.8635162136429108,
+          "topk_sign_agree": 0.614
+        },
+        "independent": {
+          "full_mae": 0.10881689133566479,
+          "sign_agree": 0.6633449359982034,
+          "spearman_delta": 0.018530661138951392,
+          "topk_mae": 0.8981549438852325,
+          "topk_sign_agree": 0.492
+        },
+        "pooled": {
+          "full_mae": 0.10842466074426897,
+          "sign_agree": 0.3304233101280036,
+          "spearman_delta": null,
+          "topk_mae": 0.8969809832475767,
+          "topk_sign_agree": 0.0
+        },
+        "scale99": {
+          "full_mae": 0.10848897232449937,
+          "sign_agree": 0.6768470693914215,
+          "spearman_delta": 0.06892459379483357,
+          "topk_mae": 0.8930157810268533,
+          "topk_sign_agree": 0.518
+        },
+        "sender_permutation": {
+          "full_mae": 0.10865524641327699,
+          "sign_agree": 0.6763417920503032,
+          "spearman_delta": 0.06771208232595372,
+          "topk_mae": 0.8957323619517074,
+          "topk_sign_agree": 0.512
+        }
+      },
+      "patient": "",
+      "population": "ICO",
+      "role": "outcome",
+      "sample_id": "org_D3",
+      "time_hours": "168"
+    }
+  ],
+  "wins": 0
+}

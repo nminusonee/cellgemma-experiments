@@ -12,11 +12,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 from benchmarks.diagnostics import load_matrix_tsv, score_profile, transform_log1p
+from benchmarks.import_hsc_ico import SAMPLE_SPEC as HSC_ICO_SAMPLE_SPEC
 from benchmarks.import_pdac_macrophage import SAMPLE_SPEC
 from benchmarks.run_cytosig_replay import STUDY_CONFIG
 from simulator.pairwise_cytosig import CytoSigPriors, PairwiseCytoSigConfig, PairwiseCytoSigOperator
 
-HOURS = {"GSE264477": 12, "GSE168405": 96, "GSE359667": 24}
+HOURS = {"GSE264477": 12, "GSE168405": 96, "GSE359667": 24, "GSE264276": 168}
 CONFIG = PairwiseCytoSigConfig(edge_aggregation="expressed_mean")
 STEPS = 4
 SEED = 1729
@@ -38,6 +39,10 @@ def design(study, sheet):
         expected = {(*map(str, row), "") for row in SAMPLE_SPEC}
         if {tuple(r.values()) for r in rows} != expected:
             raise ValueError("Unexpected PDAC design")
+    elif study == "GSE264276":
+        expected = {(*map(str, row), "") for row in HSC_ICO_SAMPLE_SPEC}
+        if {tuple(r.values()) for r in rows} != expected:
+            raise ValueError("Unexpected HSC/ICO design")
     elif study == "GSE264477":
         if digest(sheet) != digest(ROOT / "GSE264477.samples.tsv"):
             raise ValueError("Unexpected mouse design")
@@ -220,7 +225,7 @@ def score(bundle, expected, outcome):
         required.add("patient")
     if "centroid" in meta["source_sha256"] or "calibrated_npz" in meta["source_sha256"]:
         required.update(["candidate", "sender_permutation"])
-        if study != "GSE359667":
+        if study not in ("GSE359667", "GSE264276"):
             required.add("partner_swap")
     if "partner_swap" in required:
         available = [study == "GSE168405" or r["population"] == "CD8" for r in rows]

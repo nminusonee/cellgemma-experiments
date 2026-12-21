@@ -38,6 +38,12 @@ STUDY_CONFIG = {
         "populations": ("macrophage", "pdac"),
         "patient_specific": False,
     },
+    "GSE264276": {
+        "species": "mouse",
+        "units": "counts",
+        "populations": ("HSC", "ICO"),
+        "patient_specific": False,
+    },
 }
 
 
