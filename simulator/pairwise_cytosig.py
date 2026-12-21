@@ -419,7 +419,10 @@ class PairwiseCytoSigOperator:
                     aggregated[i] += w * msg
                     if w > 0.0 and act_load > 0.0:
                         raw_loads[i] += w * act_load
-        loads = raw_loads / (self.config.hill_km + raw_loads)
+        # Smooth active-signaling indicator (K_att = 1e-3): matches GSE129486 stimulated-vs-unstimulated
+        # calibration parity (L -> 1 for any active co-culture, L = 0 when isolated/autocrine) and
+        # prevents PermutedSender from gaining a spurious attenuation advantage over real senders.
+        loads = raw_loads / (1e-3 + raw_loads)
         return aggregated, loads
 
     def aggregate_messages(self, states: np.ndarray, adjacency: np.ndarray) -> np.ndarray:

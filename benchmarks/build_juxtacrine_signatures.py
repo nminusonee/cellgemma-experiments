@@ -323,11 +323,104 @@ def _merge_consensus(study_sigs: list[tuple[str, dict[str, float]]]) -> tuple[di
     return merged, corrs
 
 
+def _load_gse226507_sema6d_and_ens_map(p11_dir: Path) -> tuple[dict[str, float], dict[str, str]]:
+    """Load human WT microglia SEMA6D vs control and extract 58k ENSG -> HGNC symbol map."""
+    path = p11_dir / "GSE226507_gene_count.tsv.gz"
+    ens_to_sym: dict[str, str] = {}
+    genes, c_rows, t_rows = [], [], []
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
+        hdr = f.readline().rstrip("\r\n").split("\t")
+        col = {h.strip(): i for i, h in enumerate(hdr)}
+        c_i = [col[f"WC{k}"] for k in (1, 2, 3)]
+        t_i = [col[f"WSD{k}"] for k in (1, 2, 3)]
+        gid_i = col["gene_id"]
+        gname_i = col["gene_name"]
+        for line in f:
+            parts = line.rstrip("\r\n").split("\t")
+            if len(parts) <= max(gid_i, gname_i, *c_i, *t_i):
+                continue
+            eid = parts[gid_i].strip().split(".")[0]
+            sym = parts[gname_i].strip().upper()
+            if eid and sym and not sym.startswith("ENSG"):
+                ens_to_sym[eid] = sym
+            if not sym or sym.startswith("ENSG"):
+                continue
+            try:
+                cv = [float(parts[i]) for i in c_i]
+                tv = [float(parts[i]) for i in t_i]
+            except ValueError:
+                continue
+            genes.append(sym)
+            c_rows.append(cv)
+            t_rows.append(tv)
+    sig = _moderated_signature(genes, np.asarray(c_rows), np.asarray(t_rows), mode="raw_counts")
+    return sig, ens_to_sym
+
+
+def _load_htseq_dir_contrast(
+    folder: Path,
+    ctrl_globs: list[str],
+    trt_globs: list[str],
+    ens_to_sym: dict[str, str],
+) -> dict[str, float]:
+    """Load 2-column headerless HTSeq raw count .txt.gz files for ctrl vs trt."""
+    ctrl_files = [sorted(folder.glob(pat))[0] for pat in ctrl_globs]
+    trt_files = [sorted(folder.glob(pat))[0] for pat in trt_globs]
+
+    def _read_one(p: Path) -> dict[str, float]:
+        out: dict[str, float] = {}
+        with gzip.open(p, "rt", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                parts = line.rstrip("\r\n").split("\t")
+                if len(parts) < 2 or parts[0].startswith("__"):
+                    continue
+                out[parts[0].strip().split(".")[0]] = float(parts[1])
+        return out
+
+    c_maps = [_read_one(p) for p in ctrl_files]
+    t_maps = [_read_one(p) for p in trt_files]
+    eids = sorted(set(c_maps[0]).intersection(*(m.keys() for m in c_maps[1:] + t_maps)))
+    genes, c_rows, t_rows = [], [], []
+    for eid in eids:
+        sym = ens_to_sym.get(eid)
+        if not sym:
+            continue
+        genes.append(sym)
+        c_rows.append([m[eid] for m in c_maps])
+        t_rows.append([m[eid] for m in t_maps])
+    return _moderated_signature(genes, np.asarray(c_rows), np.asarray(t_rows), mode="raw_counts")
+
+
+def _load_gse165911_efna5(p11_dir: Path) -> dict[str, float]:
+    """Load mouse cerebellar efnA5-Fc vs control-FC (limma-voom log2 counts)."""
+    path = p11_dir / "GSE165911_processed_counts_-_CB_cells_control-FC_vs_efnA5-FC.csv.gz"
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
+        reader = csv.reader(f)
+        hdr = [h.strip() for h in next(reader)]
+        col = {h: i for i, h in enumerate(hdr)}
+        c_i = [col["E22"], col["E32"], col["E52"]]
+        t_i = [col["F22"], col["F32"], col["F52"]]
+        genes, c_rows, t_rows = [], [], []
+        for row in reader:
+            if len(row) <= max(*c_i, *t_i):
+                continue
+            try:
+                cv = [float(row[i]) for i in c_i]
+                tv = [float(row[i]) for i in t_i]
+            except ValueError:
+                continue
+            genes.append(row[0])
+            c_rows.append(cv)
+            t_rows.append(tv)
+    return _moderated_signature(genes, np.asarray(c_rows), np.asarray(t_rows), mode="already_log")
+
+
 def build_juxtasig(
     juxt_geo_dir: Path,
     gse252953_path: Path,
     out_tsv: Path,
     out_qc_json: Path | None = None,
+    juxt_geo_p11_dir: Path | None = None,
 ) -> dict:
     """Build JuxtaSig experimental juxtacrine signature matrix (GSE235637 strictly held out)."""
     sig_jag1_252953 = _load_delimited_contrast(
@@ -398,6 +491,37 @@ def build_juxtasig(
         "CD80": [("GSE191040_CD4", sig_cd80_191040)],
     }
 
+    if juxt_geo_p11_dir is not None:
+        sig_sema6d_226507, ens_to_sym = _load_gse226507_sema6d_and_ens_map(juxt_geo_p11_dir)
+        sig_efna5_165911 = _load_gse165911_efna5(juxt_geo_p11_dir)
+        sig_efna5_u3013 = _load_htseq_dir_contrast(
+            juxt_geo_p11_dir / "GSE138620",
+            ["*U3013_ctrl_1.txt.gz", "*U3013_ctrl_2.txt.gz", "*U3013_ctrl_3.txt.gz"],
+            ["*U3013_treatment_1.txt.gz", "*U3013_treatment_2.txt.gz", "*U3013_treatment_3.txt.gz"],
+            ens_to_sym,
+        )
+        sig_efna5_mda = _load_htseq_dir_contrast(
+            juxt_geo_p11_dir / "GSE138620",
+            ["*MDA_ctrl_1.txt.gz", "*MDA_ctrl_2.txt.gz", "*MDA_ctrl_3.txt.gz"],
+            ["*MDA_treatment_1.txt.gz", "*MDA_treatment_2.txt.gz", "*MDA_treatment_3.txt.gz"],
+            ens_to_sym,
+        )
+        sig_efna5_nc0 = _load_htseq_dir_contrast(
+            juxt_geo_p11_dir / "GSE138622",
+            ["*NC-Empty_1.txt.gz", "*NC-Empty_2.txt.gz", "*NC-Empty_3.txt.gz", "*NC-Empty_4.txt.gz"],
+            ["*NC-0_1.txt.gz", "*NC-0_2.txt.gz", "*NC-0_3.txt.gz", "*NC-0_4.txt.gz"],
+            ens_to_sym,
+        )
+        ligand_studies["EFNA5"] = [
+            ("GSE165911_CB", sig_efna5_165911),
+            ("GSE138620_U3013", sig_efna5_u3013),
+            ("GSE138620_MDA", sig_efna5_mda),
+            ("GSE138622_NC0", sig_efna5_nc0),
+        ]
+        ligand_studies["SEMA6D"] = [
+            ("GSE226507_iMGL", sig_sema6d_226507),
+        ]
+
     ligands = list(ligand_studies.keys())
     merged_by_lig: dict[str, dict[str, float]] = {}
     qc: dict[str, dict] = {}
@@ -443,10 +567,17 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--juxt-geo-dir", type=Path, required=True)
     p.add_argument("--gse252953", type=Path, required=True)
+    p.add_argument("--juxt-geo-p11-dir", type=Path, default=None)
     p.add_argument("--out-tsv", type=Path, required=True)
     p.add_argument("--out-qc-json", type=Path, default=None)
     args = p.parse_args()
-    summary = build_juxtasig(args.juxt_geo_dir, args.gse252953, args.out_tsv, args.out_qc_json)
+    summary = build_juxtasig(
+        args.juxt_geo_dir,
+        args.gse252953,
+        args.out_tsv,
+        args.out_qc_json,
+        juxt_geo_p11_dir=args.juxt_geo_p11_dir,
+    )
     print(json.dumps(summary, indent=2))
 
 

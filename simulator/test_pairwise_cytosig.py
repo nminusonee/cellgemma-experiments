@@ -151,6 +151,8 @@ class PairwiseCytoSigOperatorTest(unittest.TestCase):
             np.stack([mel, cd8]), np.array([[0.0, 1.0], [1.0, 0.0]]), np.stack([mel, cd8])
         )
         self.assertLess(eq_coupled[0, 5], mel[5])
+        # Active signaling saturates near full beta_comp (matching GSE129486 calibration parity)
+        self.assertAlmostEqual(eq_coupled[0, 5], mel[5] * (1.0 - 0.02), places=3)
         np.testing.assert_allclose(eq_coupled[1], cd8, atol=1e-15)
 
         # Subclass overriding pairwise_message (like frozen_replay.PermutedSender) must also affect load
