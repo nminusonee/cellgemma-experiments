@@ -11,6 +11,7 @@ neighbor aggregation so 2-population co-culture generalizes directly to N-cell s
 from __future__ import annotations
 
 import csv
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -58,6 +59,9 @@ class CytoSigPriors:
     # Optional receiver-state-conditioned neural residual weights (pure-NumPy .npz export)
     neural_weights: dict[str, np.ndarray] | None = None
     neural_scale: float = 0.0
+    # Optional smooth RBF out-of-distribution (OOD) receiver-state gate parameters
+    neural_ood_d0: float = 0.0
+    neural_ood_sigma: float = math.inf
 
     @staticmethod
     def _load_lr_edges(
@@ -175,6 +179,8 @@ class CytoSigPriors:
                 basal_attenuation = val
 
             neural_scale = 0.0
+            neural_ood_d0 = 0.0
+            neural_ood_sigma = math.inf
             raw_neural: dict[str, np.ndarray] | None = None
             if "neural_W_enc1" in data:
                 req_n = (
@@ -194,11 +200,32 @@ class CytoSigPriors:
                     if rk not in data:
                         raise ValueError(f"Neural bundle {npz_path} missing key '{rk}'")
                 raw_neural = {k: np.asarray(data[k]) for k in req_n}
+                for nk in req_n[1:]:
+                    arr = np.asarray(raw_neural[nk], dtype=np.float64)
+                    if not np.all(np.isfinite(arr)):
+                        raise ValueError(f"Non-finite values in '{nk}' of {npz_path}")
+                if not np.all(np.asarray(raw_neural["neural_state_std"], dtype=np.float64) > 0.0):
+                    raise ValueError(f"Non-positive neural_state_std in {npz_path}")
                 if "neural_scale" in data:
                     val = float(data["neural_scale"])
                     if not np.isfinite(val) or val < 0.0:
                         raise ValueError(f"Invalid neural_scale={val} in {npz_path}")
                     neural_scale = val
+                has_d0 = "neural_ood_d0" in data
+                has_sig = "neural_ood_sigma" in data
+                if has_d0 != has_sig:
+                    raise ValueError(
+                        f"Partial OOD gate metadata in {npz_path}: both neural_ood_d0 and neural_ood_sigma must be present or absent"
+                    )
+                if has_d0 and has_sig:
+                    d0_val = float(data["neural_ood_d0"])
+                    sig_val = float(data["neural_ood_sigma"])
+                    if not math.isfinite(d0_val) or d0_val < 0.0:
+                        raise ValueError(f"Invalid neural_ood_d0={d0_val} in {npz_path}")
+                    if math.isnan(sig_val) or sig_val <= 0.0:
+                        raise ValueError(f"Invalid neural_ood_sigma={sig_val} in {npz_path}")
+                    neural_ood_d0 = d0_val
+                    neural_ood_sigma = sig_val
 
         resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
         conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
@@ -254,6 +281,8 @@ class CytoSigPriors:
             basal_attenuation=basal_attenuation,
             neural_weights=aligned_neural,
             neural_scale=neural_scale,
+            neural_ood_d0=neural_ood_d0,
+            neural_ood_sigma=neural_ood_sigma,
         )
 
     @classmethod
@@ -412,10 +441,20 @@ class PairwiseCytoSigOperator:
             return np.zeros(len(self.priors.genes), dtype=np.float64)
         st_idx = nw["state_gene_idx"]
         valid = st_idx >= 0
+        if not np.any(valid):
+            return np.zeros(len(self.priors.genes), dtype=np.float64)
+        z_raw = (receiver[st_idx[valid]] - nw["state_mean"][valid]) / nw["state_std"][valid]
+        d_rms = float(np.sqrt(np.mean(z_raw * z_raw)))
+        ood_sigma = float(self.priors.neural_ood_sigma)
+        if math.isinf(ood_sigma):
+            ood_gate = 1.0
+        else:
+            excess = max(0.0, d_rms - float(self.priors.neural_ood_d0))
+            ood_gate = math.exp(-0.5 * (excess / ood_sigma) ** 2)
+        if ood_gate <= 0.0:
+            return np.zeros(len(self.priors.genes), dtype=np.float64)
         x_s = np.zeros(len(st_idx), dtype=np.float64)
-        if np.any(valid):
-            x_s[valid] = receiver[st_idx[valid]]
-        x_s = np.clip((x_s - nw["state_mean"]) / nw["state_std"], -10.0, 10.0)
+        x_s[valid] = np.clip(z_raw, -10.0, 10.0)
         h = np.maximum(0.0, x_s @ nw["W_enc1"] + nw["b_enc1"])
         h = np.maximum(0.0, h @ nw["W_enc2"] + nw["b_enc2"])
         a_emb = w_act @ nw["W_a"]
@@ -423,7 +462,7 @@ class PairwiseCytoSigOperator:
         z = np.maximum(0.0, fused @ nw["W_mix"] + nw["b_mix"])
         delta_raw = z @ nw["W_dec"]
         gate = w_sum / (0.1 + w_sum)
-        return gate * 2.0 * np.tanh(delta_raw / 2.0)
+        return ood_gate * gate * 2.0 * np.tanh(delta_raw / 2.0)
 
     def _pairwise_message_and_activity(self, receiver: np.ndarray, sender: np.ndarray) -> tuple[np.ndarray, float]:
         """Compute directed delta-expression drive m_{j->i} and total active signaling load."""
