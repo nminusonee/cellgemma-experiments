@@ -44,6 +44,7 @@ app = modal.App(APP_NAME)
 
 cpu_image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "numpy==1.26.4",
+    "pyarrow==18.1.0",
     "scipy==1.14.1",
     "datasets==3.2.0",
     "huggingface_hub==0.27.1",
@@ -183,6 +184,7 @@ def prepare_corpora_cpu(
             print(f"[Parse-10M] Direct HF pseudobulk not present ({exc}); will use CytoSig/GEO/Tahoe corpus.")
 
     DATA_VOL.commit()
+    call = train_neural_response_gpu.spawn()
     return {
         "n_base_genes": len(base_genes),
         "n_cytokines": len(cytokines),
@@ -190,6 +192,7 @@ def prepare_corpora_cpu(
         "tahoe_profiles": tahoe_count,
         "parse_pairs": parse_pairs,
         "geo_files": downloaded,
+        "gpu_call_id": call.object_id,
     }
 
 
@@ -419,9 +422,6 @@ def main(
 ) -> None:
     mouse_bytes = Path(base_mouse_npz).read_bytes()
     human_bytes = Path(base_human_npz).read_bytes()
-    print("Stage 1: Preparing external perturbation corpora on Modal CPU (Volume-cached)...")
-    prep = prepare_corpora_cpu.remote(mouse_bytes, human_bytes, tahoe_max_cells=tahoe_max_cells)
-    print("Stage 1 complete:", json.dumps(prep, indent=2))
-    print("Stage 2: Training receiver-state-conditioned neural response model on Modal L4 GPU...")
-    res = train_neural_response_gpu.remote(train_epochs=train_epochs)
-    print("Stage 2 complete:", json.dumps(res, indent=2))
+    print("Spawning detached Stage 1 (CPU corpus prep -> spawns Stage 2 L4 GPU)...")
+    call = prepare_corpora_cpu.spawn(mouse_bytes, human_bytes, tahoe_max_cells=tahoe_max_cells)
+    print(f"Detached Stage 1 call ID: {call.object_id}")
