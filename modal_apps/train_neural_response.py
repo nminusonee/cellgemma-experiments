@@ -686,11 +686,12 @@ def prepare_corpora_cpu(
     gse129486_counts_bytes: bytes | None = None,
     gse318807_tpm_bytes: bytes | None = None,
     force_rebuild: bool = False,
+    phase_tag: str = "phase15",
 ) -> dict:
     """Build Phase 15 multi-lineage paired corpora + external regression guards on Modal CPU."""
     import numpy as np
 
-    base_dir = Path("/data/base_15")
+    base_dir = Path(f"/data/base_{phase_tag}")
     corp_14b = Path("/data/corpora_14b")
     corp_15 = Path("/data/corpora_15")
     base_dir.mkdir(parents=True, exist_ok=True)
@@ -698,8 +699,8 @@ def prepare_corpora_cpu(
 
     mouse_sha = hashlib.sha256(base_mouse_bytes).hexdigest()
     human_sha = hashlib.sha256(base_human_bytes).hexdigest()
-    _atomic_write_bytes(base_dir / "cytosig_phase12_mouse.npz", base_mouse_bytes)
-    _atomic_write_bytes(base_dir / "cytosig_phase12_human.npz", base_human_bytes)
+    _atomic_write_bytes(base_dir / f"cytosig_{phase_tag}_mouse.npz", base_mouse_bytes)
+    _atomic_write_bytes(base_dir / f"cytosig_{phase_tag}_human.npz", base_human_bytes)
 
     # Download GehringPachter2019.h5ad (mouse neural stem cells) if missing
     gehring_path = corp_15 / "GehringPachter2019.h5ad"
@@ -814,8 +815,9 @@ def train_neural_response_gpu(
     train_epochs: int = 90,
     lr: float = 1e-3,
     seed: int = 42,
+    phase_tag: str = "phase15",
 ) -> dict:
-    """Train Phase 15 neural residual with ETD parity, zero untrained W_a, and nested OOD gating."""
+    """Train neural residual with ETD parity, zero untrained W_a, and nested OOD gating."""
     import numpy as np
     import torch
     import torch.nn as nn
@@ -829,7 +831,7 @@ def train_neural_response_gpu(
     torch.cuda.manual_seed_all(seed)
     rng = np.random.default_rng(seed)
 
-    base_dir = Path("/data/base_15")
+    base_dir = Path(f"/data/base_{phase_tag}")
     corp_dir = Path("/data/corpora_15")
     art_dir = Path("/data/artifacts")
     art_dir.mkdir(parents=True, exist_ok=True)
@@ -859,7 +861,7 @@ def train_neural_response_gpu(
             return gate * 2.0 * torch.tanh(delta_raw / 2.0)
 
     def _soft_threshold(x: torch.Tensor, thr: float = 0.25) -> torch.Tensor:
-        return x * (x * x) / (x * x + thr * thr)
+        return torch.sign(x) * torch.clamp(torch.abs(x) - thr, min=0.0)
 
     def _predict_etd_delta(
         w_b: torch.Tensor,
@@ -915,7 +917,7 @@ def train_neural_response_gpu(
 
     summary = {}
     for species in ("mouse", "human"):
-        base_npz_path = base_dir / f"cytosig_phase12_{species}.npz"
+        base_npz_path = base_dir / f"cytosig_{phase_tag}_{species}.npz"
         pair_npz_path = corp_dir / f"paired_{species}_15.npz"
         with np.load(base_npz_path, allow_pickle=False) as bdata:
             base_dict = {k: bdata[k] for k in bdata.files}
@@ -1070,12 +1072,12 @@ def train_neural_response_gpu(
             else None
         )
 
-        # Select (neural_scale, ood_sigma) on inner-cal + Gates B/C regression guards
+        # Select (neural_scale, finite ood_sigma) on inner-cal + Gates B/C regression guards
         best_scale = 0.0
         best_sigma = math.inf
         best_cal_l1 = base_cal_l1
         for cand_s in (0.01, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5):
-            for cand_sig in (0.5, 1.0, 2.0, 4.0, math.inf):
+            for cand_sig in (0.5, 1.0, 2.0, 4.0):
                 cal_l1 = _eval_mae_batched(
                     x_norm_all[cal_mask], w_act[cal_mask], delta_obs[cal_mask], d_rms_all[cal_mask],
                     resp_t, conf_t, alpha_cal, model, cand_s, ood_d0, cand_sig,
@@ -1125,7 +1127,7 @@ def train_neural_response_gpu(
                 "neural_ood_sigma": np.float64(best_sigma),
             }
         )
-        out_path = art_dir / f"neural_response_phase15_{species}.npz"
+        out_path = art_dir / f"neural_response_{phase_tag}_{species}.npz"
         _atomic_savez(out_path, **out_dict)
         sha = hashlib.sha256(out_path.read_bytes()).hexdigest()
         summary[species] = {
@@ -1147,12 +1149,12 @@ def train_neural_response_gpu(
             "gate_c_base_l1": base_gc_l1,
         }
         print(
-            f"[T4] Phase 15 {species}: passed={all_gates_passed}, scale={best_scale}, "
+            f"[T4] {phase_tag} {species}: passed={all_gates_passed}, scale={best_scale}, "
             f"ood=(d0={ood_d0:.2f}, sig={best_sigma}), confirm_l1={outer_l1:.6f} "
             f"(base={base_conf_l1:.6f}, delta={outer_l1 - base_conf_l1:+.6f}), sha256={sha[:16]}..."
         )
 
-    _atomic_write_bytes(art_dir / "phase15_metrics.json", json.dumps(summary, indent=2).encode("utf-8"))
+    _atomic_write_bytes(art_dir / f"{phase_tag}_metrics.json", json.dumps(summary, indent=2).encode("utf-8"))
     DATA_VOL.commit()
     return summary
 
@@ -1165,6 +1167,7 @@ def main(
     gse318807_tpm: str = "",
     train_epochs: int = 90,
     force_rebuild: bool = False,
+    phase_tag: str = "phase16",
 ) -> None:
     mouse_bytes = Path(base_mouse_npz).read_bytes()
     human_bytes = Path(base_human_npz).read_bytes()
@@ -1172,7 +1175,7 @@ def main(
     g129_cnts = (Path(gse129486_dir) / "gene-counts.tsv.gz").read_bytes() if gse129486_dir else None
     g318_tpm = Path(gse318807_tpm).read_bytes() if gse318807_tpm else None
 
-    print("Stage 1: Preparing Phase 15 multi-lineage corpora + external regression guards on Modal CPU...")
+    print(f"Stage 1: Preparing {phase_tag} multi-lineage corpora + external regression guards on Modal CPU...")
     prep_stats = prepare_corpora_cpu.remote(
         mouse_bytes,
         human_bytes,
@@ -1180,8 +1183,9 @@ def main(
         gse129486_counts_bytes=g129_cnts,
         gse318807_tpm_bytes=g318_tpm,
         force_rebuild=force_rebuild,
+        phase_tag=phase_tag,
     )
     print(f"Stage 1 complete: {json.dumps(prep_stats, indent=2)}")
-    print("Stage 2: Training Phase 15 neural residual + nested OOD gating on Modal T4 GPU...")
-    train_stats = train_neural_response_gpu.remote(train_epochs=train_epochs)
+    print(f"Stage 2: Training {phase_tag} neural residual + nested OOD gating on Modal T4 GPU...")
+    train_stats = train_neural_response_gpu.remote(train_epochs=train_epochs, phase_tag=phase_tag)
     print(f"Stage 2 complete: {json.dumps(train_stats, indent=2)}")

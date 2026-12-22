@@ -177,11 +177,17 @@ def freeze(
         if step_scale is not None
         else (priors.alpha_cal if priors is not None and priors.alpha_cal is not None else CONFIG.step_scale)
     )
+    resolved_comp_power = (
+        priors.competition_power
+        if priors is not None and priors.competition_power is not None
+        else CONFIG.competition_power
+    )
     cfg = replace(
         CONFIG,
         dynamics_mode=dynamics_mode or CONFIG.dynamics_mode,
         normalize_scale=normalize_scale,
         step_scale=resolved_scale,
+        competition_power=resolved_comp_power,
     )
     soluble = soluble_only(priors, contact) if contact else None
     forecasts = list(predictions(study, rows, data, priors, soluble, config=cfg, steps=steps))

@@ -62,6 +62,14 @@ class CytoSigPriors:
     # Optional smooth RBF out-of-distribution (OOD) receiver-state gate parameters
     neural_ood_d0: float = 0.0
     neural_ood_sigma: float = math.inf
+    # Phase 16: Optional RMS-normalized per-ligand saturation half-maxima K_l >= 0.25 [C]
+    ligand_km: np.ndarray | None = None
+    # Phase 16: Optional integer cytokine competition exponent (e.g. 2) stored in .npz
+    competition_power: int | None = None
+    # Phase 16: Optional programmatic OmniPath downstream receptor-pathway competence
+    # Per-cytokine tuple of (effector_gene_idx, normalized_weight) pairs
+    pathway_competence_edges: tuple[tuple[tuple[int, float], ...], ...] | None = None
+    pathway_competence_km: float = 0.25
 
     @staticmethod
     def _load_lr_edges(
@@ -102,6 +110,83 @@ class CytoSigPriors:
                                 pairs.add((l_idx, r_idx))
             cyto_edges.append(tuple(sorted(pairs)))
         return tuple(cyto_edges)
+
+    @staticmethod
+    def build_pathway_competence(
+        omnipath_lr_path: Path,
+        omnipath_sig_path: Path,
+        cytokines: Sequence[str],
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Programmatically derive per-cytokine 1-hop downstream effector weights from OmniPath.
+
+        Returns (cyto_idx[E], gene_symbols[E], weights[E]) with per-cytokine weights summing to 1.0.
+        Zero hand-selection: every cytokine's receptors are mapped to signed directed 1-hop
+        signaling targets in OmniPath and weighted by inverse cytokine frequency (IDF).
+        """
+        lig_to_receptors: dict[str, set[str]] = {}
+        with omnipath_lr_path.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            for row in reader:
+                if not row:
+                    continue
+                src = (row.get("source_genesymbol") or "").strip().upper()
+                tgt = (row.get("target_genesymbol") or "").strip().upper()
+                if src and tgt and src != tgt:
+                    lig_to_receptors.setdefault(src, set()).add(tgt)
+
+        rec_to_effectors: dict[str, set[str]] = {}
+        with omnipath_sig_path.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            for row in reader:
+                if not row:
+                    continue
+                src = (row.get("source_genesymbol") or "").strip().upper()
+                tgt = (row.get("target_genesymbol") or "").strip().upper()
+                if not src or not tgt or src == tgt:
+                    continue
+                directed = row.get("is_directed", "1") in ("1", "True", "true")
+                stim = row.get("is_stimulation") in ("1", "True", "true")
+                inhib = row.get("is_inhibition") in ("1", "True", "true")
+                if directed and (stim or inhib):
+                    rec_to_effectors.setdefault(src, set()).add(tgt)
+
+        raw_counts: list[dict[str, float]] = []
+        effector_df: dict[str, int] = {}
+        for c_name in cytokines:
+            lig_syms = set(CYTOSIG_LIGAND_ALIASES.get(c_name, (c_name.upper(),)))
+            rec_syms: set[str] = set()
+            for l_sym in lig_syms:
+                rec_syms.update(lig_to_receptors.get(l_sym, set()))
+            counts: dict[str, float] = {}
+            for r_sym in rec_syms:
+                for eff in rec_to_effectors.get(r_sym, set()):
+                    if eff in lig_syms or eff in rec_syms:
+                        continue
+                    counts[eff] = counts.get(eff, 0.0) + 1.0
+            for eff in counts:
+                effector_df[eff] = effector_df.get(eff, 0) + 1
+            raw_counts.append(counts)
+
+        c_indices: list[int] = []
+        g_syms: list[str] = []
+        weights: list[float] = []
+        for c_idx, counts in enumerate(raw_counts):
+            if not counts:
+                continue
+            scored = {g: cnt / float(effector_df[g]) for g, cnt in counts.items()}
+            total = sum(scored.values())
+            if total <= 0.0:
+                continue
+            for g in sorted(scored):
+                c_indices.append(c_idx)
+                g_syms.append(g)
+                weights.append(scored[g] / total)
+
+        return (
+            np.asarray(c_indices, dtype=np.int32),
+            np.asarray(g_syms, dtype=str),
+            np.asarray(weights, dtype=np.float64),
+        )
 
     @classmethod
     def from_npz(
@@ -177,6 +262,52 @@ class CytoSigPriors:
                 if not np.isfinite(val) or val < 0.0 or val >= 0.25:
                     raise ValueError(f"Invalid basal_attenuation={val} in {npz_path}")
                 basal_attenuation = val
+
+            ligand_km = None
+            if "ligand_km" in data:
+                lkm = np.asarray(data["ligand_km"], dtype=np.float64)
+                if lkm.shape != (len(cytokines),):
+                    raise ValueError(
+                        f"ligand_km shape {lkm.shape} does not match ({len(cytokines)},)"
+                    )
+                if not np.all(np.isfinite(lkm)) or np.any(lkm < 0.25):
+                    raise ValueError(f"ligand_km in {npz_path} must be finite and >= 0.25")
+                ligand_km = lkm
+
+            competition_power = None
+            if "competition_power" in data:
+                raw_p = float(data["competition_power"])
+                if not math.isfinite(raw_p) or raw_p < 1.0 or raw_p != int(raw_p):
+                    raise ValueError(
+                        f"competition_power in {npz_path} must be an integer >= 1, got {raw_p}"
+                    )
+                competition_power = int(raw_p)
+
+            raw_pw_comp: tuple[np.ndarray, list[str], np.ndarray] | None = None
+            pathway_competence_km = 0.25
+            pw_keys = ("pathway_comp_cyto_idx", "pathway_comp_genes", "pathway_comp_weights")
+            has_pw = [k in data for k in pw_keys]
+            if any(has_pw) and not all(has_pw):
+                raise ValueError(
+                    f"Partial pathway competence metadata in {npz_path}: all of {pw_keys} must be present"
+                )
+            if all(has_pw):
+                pw_c = np.asarray(data["pathway_comp_cyto_idx"], dtype=np.int64)
+                pw_g = [str(g).strip().upper() for g in data["pathway_comp_genes"]]
+                pw_w = np.asarray(data["pathway_comp_weights"], dtype=np.float64)
+                if not (pw_c.ndim == 1 and pw_w.ndim == 1 and len(pw_c) == len(pw_g) == len(pw_w)):
+                    raise ValueError(f"Mismatched pathway competence array shapes in {npz_path}")
+                if len(pw_c) > 0:
+                    if np.any(pw_c < 0) or np.any(pw_c >= len(cytokines)):
+                        raise ValueError(f"Out-of-range pathway_comp_cyto_idx in {npz_path}")
+                    if not np.all(np.isfinite(pw_w)) or np.any(pw_w < 0.0):
+                        raise ValueError(f"Invalid pathway_comp_weights in {npz_path}")
+                raw_pw_comp = (pw_c, pw_g, pw_w)
+            if "pathway_comp_km" in data:
+                pkm = float(data["pathway_comp_km"])
+                if not math.isfinite(pkm) or pkm < 0.25:
+                    raise ValueError(f"Invalid pathway_comp_km={pkm} in {npz_path} (must be >= 0.25)")
+                pathway_competence_km = pkm
 
             neural_scale = 0.0
             neural_ood_d0 = 0.0
@@ -267,6 +398,29 @@ class CytoSigPriors:
                 "W_dec": aligned_w_dec,
             }
 
+        pathway_comp_edges: tuple[tuple[tuple[int, float], ...], ...] | None = None
+        if raw_pw_comp is not None:
+            pw_c, pw_g, pw_w = raw_pw_comp
+            per_cyto: list[dict[int, float]] = [{} for _ in cytokines]
+            for c_i, g_sym, w_val in zip(pw_c.tolist(), pw_g, pw_w.tolist()):
+                if w_val <= 0.0:
+                    continue
+                targets = upper_to_indices.get(g_sym)
+                if not targets:
+                    continue
+                # Split weight evenly if duplicate gene symbol exists on panel
+                share = w_val / float(len(targets))
+                for idx in targets:
+                    per_cyto[c_i][idx] = per_cyto[c_i].get(idx, 0.0) + share
+            normed: list[tuple[tuple[int, float], ...]] = []
+            for d_map in per_cyto:
+                tot = sum(d_map.values())
+                if tot > 0.0:
+                    normed.append(tuple(sorted((idx, w / tot) for idx, w in d_map.items())))
+                else:
+                    normed.append(())
+            pathway_comp_edges = tuple(normed)
+
         cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
         return cls(
             genes=gene_tuple,
@@ -283,6 +437,10 @@ class CytoSigPriors:
             neural_scale=neural_scale,
             neural_ood_d0=neural_ood_d0,
             neural_ood_sigma=neural_ood_sigma,
+            ligand_km=ligand_km,
+            competition_power=competition_power,
+            pathway_competence_edges=pathway_comp_edges,
+            pathway_competence_km=pathway_competence_km,
         )
 
     @classmethod
@@ -352,6 +510,7 @@ class PairwiseCytoSigConfig:
     dynamics_mode: str = "additive"  # "additive" or "equilibrium_etd"
     integrator: str = "etd2"  # "etd1" or "etd2" (used when dynamics_mode == "equilibrium_etd")
     max_expression: float = 20.0
+    competition_power: int = 1  # C-infinity integer Hill exponent (>= 1; e.g. 2 for smooth sharpening)
 
     def __post_init__(self) -> None:
         if self.edge_aggregation not in ("mean", "expressed_mean", "max"):
@@ -372,6 +531,10 @@ class PairwiseCytoSigConfig:
             raise ValueError(f"lr_smooth_eps must be finite and >= 0, got {self.lr_smooth_eps}")
         if not np.isfinite(self.max_expression) or self.max_expression <= 0.0:
             raise ValueError(f"max_expression must be finite and > 0, got {self.max_expression}")
+        if isinstance(self.competition_power, bool) or not isinstance(self.competition_power, int) or self.competition_power < 1:
+            raise ValueError(
+                f"competition_power must be an integer >= 1 (C-infinity), got {self.competition_power!r}"
+            )
 
 
 class PairwiseCytoSigOperator:
@@ -404,9 +567,13 @@ class PairwiseCytoSigOperator:
             s_rec = max(float(np.sqrt(np.mean(np.maximum(receiver, 0.0) ** 2))), 1e-6)
             s_snd = max(float(np.sqrt(np.mean(np.maximum(sender, 0.0) ** 2))), 1e-6)
         eps = self.config.lr_smooth_eps
+        ligand_km = self.priors.ligand_km
+        pw_edges = self.priors.pathway_competence_edges
+        pw_km = float(self.priors.pathway_competence_km)
         for c_idx, edges in enumerate(self.priors.cytokine_lr_edges):
             if not edges:
                 continue
+            km_l = float(ligand_km[c_idx]) if ligand_km is not None else 0.0
             total = 0.0
             expressed_weight = 0.0
             best = 0.0
@@ -415,21 +582,31 @@ class PairwiseCytoSigOperator:
                 if r_val <= 0.0:
                     continue
                 expressed_weight += r_val / (r_val + max(eps, 1e-2))
-                l_snd = float(sender[l_idx]) / s_snd
+                l_snd = max(float(sender[l_idx]) / s_snd, 0.0)
+                if km_l > 0.0:
+                    l_snd = l_snd / (km_l + l_snd)
                 eng = self._smooth_geom_mean(l_snd, r_val, eps)
                 if self.config.subtract_autocrine:
-                    l_self = float(receiver[l_idx]) / s_rec
+                    l_self = max(float(receiver[l_idx]) / s_rec, 0.0)
+                    if km_l > 0.0:
+                        l_self = l_self / (km_l + l_self)
                     eng = max(0.0, eng - self._smooth_geom_mean(l_self, r_val, eps))
                 total += eng
                 if eng > best:
                     best = eng
             agg = self.config.edge_aggregation
             if agg == "max":
-                act[c_idx] = best
+                raw_act = best
             elif agg == "expressed_mean":
-                act[c_idx] = total / (expressed_weight + max(eps, 1e-2)) if expressed_weight > 0.0 else 0.0
+                raw_act = total / (expressed_weight + max(eps, 1e-2)) if expressed_weight > 0.0 else 0.0
             else:
-                act[c_idx] = total / len(edges)
+                raw_act = total / len(edges)
+            if raw_act > 0.0 and pw_edges is not None:
+                effs = pw_edges[c_idx]
+                if effs:
+                    e_bar = sum(w * max(float(receiver[g_i]) / s_rec, 0.0) for g_i, w in effs)
+                    raw_act *= e_bar / (pw_km + e_bar)
+            act[c_idx] = raw_act
         return act
 
     def _eval_neural_residual(self, receiver: np.ndarray, w_act: np.ndarray) -> np.ndarray:
@@ -469,6 +646,8 @@ class PairwiseCytoSigOperator:
         act = self.cytokine_activity(receiver, sender)
         juxt_mask = self.priors.is_juxtacrine
         w_all = np.zeros(len(self.priors.cytokines), dtype=np.float64)
+        p = self.config.competition_power
+        km_p = float(self.config.hill_km) ** p
         if juxt_mask is not None and np.any(juxt_mask):
             para_mask = ~juxt_mask
             act_para = act[para_mask]
@@ -481,11 +660,13 @@ class PairwiseCytoSigOperator:
                 return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
             drive = np.zeros(len(self.priors.genes), dtype=np.float64)
             if total_para > 0.0:
-                w_para = act_para / (self.config.hill_km + total_para)
+                act_para_p = act_para if p == 1 else (act_para ** p)
+                w_para = act_para_p / (km_p + float(act_para_p.sum()))
                 w_all[para_mask] = w_para
                 drive += self.priors.response_matrix[:, para_mask] @ w_para
             if total_juxt > 0.0 and j_scale > 0.0:
-                w_juxt = act_juxt / (self.config.hill_km + total_juxt)
+                act_juxt_p = act_juxt if p == 1 else (act_juxt ** p)
+                w_juxt = act_juxt_p / (km_p + float(act_juxt_p.sum()))
                 w_all[juxt_mask] = j_scale * w_juxt
                 drive += j_scale * (self.priors.response_matrix[:, juxt_mask] @ w_juxt)
         else:
@@ -493,8 +674,9 @@ class PairwiseCytoSigOperator:
             active_load = total_act
             if total_act <= 0.0:
                 return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
-            # Michaelis-Menten / Hill saturation over total incoming cytokine load
-            w_all = act / (self.config.hill_km + total_act)
+            # Smooth C-infinity Hill competition (p >= 1 integer) over total incoming cytokine load
+            act_p = act if p == 1 else (act ** p)
+            w_all = act_p / (km_p + float(act_p.sum()))
             drive = self.priors.response_matrix @ w_all
 
         if (
@@ -604,14 +786,19 @@ class PairwiseCytoSigOperator:
         base_shift = self.config.step_scale * self.aggregate_messages(states, adjacency)
         rng = np.random.default_rng(seed)
 
-        lr_genes = sorted({idx for edges in self.priors.cytokine_lr_edges for pair in edges for idx in pair})
+        lr_genes = {idx for edges in self.priors.cytokine_lr_edges for pair in edges for idx in pair}
+        if self.priors.pathway_competence_edges is not None:
+            lr_genes.update(
+                idx for effs in self.priors.pathway_competence_edges for idx, _ in effs
+            )
+        lr_genes_sorted = sorted(lr_genes)
         max_gain = 0.0
         for r in range(n_restarts):
             v = np.zeros_like(states)
-            if r == 0 and lr_genes:
-                v[:, lr_genes] = 1.0
-            elif lr_genes:
-                v[:, lr_genes] = rng.standard_normal((states.shape[0], len(lr_genes)))
+            if r == 0 and lr_genes_sorted:
+                v[:, lr_genes_sorted] = 1.0
+            elif lr_genes_sorted:
+                v[:, lr_genes_sorted] = rng.standard_normal((states.shape[0], len(lr_genes_sorted)))
             else:
                 v = rng.standard_normal(states.shape)
             norm = float(np.linalg.norm(v))
