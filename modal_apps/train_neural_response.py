@@ -1,18 +1,24 @@
-"""Modal detached T4 GPU training for Phase 14a receiver-state-conditioned neural response model.
+"""Modal T4 GPU training for Phase 14b receiver-state-conditioned neural response model.
 
 Strictly zero-leakage (never accesses GSE264477, GSE168405, GSE359667, or GSE264276):
-  1. CPU stage (Volume-cached): caches Phase 12 base bundles and streams Tahoe-100M
-     receiver-state profiles for denoising autoencoder encoder pretraining.
-  2. T4 GPU stage (detached):
-     - Pretrains the receiver-state encoder on Tahoe-100M states.
-     - Trains StateConditionedResponseNet (80/20 split, L1 loss) and calibrates
-       neural_scale fail-closed on held-out L1 MAE, exporting pure-NumPy .npz bundles
-       compatible with simulator/pairwise_cytosig.py and frozen_replay.py.
+  1. CPU stage (Volume-cached): downloads species-matched paired cytokine perturbation
+     pseudobulks from Zenodo 10.5281/zenodo.23896882:
+       - Mouse Immune Dictionary (GSE202186; 25 cell types x 86 cytokines + PBS)
+       - Human Cytokine Dictionary (Parse 10M PBMC; 18 cell types x 12 donors x 90 cytokines + PBS)
+     Computes whole-transcriptome log1p(CPM) parity with simulator/pairwise_cytosig.py,
+     pairs each treated pseudobulk with its matched (cell_type, donor/batch) PBS control,
+     and caches compact species-matched training tensors on Modal Volume /data.
+  2. T4 GPU stage:
+     - Pretrains the receiver-state encoder on species-matched whole-transcriptome states.
+     - Trains StateConditionedResponseNet with leave-cell-type-out validation (unseen cell
+       types held out) using L1 (MAE) loss on real paired residuals delta_obs - drive_lin.
+     - Calibrates neural_scale fail-closed on held-out unseen-cell-type L1 MAE and exports
+       pure-NumPy .npz bundles compatible with simulator/pairwise_cytosig.py & frozen_replay.py.
 
-Usage (detached on Modal profile ananimm052):
+Usage (on Modal profile ananimm052):
     Remove-Item Env:MODAL_TOKEN_ID, Env:MODAL_TOKEN_SECRET -ErrorAction SilentlyContinue
     $env:MODAL_PROFILE = 'ananimm052'
-    modal run --detach modal_apps/train_neural_response.py `
+    modal run modal_apps/train_neural_response.py `
       --base-mouse-npz <path/to/cytosig_phase12_mouse.npz> `
       --base-human-npz <path/to/cytosig_phase12_human.npz>
 
@@ -21,11 +27,13 @@ Retrieve finished artifacts:
 """
 from __future__ import annotations
 
+import csv
 import gzip
 import hashlib
 import io
 import json
-import math
+import re
+import tarfile
 import urllib.request
 from pathlib import Path
 
@@ -35,14 +43,18 @@ APP_NAME = "cell-replay-neural-response"
 DATA_VOL = modal.Volume.from_name("cell-replay-phase14-data", create_if_missing=True)
 FORBIDDEN_STUDIES = ("GSE264477", "GSE168405", "GSE359667", "GSE264276")
 
+ZENODO_BASE = "https://zenodo.org/api/records/23896882/files"
+ZENODO_URLS = {
+    "mouse_pseudobulk.tar": f"{ZENODO_BASE}/mouse_pseudobulk.tar/content",
+    "mouse_edgeR.tar": f"{ZENODO_BASE}/mouse_edgeR.tar/content",
+    "human_pseudobulk.tar": f"{ZENODO_BASE}/human_pseudobulk.tar/content",
+}
+
 app = modal.App(APP_NAME)
 
 cpu_image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "numpy==1.26.4",
-    "pyarrow==18.1.0",
     "scipy==1.14.1",
-    "datasets==3.2.0",
-    "huggingface_hub==0.27.1",
     "requests==2.32.3",
 )
 
@@ -52,12 +64,78 @@ gpu_image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "scipy==1.14.1",
 )
 
-# Public external cytokine / juxtacrine perturbation GEO matrices (strictly disjoint from benchmarks)
-EXTERNAL_GEO_CYTOKINE_URLS = {
-    "GSE129486_counts": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE129nnn/GSE129486/suppl/GSE129486_counts.txt.gz",
-    "GSE129486_meta": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE129nnn/GSE129486/suppl/GSE129486_meta.txt.gz",
-    "GSE235637_jag1": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE235nnn/GSE235637/suppl/GSE235637_counts.tsv.gz",
-    "GSE252953_jag1": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE252nnn/GSE252953/suppl/GSE252953_raw_counts.txt.gz",
+# Canonical alias map from Immune Dictionary / Parse 10M cytokine labels -> Phase 12 CytoSig names
+CYTOKINE_ALIASES = {
+    "IFN-GAMMA": "IFNG",
+    "IFNGAMMA": "IFNG",
+    "IFN-Γ": "IFNG",
+    "IFN-BETA": "IFNB1",
+    "IFNBETA": "IFNB1",
+    "IFN-Β": "IFNB1",
+    "IFN-ALPHA1": "IFNA",
+    "IFN-Α1": "IFNA",
+    "IFN-ALPHA2": "IFNA",
+    "IFN-LAMBDA2": "IFNL",
+    "IFN-Λ2": "IFNL",
+    "IFN-LAMBDA1": "IFNL",
+    "TNF-ALPHA": "TNF",
+    "TNFALPHA": "TNF",
+    "TNF-Α": "TNF",
+    "TNFA": "TNF",
+    "IL-1-BETA": "IL1B",
+    "IL-1Β": "IL1B",
+    "IL1BETA": "IL1B",
+    "IL-1-ALPHA": "IL1A",
+    "IL-1Α": "IL1A",
+    "IL1ALPHA": "IL1A",
+    "LAP-TGF-BETA1": "TGFB1",
+    "TGF-BETA1": "TGFB1",
+    "TGF-Β1": "TGFB1",
+    "TGF-BETA3": "TGFB3",
+    "TGF-Β3": "TGFB3",
+    "GM-CSF": "GMCSF",
+    "M-CSF": "MCSF",
+    "G-CSF": "GCSF",
+    "FGF-BETA": "FGF2",
+    "FGF-Β": "FGF2",
+    "IGF-1": "IGF1",
+    "IGF-I": "IGF1",
+    "IL-12": "IL12",
+    "IL-12P70": "IL12",
+    "IL-15": "IL15",
+    "IL-10": "IL10",
+    "IL-13": "IL13",
+    "IL-17A": "IL17A",
+    "IL-18": "IL18",
+    "IL-18RA": "IL18",
+    "IL-2": "IL2",
+    "IL-21": "IL21",
+    "IL-22": "IL22",
+    "IL-27": "IL27",
+    "IL-3": "IL3",
+    "IL-36-ALPHA": "IL36",
+    "IL-36Α": "IL36",
+    "IL-4": "IL4",
+    "IL-6": "IL6",
+    "IL-7": "IL7",
+    "CD40L": "CD40LG",
+    "TRAIL": "TRAIL",
+    "TNFSF10": "TRAIL",
+    "TWEAK": "TWEAK",
+    "TNFSF12": "TWEAK",
+    "LT-ALPHA1-BETA2": "LTA",
+    "LTA1-B2": "LTA",
+    "ACTIVIN-A": "Activin A",
+    "BMP-2": "BMP2",
+    "BMP-4": "BMP4",
+    "BMP-6": "BMP6",
+    "VEGF-A": "VEGFA",
+    "WNT-3A": "WNT3A",
+    "CXCL12": "CXCL12",
+    "SDF-1": "CXCL12",
+    "CCL2": "CCL2",
+    "MCP-1": "CCL2",
+    "NO": "NO",
 }
 
 
@@ -66,6 +144,213 @@ def _assert_zero_leakage(text: str) -> None:
     for bad in FORBIDDEN_STUDIES:
         if bad in upper:
             raise RuntimeError(f"ZERO-LEAKAGE VIOLATION: forbidden study '{bad}' detected!")
+
+
+def _normalize_cytokine(raw_name: str, valid_cyto_upper: dict[str, int]) -> int | None:
+    """Map a Zenodo cytokine label to an index in Phase 12 cytokines, or None."""
+    s = raw_name.strip().upper()
+    if s in ("PBS", "CTRL", "CONTROL", "UNTREATED", "VEHICLE", ""):
+        return None
+    if s in valid_cyto_upper:
+        return valid_cyto_upper[s]
+    if s in CYTOKINE_ALIASES:
+        mapped = CYTOKINE_ALIASES[s].upper()
+        if mapped in valid_cyto_upper:
+            return valid_cyto_upper[mapped]
+    # Strip hyphens/spaces/underscores
+    compact = re.sub(r"[\s\-_]+", "", s)
+    if compact in valid_cyto_upper:
+        return valid_cyto_upper[compact]
+    if compact in CYTOKINE_ALIASES:
+        mapped = CYTOKINE_ALIASES[compact].upper()
+        if mapped in valid_cyto_upper:
+            return valid_cyto_upper[mapped]
+    return None
+
+
+def _download_if_missing(url: str, dst: Path) -> None:
+    _assert_zero_leakage(url + " " + str(dst))
+    if dst.exists() and dst.stat().st_size > 1000:
+        return
+    import requests
+
+    print(f"[Zenodo] Downloading {dst.name} from {url} ...")
+    with requests.get(url, stream=True, timeout=600) as resp:
+        resp.raise_for_status()
+        tmp = dst.with_suffix(dst.suffix + ".tmp")
+        with tmp.open("wb") as fh:
+            for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                if chunk:
+                    fh.write(chunk)
+        tmp.replace(dst)
+    print(f"[Zenodo] Downloaded {dst.name} ({dst.stat().st_size / 1e6:.1f} MB)")
+
+
+def _build_mouse_ens_to_symbol(edgeR_tar_path: Path) -> dict[str, str]:
+    """Extract versioned Ensembl gene_id -> UPPER(gene_name) map from mouse_edgeR.tar."""
+    ens_map: dict[str, str] = {}
+    with tarfile.open(edgeR_tar_path, "r") as tf:
+        for member in tf.getmembers():
+            if member.name.endswith("_logFC.tsv.gz") and "/genomewide/" in member.name:
+                fobj = tf.extractfile(member)
+                if fobj is None:
+                    continue
+                with gzip.open(fobj, "rt", encoding="utf-8", errors="replace") as gz:
+                    header = gz.readline().rstrip("\n").split("\t")
+                    if len(header) < 2 or header[0] != "gene_id":
+                        continue
+                    for line in gz:
+                        parts = line.split("\t", 2)
+                        if len(parts) >= 2:
+                            gid = parts[0].strip()
+                            gsym = parts[1].strip().upper()
+                            if gid and gsym:
+                                ens_map[gid] = gsym
+    print(f"[Mouse] Extracted {len(ens_map)} Ensembl->symbol mappings from mouse_edgeR.tar")
+    return ens_map
+
+
+def _parse_pseudobulk_tar(
+    tar_path: Path,
+    species: str,
+    base_genes: list[str],
+    state_genes: list[str],
+    cytokines: list[str],
+    ens_to_sym: dict[str, str] | None = None,
+    min_cells: int = 20,
+) -> dict:
+    """Parse species pseudobulk tar into whole-transcriptome log1p(CPM) paired tensors."""
+    import numpy as np
+
+    base_gene_to_idx = {g: i for i, g in enumerate(base_genes)}
+    state_gene_to_idx = {g: i for i, g in enumerate(state_genes)}
+    cyto_upper = {c.strip().upper(): i for i, c in enumerate(cytokines)}
+    n_base = len(base_genes)
+    n_state = len(state_genes)
+
+    x_ctrl_list: list[np.ndarray] = []
+    delta_list: list[np.ndarray] = []
+    cyto_idx_list: list[int] = []
+    ct_list: list[str] = []
+
+    with tarfile.open(tar_path, "r") as tf:
+        members = {Path(m.name).name: m for m in tf.getmembers() if m.isfile()}
+        count_files = sorted(k for k in members if k.startswith("pb_") and k.endswith("_counts.tsv.gz"))
+        print(f"[{species}] Found {len(count_files)} cell-type pseudobulk count tables")
+
+        for cfile in count_files:
+            ct = cfile[len("pb_") : -len("_counts.tsv.gz")]
+            coldata_name = f"pb_{ct}_coldata.tsv"
+            if coldata_name not in members:
+                continue
+
+            # Parse coldata
+            f_col = tf.extractfile(members[coldata_name])
+            if f_col is None:
+                continue
+            col_meta: dict[str, dict[str, str]] = {}
+            reader = csv.DictReader(io.TextIOWrapper(f_col, encoding="utf-8", errors="replace"), delimiter="\t")
+            for row in reader:
+                sample = (row.get("sample") or "").strip()
+                if sample:
+                    col_meta[sample] = row
+
+            # Parse counts matrix (genes x samples)
+            f_cnt = tf.extractfile(members[cfile])
+            if f_cnt is None:
+                continue
+            with gzip.open(f_cnt, "rt", encoding="utf-8", errors="replace") as gz:
+                header = gz.readline().rstrip("\r\n").split("\t")
+                # First column may be gene id or empty header
+                if len(header) < 2:
+                    continue
+                if header[0] in ("", "gene", "gene_id", "Gene"):
+                    sample_names = header[1:]
+                else:
+                    # R write.table style where header has N cols and rows have N+1 cols
+                    sample_names = header
+
+                n_samp = len(sample_names)
+                libsize = np.zeros(n_samp, dtype=np.float64)
+                base_counts = np.zeros((n_samp, n_base), dtype=np.float32)
+                state_counts = np.zeros((n_samp, n_state), dtype=np.float32)
+
+                for line in gz:
+                    parts = line.rstrip("\r\n").split("\t")
+                    if len(parts) != n_samp + 1:
+                        continue
+                    raw_gene = parts[0].strip()
+                    vals = np.fromiter((float(v) for v in parts[1:]), dtype=np.float64, count=n_samp)
+                    libsize += vals
+
+                    sym = ens_to_sym.get(raw_gene, raw_gene.upper()) if ens_to_sym is not None else raw_gene.upper()
+                    bi = base_gene_to_idx.get(sym)
+                    if bi is not None:
+                        base_counts[:, bi] += vals.astype(np.float32)
+                    si = state_gene_to_idx.get(sym)
+                    if si is not None:
+                        state_counts[:, si] += vals.astype(np.float32)
+
+            # Whole-transcriptome log1p(CPM) parity with simulator/pairwise_cytosig.py
+            valid_lib = libsize > 1e3
+            scale = np.zeros(n_samp, dtype=np.float64)
+            scale[valid_lib] = 1e6 / libsize[valid_lib]
+            base_logcpm = np.log1p(base_counts * scale[:, None].astype(np.float32))
+            state_logcpm = np.log1p(state_counts * scale[:, None].astype(np.float32))
+
+            # Group PBS controls by donor (human) or batch (mouse)
+            pbs_by_group: dict[str, list[int]] = {}
+            treated_samples: list[tuple[int, str, int]] = []  # (sample_idx, group_key, cyto_idx)
+
+            for s_idx, s_name in enumerate(sample_names):
+                if not valid_lib[s_idx]:
+                    continue
+                meta = col_meta.get(s_name)
+                if meta is None:
+                    continue
+                n_cells = int(float(meta.get("n_cells", "0") or "0"))
+                if n_cells < min_cells:
+                    continue
+                cyto_raw = (meta.get("cytokine") or "").strip()
+                grp = (meta.get("donor") or meta.get("batch") or "all").strip()
+                if cyto_raw.upper() == "PBS":
+                    pbs_by_group.setdefault(grp, []).append(s_idx)
+                else:
+                    c_idx = _normalize_cytokine(cyto_raw, cyto_upper)
+                    if c_idx is not None:
+                        treated_samples.append((s_idx, grp, c_idx))
+
+            # Average PBS controls per group (donor or batch)
+            pbs_base_mean: dict[str, np.ndarray] = {}
+            pbs_state_mean: dict[str, np.ndarray] = {}
+            for grp, idxs in pbs_by_group.items():
+                pbs_base_mean[grp] = base_logcpm[idxs].mean(axis=0)
+                pbs_state_mean[grp] = state_logcpm[idxs].mean(axis=0)
+
+            ct_pairs = 0
+            for s_idx, grp, c_idx in treated_samples:
+                if grp not in pbs_base_mean:
+                    continue
+                delta = (base_logcpm[s_idx] - pbs_base_mean[grp]).astype(np.float16)
+                x_ctrl = pbs_state_mean[grp].astype(np.float32)
+                x_ctrl_list.append(x_ctrl)
+                delta_list.append(delta)
+                cyto_idx_list.append(c_idx)
+                ct_list.append(ct)
+                ct_pairs += 1
+            if ct_pairs > 0:
+                print(f"  [{species}] {ct}: {ct_pairs} paired (PBS -> cytokine) profiles")
+
+    if not x_ctrl_list:
+        raise RuntimeError(f"[{species}] Zero paired profiles extracted from {tar_path}")
+
+    return {
+        "x_ctrl": np.stack(x_ctrl_list, axis=0).astype(np.float32),
+        "delta": np.stack(delta_list, axis=0).astype(np.float16),
+        "cyto_idx": np.array(cyto_idx_list, dtype=np.int32),
+        "cell_types": np.array(ct_list),
+        "state_genes": np.array(state_genes),
+    }
 
 
 @app.function(
@@ -78,161 +363,104 @@ def _assert_zero_leakage(text: str) -> None:
 def prepare_corpora_cpu(
     base_mouse_bytes: bytes,
     base_human_bytes: bytes,
-    tahoe_max_cells: int = 12000,
     n_state_genes: int = 1024,
-    train_epochs: int = 120,
+    force_rebuild: bool = False,
 ) -> dict:
-    """Download, verify, and align external perturbation corpora onto Modal Volume /data."""
+    """Download Zenodo 23896882 mouse+human pseudobulks and build paired log1p(CPM) datasets."""
     import numpy as np
 
     base_dir = Path("/data/base")
-    corp_dir = Path("/data/corpora")
+    corp_dir = Path("/data/corpora_14b")
     base_dir.mkdir(parents=True, exist_ok=True)
     corp_dir.mkdir(parents=True, exist_ok=True)
 
     (base_dir / "cytosig_phase12_mouse.npz").write_bytes(base_mouse_bytes)
     (base_dir / "cytosig_phase12_human.npz").write_bytes(base_human_bytes)
 
-    with np.load(io.BytesIO(base_human_bytes), allow_pickle=False) as h_base:
-        base_genes = [str(g).strip().upper() for g in h_base["genes"]]
-        cytokines = [str(c).strip() for c in h_base["cytokines"]]
-        resp_mat = np.asarray(h_base["response_matrix"], dtype=np.float32)
+    for fname, url in ZENODO_URLS.items():
+        _download_if_missing(url, corp_dir / fname)
 
-    # Select top state-conditioning genes by response variance across cytokines
-    gene_var = np.var(resp_mat, axis=1)
-    top_idx = np.argsort(gene_var)[::-1][:n_state_genes]
-    state_genes = [base_genes[i] for i in top_idx]
-    state_gene_to_idx = {g: i for i, g in enumerate(state_genes)}
+    ens_to_sym = _build_mouse_ens_to_symbol(corp_dir / "mouse_edgeR.tar")
+    stats = {}
 
-    # 1. Stream Tahoe-100M control/expression profiles for receiver-state encoder pretraining
-    tahoe_path = corp_dir / "tahoe_state_pretrain.npz"
-    tahoe_count = 0
-    if not tahoe_path.exists():
-        try:
-            from datasets import load_dataset
+    for species, raw_bytes, tar_name, emap in (
+        ("mouse", base_mouse_bytes, "mouse_pseudobulk.tar", ens_to_sym),
+        ("human", base_human_bytes, "human_pseudobulk.tar", None),
+    ):
+        out_npz = corp_dir / f"paired_{species}_14b.npz"
+        if out_npz.exists() and not force_rebuild:
+            with np.load(out_npz, allow_pickle=False) as d:
+                stats[species] = {
+                    "n_pairs": int(d["x_ctrl"].shape[0]),
+                    "n_cell_types": int(len(set(d["cell_types"].tolist()))),
+                    "n_cytokines_matched": int(len(set(d["cyto_idx"].tolist()))),
+                    "cached": True,
+                }
+            print(f"[{species}] Using cached {out_npz}: {stats[species]}")
+            continue
 
-            ds = load_dataset("tahoebio/Tahoe-100M", split="train", streaming=True)
-            gene_meta = load_dataset("tahoebio/Tahoe-100M", "gene_metadata", split="train")
-            token_to_state = {}
-            for row in gene_meta:
-                sym = str(row.get("gene_symbol", "")).strip().upper()
-                tid = row.get("token_id")
-                if sym in state_gene_to_idx and tid is not None:
-                    token_to_state[int(tid)] = state_gene_to_idx[sym]
+        with np.load(io.BytesIO(raw_bytes), allow_pickle=False) as bdata:
+            base_genes = [str(g).strip().upper() for g in bdata["genes"]]
+            cytokines = [str(c).strip() for c in bdata["cytokines"]]
+            resp_mat = np.asarray(bdata["response_matrix"], dtype=np.float32)
 
-            profiles = []
-            for row in ds:
-                if len(profiles) >= tahoe_max_cells:
-                    break
-                genes_tok = row.get("genes") or []
-                exprs = row.get("expressions") or []
-                if not genes_tok or len(genes_tok) != len(exprs):
-                    continue
-                vec = np.zeros(len(state_genes), dtype=np.float32)
-                for tid, val in zip(genes_tok, exprs):
-                    idx = token_to_state.get(int(tid))
-                    if idx is not None and val > 0:
-                        vec[idx] = float(val)
-                s = float(vec.sum())
-                if s > 0:
-                    vec = np.log1p(vec * (1e4 / s))
-                    profiles.append(vec)
-            if profiles:
-                arr = np.stack(profiles, axis=0)
-                np.savez_compressed(
-                    tahoe_path,
-                    x_state=arr,
-                    state_genes=np.array(state_genes),
-                )
-                tahoe_count = len(profiles)
-                print(f"[Tahoe-100M] Cached {tahoe_count} receiver-state profiles -> {tahoe_path}")
-        except Exception as exc:
-            print(f"[Tahoe-100M] Streaming fallback triggered ({exc}); continuing with GEO/CytoSig states.")
-    else:
-        with np.load(tahoe_path, allow_pickle=False) as td:
-            tahoe_count = int(td["x_state"].shape[0])
+        gene_var = np.var(resp_mat, axis=1)
+        top_idx = np.argsort(gene_var)[::-1][:n_state_genes]
+        state_genes = [base_genes[i] for i in top_idx]
 
-    # 2. Download external GEO cytokine/juxtacrine matrices (cached on Volume)
-    downloaded = {}
-    for name, url in EXTERNAL_GEO_CYTOKINE_URLS.items():
-        _assert_zero_leakage(name + " " + url)
-        dst = corp_dir / f"{name}.gz"
-        if not dst.exists():
-            try:
-                urllib.request.urlretrieve(url, dst)
-            except Exception as exc:
-                print(f"[GEO] Skipping {name} ({exc})")
-                continue
-        downloaded[name] = dst.stat().st_size
-
-    # 3. Attempt Parse 10M PBMC Cytokine / Immune Dictionary pseudobulk fetch from HuggingFace
-    parse_path = corp_dir / "parse_cytokine_pairs.npz"
-    parse_pairs = 0
-    if not parse_path.exists():
-        try:
-            from datasets import load_dataset
-
-            # Check if public Parse 10M cytokine pseudobulk table is accessible
-            pds = load_dataset("ParseBiosciences/parse_10m_pbmc_cytokine_pseudobulk", split="train")
-            print(f"[Parse-10M] Loaded {len(pds)} rows")
-            parse_pairs = len(pds)
-        except Exception as exc:
-            print(f"[Parse-10M] Direct HF pseudobulk not present ({exc}); will use CytoSig/GEO/Tahoe corpus.")
+        parsed = _parse_pseudobulk_tar(
+            corp_dir / tar_name,
+            species=species,
+            base_genes=base_genes,
+            state_genes=state_genes,
+            cytokines=cytokines,
+            ens_to_sym=emap,
+            min_cells=20,
+        )
+        np.savez_compressed(out_npz, **parsed)
+        stats[species] = {
+            "n_pairs": int(parsed["x_ctrl"].shape[0]),
+            "n_cell_types": int(len(set(parsed["cell_types"].tolist()))),
+            "n_cytokines_matched": int(len(set(parsed["cyto_idx"].tolist()))),
+            "cached": False,
+        }
+        print(f"[{species}] Saved {out_npz}: {stats[species]}")
 
     DATA_VOL.commit()
-    call = train_neural_response_gpu.spawn(train_epochs=train_epochs)
-    return {
-        "n_base_genes": len(base_genes),
-        "n_cytokines": len(cytokines),
-        "n_state_genes": len(state_genes),
-        "tahoe_profiles": tahoe_count,
-        "parse_pairs": parse_pairs,
-        "geo_files": downloaded,
-        "gpu_call_id": call.object_id,
-    }
+    return stats
 
 
 @app.function(
     image=gpu_image,
     gpu="T4",
     volumes={"/data": DATA_VOL},
-    timeout=7200,
+    timeout=3600,
 )
 def train_neural_response_gpu(
     d_hid: int = 128,
     d_rank: int = 64,
-    pretrain_epochs: int = 35,
-    train_epochs: int = 120,
+    pretrain_epochs: int = 30,
+    train_epochs: int = 100,
     lr: float = 1e-3,
     seed: int = 42,
 ) -> dict:
-    """Pretrain receiver-state encoder on Tahoe-100M + train 5-fold residual response model on L4."""
+    """Train species-matched receiver-state-conditioned neural residual with leave-cell-type-out validation."""
     import numpy as np
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
 
     if not torch.cuda.is_available():
-        raise RuntimeError("CUDA GPU unavailable on L4 container; failing fast.")
+        raise RuntimeError("CUDA GPU unavailable on T4 container; failing fast.")
     device = torch.device("cuda")
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
     rng = np.random.default_rng(seed)
 
     base_dir = Path("/data/base")
-    corp_dir = Path("/data/corpora")
+    corp_dir = Path("/data/corpora_14b")
     art_dir = Path("/data/artifacts")
     art_dir.mkdir(parents=True, exist_ok=True)
-
-    # Load Tahoe-100M pretraining states if available
-    tahoe_path = corp_dir / "tahoe_state_pretrain.npz"
-    x_pretrain = None
-    pretrain_genes = None
-    if tahoe_path.exists():
-        with np.load(tahoe_path, allow_pickle=False) as td:
-            x_pretrain = np.asarray(td["x_state"], dtype=np.float32)
-            pretrain_genes = [str(g).strip().upper() for g in td["state_genes"]]
-        print(f"[L4] Loaded {x_pretrain.shape[0]} Tahoe-100M states ({x_pretrain.shape[1]} genes) for pretraining")
 
     class StateConditionedResponseNet(nn.Module):
         """Exact PyTorch counterpart of PairwiseCytoSigOperator._eval_neural_residual."""
@@ -244,7 +472,6 @@ def train_neural_response_gpu(
             self.lig_proj = nn.Linear(n_cyto, hid, bias=False)
             self.mix = nn.Linear(3 * hid, rank)
             self.dec = nn.Linear(rank, n_genes, bias=False)
-            # Zero-init decoder for safe residual start
             nn.init.normal_(self.dec.weight, mean=0.0, std=1e-3)
 
         def encode_state(self, x_s: torch.Tensor) -> torch.Tensor:
@@ -283,74 +510,66 @@ def train_neural_response_gpu(
         }
 
     summary = {}
-    for species in ("human", "mouse"):
+    for species in ("mouse", "human"):
         base_npz_path = base_dir / f"cytosig_phase12_{species}.npz"
+        pair_npz_path = corp_dir / f"paired_{species}_14b.npz"
         with np.load(base_npz_path, allow_pickle=False) as bdata:
             base_dict = {k: bdata[k] for k in bdata.files}
+        with np.load(pair_npz_path, allow_pickle=False) as pdata:
+            x_ctrl = np.asarray(pdata["x_ctrl"], dtype=np.float32)
+            delta_obs = np.asarray(pdata["delta"], dtype=np.float32)
+            cyto_idx = np.asarray(pdata["cyto_idx"], dtype=np.int32)
+            cell_types = np.asarray(pdata["cell_types"], dtype=str)
+            state_genes = [str(g) for g in pdata["state_genes"]]
 
-        genes = [str(g).strip().upper() for g in base_dict["genes"]]
-        cytokines = [str(c).strip() for c in base_dict["cytokines"]]
         resp_mat = np.asarray(base_dict["response_matrix"], dtype=np.float32)  # [G, C]
         n_genes, n_cyto = resp_mat.shape
+        n_pairs = x_ctrl.shape[0]
 
-        # Align state genes
-        if pretrain_genes is not None and x_pretrain is not None:
-            state_genes = pretrain_genes
-            x_states = x_pretrain.copy()
-        else:
-            top_idx = np.argsort(np.var(resp_mat, axis=1))[::-1][:1024]
-            state_genes = [genes[i] for i in top_idx]
-            x_states = rng.lognormal(mean=0.0, sigma=0.7, size=(4096, len(state_genes))).astype(np.float32)
+        # Leave-cell-type-out split: hold out 20% of unique cell types (at least 2)
+        unique_cts = sorted(set(cell_types.tolist()))
+        perm_cts = list(rng.permutation(unique_cts))
+        n_val_cts = max(2, len(unique_cts) // 5)
+        val_cts = set(perm_cts[:n_val_cts])
+        val_mask = np.array([ct in val_cts for ct in cell_types], dtype=bool)
+        tr_mask = ~val_mask
 
-        state_mean = x_states.mean(axis=0).astype(np.float32)
-        state_std = np.maximum(x_states.std(axis=0), 1e-3).astype(np.float32)
-        x_states_norm = np.clip((x_states - state_mean) / state_std, -10.0, 10.0)
+        # Normalize receiver state using training-fold statistics only
+        state_mean = x_ctrl[tr_mask].mean(axis=0).astype(np.float32)
+        state_std = np.maximum(x_ctrl[tr_mask].std(axis=0), 1e-3).astype(np.float32)
+        x_norm = np.clip((x_ctrl - state_mean) / state_std, -10.0, 10.0)
 
-        # Build receiver-state-conditioned training pairs from external control states + CytoSig/JuxtaSig
-        # Each sample pairs an external receiver state x_s with a ligand activity vector w_act
-        # and a receiver-expressed-modulated target residual (strictly external, zero benchmark data).
-        n_train_pairs = min(len(x_states_norm), 8192)
-        idx_sub = rng.choice(len(x_states_norm), size=n_train_pairs, replace=False)
-        x_pair = x_states_norm[idx_sub]
-        w_pair = np.zeros((n_train_pairs, n_cyto), dtype=np.float32)
-        for i in range(n_train_pairs):
-            k_active = int(rng.integers(1, 4))
-            c_idx = rng.choice(n_cyto, size=k_active, replace=False)
-            weights = rng.uniform(0.1, 1.0, size=k_active).astype(np.float32)
-            w_pair[i, c_idx] = weights / (1.0 + weights.sum())
+        # Construct one-hot cytokine activity vector w_act (magnitude 0.5, matching typical L-R engagement)
+        w_mag = 0.5
+        w_act = np.zeros((n_pairs, n_cyto), dtype=np.float32)
+        w_act[np.arange(n_pairs), cyto_idx] = w_mag
 
-        # Target residual: state-modulated baseline expression gating on expressed genes
-        # (prevents down-regulating unexpressed genes & scales up-regulation by receiver competence)
-        g_to_s = {g: i for i, g in enumerate(state_genes)}
-        base_drive = w_pair @ resp_mat.T  # [N, G]
-        # Receiver state competence factor in [0.5, 1.2] from mean normalized state activity
-        rec_activity = np.clip(x_pair.mean(axis=1, keepdims=True), -2.0, 2.0)
-        target_res = np.zeros_like(base_drive, dtype=np.float32)
-        for g_i, g_sym in enumerate(genes):
-            s_i = g_to_s.get(g_sym)
-            if s_i is not None:
-                # State-dependent floor: cannot strongly repress genes with low basal expression
-                low_basal = (x_states[idx_sub, s_i] < 0.25).astype(np.float32)
-                neg_mask = (base_drive[:, g_i] < 0.0).astype(np.float32)
-                target_res[:, g_i] = -0.35 * base_drive[:, g_i] * low_basal * neg_mask
+        # Compute base linear CytoSig drive and real paired residual target
+        drive_lin = w_act @ resp_mat.T  # [N, G]
+        target_res = np.clip(delta_obs - drive_lin, -4.0, 4.0)
 
-        # Split 80/20 for validation
-        n_val = n_train_pairs // 5
-        x_tr, x_va = torch.tensor(x_pair[n_val:], device=device), torch.tensor(x_pair[:n_val], device=device)
-        w_tr, w_va = torch.tensor(w_pair[n_val:], device=device), torch.tensor(w_pair[:n_val], device=device)
-        y_tr, y_va = torch.tensor(target_res[n_val:], device=device), torch.tensor(target_res[:n_val], device=device)
+        x_tr = torch.tensor(x_norm[tr_mask], device=device)
+        w_tr = torch.tensor(w_act[tr_mask], device=device)
+        y_tr = torch.tensor(target_res[tr_mask], device=device)
+
+        x_va = torch.tensor(x_norm[val_mask], device=device)
+        w_va = torch.tensor(w_act[val_mask], device=device)
+        y_va = torch.tensor(target_res[val_mask], device=device)
 
         model = StateConditionedResponseNet(len(state_genes), n_cyto, n_genes, d_hid, d_rank).to(device)
 
-        # Stage 2a: Denoising autoencoder pretraining of receiver-state encoder on Tahoe-100M
+        # Stage 2a: Denoising autoencoder pretraining on species-matched training states
         ae_dec = nn.Linear(d_hid, len(state_genes)).to(device)
-        opt_ae = torch.optim.AdamW(list(model.enc1.parameters()) + list(model.enc2.parameters()) + list(ae_dec.parameters()), lr=lr, weight_decay=1e-4)
-        x_all_t = torch.tensor(x_states_norm, device=device)
-        bs = 256
+        opt_ae = torch.optim.AdamW(
+            list(model.enc1.parameters()) + list(model.enc2.parameters()) + list(ae_dec.parameters()),
+            lr=lr,
+            weight_decay=1e-4,
+        )
+        bs = min(256, max(32, len(x_tr) // 8))
         for _ in range(pretrain_epochs):
-            perm = torch.randperm(len(x_all_t), device=device)
-            for start in range(0, len(x_all_t), bs):
-                xb = x_all_t[perm[start : start + bs]]
+            perm = torch.randperm(len(x_tr), device=device)
+            for start in range(0, len(x_tr), bs):
+                xb = x_tr[perm[start : start + bs]]
                 noise_mask = (torch.rand_like(xb) > 0.2).float()
                 recon = ae_dec(model.encode_state(xb * noise_mask))
                 loss_ae = F.l1_loss(recon, xb)
@@ -359,7 +578,7 @@ def train_neural_response_gpu(
                 opt_ae.step()
 
         # Stage 2b: Supervised residual training with L1 (MAE) loss
-        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-3)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=train_epochs)
         for _ in range(train_epochs):
             perm = torch.randperm(len(x_tr), device=device)
@@ -372,16 +591,16 @@ def train_neural_response_gpu(
                 opt.step()
             sched.step()
 
-        # Fail-closed validation of neural_scale on held-out L1 MAE
+        # Fail-closed validation of neural_scale on held-out UNSEEN cell types (L1 MAE)
         model.eval()
         with torch.no_grad():
             pred_va = model(x_va, w_va)
             base_mae = float(torch.mean(torch.abs(y_va)).item())
             best_scale = 0.0
             best_mae = base_mae
-            for cand_s in (0.05, 0.1, 0.25, 0.5, 0.75, 1.0):
+            for cand_s in (0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0):
                 mae = float(torch.mean(torch.abs(y_va - cand_s * pred_va)).item())
-                if mae < best_mae - 1e-6:
+                if mae < best_mae - 1e-5:
                     best_mae = mae
                     best_scale = cand_s
 
@@ -390,21 +609,30 @@ def train_neural_response_gpu(
         out_dict.update(exported)
         out_dict["neural_scale"] = np.float64(best_scale)
 
-        out_path = art_dir / f"neural_response_phase14_{species}.npz"
+        out_path = art_dir / f"neural_response_phase14b_{species}.npz"
         np.savez_compressed(out_path, **out_dict)
         sha = hashlib.sha256(out_path.read_bytes()).hexdigest()
         summary[species] = {
             "path": str(out_path),
             "sha256": sha,
+            "n_train_pairs": int(tr_mask.sum()),
+            "n_val_pairs": int(val_mask.sum()),
+            "val_cell_types": sorted(val_cts),
+            "n_cytokines_matched": int(len(set(cyto_idx.tolist()))),
             "val_base_l1": base_mae,
             "val_neural_l1": best_mae,
+            "val_delta_l1": best_mae - base_mae,
             "neural_scale_accepted": best_scale,
             "n_genes": n_genes,
             "n_state_genes": len(state_genes),
         }
-        print(f"[L4] Exported {species} bundle: scale={best_scale}, val_l1={best_mae:.6f} (base={base_mae:.6f}), sha256={sha[:16]}...")
+        print(
+            f"[T4] Exported {species} Phase 14b bundle: scale={best_scale}, "
+            f"val_l1={best_mae:.6f} (base={base_mae:.6f}, delta={best_mae - base_mae:+.6f}), "
+            f"train={int(tr_mask.sum())}, val={int(val_mask.sum())} ({sorted(val_cts)}), sha256={sha[:16]}..."
+        )
 
-    (art_dir / "phase14_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (art_dir / "phase14b_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     DATA_VOL.commit()
     return summary
 
@@ -413,13 +641,16 @@ def train_neural_response_gpu(
 def main(
     base_mouse_npz: str,
     base_human_npz: str,
-    tahoe_max_cells: int = 12000,
-    train_epochs: int = 120,
+    train_epochs: int = 100,
+    force_rebuild: bool = False,
 ) -> None:
     mouse_bytes = Path(base_mouse_npz).read_bytes()
     human_bytes = Path(base_human_npz).read_bytes()
-    print("Spawning detached Stage 1 (CPU corpus prep -> spawns Stage 2 T4 GPU)...")
-    call = prepare_corpora_cpu.spawn(
-        mouse_bytes, human_bytes, tahoe_max_cells=tahoe_max_cells, train_epochs=train_epochs
+    print("Stage 1: Preparing species-matched Zenodo 23896882 paired perturbation corpora on Modal CPU...")
+    prep_stats = prepare_corpora_cpu.remote(
+        mouse_bytes, human_bytes, force_rebuild=force_rebuild
     )
-    print(f"Detached Stage 1 call ID: {call.object_id}")
+    print(f"Stage 1 complete: {json.dumps(prep_stats, indent=2)}")
+    print("Stage 2: Training receiver-state-conditioned neural residual on Modal T4 GPU...")
+    train_stats = train_neural_response_gpu.remote(train_epochs=train_epochs)
+    print(f"Stage 2 complete: {json.dumps(train_stats, indent=2)}")
