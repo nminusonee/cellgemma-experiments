@@ -143,3 +143,48 @@ class FrozenReplayTests(unittest.TestCase):
         self.assertIn("calibrated_npz", result["metadata"]["source_sha256"])
         for c in result["direct_minus_transwell"].values():
             self.assertGreater(c["max_abs_prediction"], 0.0)
+
+    def test_spatial_bundle_and_hybrid_round_trip(self):
+        from frozen_replay import SEED, design, matrix
+        from simulator.spatial_backbone import _vec_digest
+
+        rows = design("GSE359667", self.sheet)
+        genes, data = matrix(self.initial, "counts", [r["sample_id"] for r in rows if r["role"] == "initial"])
+        pdac = np.mean([data[r["sample_id"]] for r in rows if r["role"] == "initial" and r["population"] == "pdac"], axis=0)
+        mac = np.mean([data[r["sample_id"]] for r in rows if r["role"] == "initial" and r["population"] == "macrophage"], axis=0)
+        order = np.random.default_rng(SEED).permutation(len(genes))
+        pairs = [(pdac, mac), (mac, pdac), (pdac, mac[order]), (mac, pdac[order])]
+
+        sp_cache = self.d / "sp_cache.npz"
+        np.savez_compressed(
+            sp_cache,
+            genes=np.array(genes),
+            rec_digests=np.array([_vec_digest(r) for r, _ in pairs]),
+            snd_digests=np.array([_vec_digest(s) for _, s in pairs]),
+            deltas=np.stack([0.1 * (s - r) for r, s in pairs]),
+            coloc_probs=np.array([0.8, 0.8, 0.2, 0.2], dtype=np.float64),
+            h_auto=np.zeros((len(pairs), 4), dtype=np.float64),
+            delta_h=np.ones((len(pairs), 4), dtype=np.float64) * 0.2,
+        )
+        sp_bundle = self.d / "sp_bundle.npz"
+        np.savez_compressed(
+            sp_bundle,
+            spatial_alpha_cal=np.float64(0.02),
+            spatial_z_threshold=np.float64(0.5),
+            basal_attenuation=np.float64(0.017),
+            hybrid_weight=np.float64(0.5),
+        )
+        pin = freeze(
+            "GSE359667",
+            self.initial,
+            self.sheet,
+            self.bundle,
+            spatial_bundle=sp_bundle,
+            spatial_cache=sp_cache,
+            dynamics_mode="equilibrium_etd",
+        )
+        self.write_matrix(self.outcome, [s[0] for s in SAMPLE_SPEC if s[3] == "outcome"])
+        result = score(self.bundle, pin, self.outcome)
+        self.assertIn("spatial_bundle", result["metadata"]["source_sha256"])
+        self.assertIn("spatial_cache", result["metadata"]["source_sha256"])
+        self.assertEqual(result["primary_groups"], 4)

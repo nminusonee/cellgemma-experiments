@@ -16,6 +16,13 @@ from benchmarks.import_hsc_ico import SAMPLE_SPEC as HSC_ICO_SAMPLE_SPEC
 from benchmarks.import_pdac_macrophage import SAMPLE_SPEC
 from benchmarks.run_cytosig_replay import STUDY_CONFIG
 from simulator.pairwise_cytosig import CytoSigPriors, PairwiseCytoSigConfig, PairwiseCytoSigOperator
+from simulator.spatial_backbone import (
+    HybridSpatialCytoSigOperator,
+    SpatialBackboneConfig,
+    SpatialBackboneOperator,
+    SpatialBackbonePriors,
+    load_spatial_pair_cache,
+)
 
 HOURS = {"GSE264477": 12, "GSE168405": 96, "GSE359667": 24, "GSE264276": 168}
 CONFIG = PairwiseCytoSigConfig(edge_aggregation="expressed_mean")
@@ -91,7 +98,30 @@ class PermutedSender(PairwiseCytoSigOperator):
         return super().pairwise_message(receiver, sender[self.order])
 
 
-def predictions(study, rows, data, priors=None, soluble=None, config=CONFIG, steps=STEPS):
+class PermutedSpatialSender(SpatialBackboneOperator):
+    """Negative control for SpatialBackboneOperator using SEED-permuted sender profiles."""
+    def __init__(self, priors, config):
+        super().__init__(priors, config)
+        self.order = np.random.default_rng(SEED).permutation(len(priors.genes))
+
+    def pairwise_message(self, receiver, sender):
+        return super().pairwise_message(receiver, sender[self.order])
+
+    def _eval_temporal_head(self, receiver, sender):
+        return super()._eval_temporal_head(receiver, sender[self.order])
+
+
+def predictions(
+    study,
+    rows,
+    data,
+    priors=None,
+    soluble=None,
+    config=CONFIG,
+    steps=STEPS,
+    spatial_priors=None,
+    spatial_config=None,
+):
     pops = STUDY_CONFIG[study]["populations"]
     inputs = [r for r in rows if r["role"] == "initial"]
     outputs = [r for r in rows if r["role"] == "outcome"]
@@ -108,6 +138,7 @@ def predictions(study, rows, data, priors=None, soluble=None, config=CONFIG, ste
             start = [data[sid] for sid in sender_ids[key]]
             profiles[key] = (np.mean(start, axis=0), np.median(pool, axis=0), np.mean(pool, axis=0))
 
+    has_candidate = (priors is not None) or (spatial_priors is not None)
     for r in outputs:
         arm, donor, pop = r["arm"], r["patient"], r["population"]
         partner = pops[1 - pops.index(pop)]
@@ -119,23 +150,38 @@ def predictions(study, rows, data, priors=None, soluble=None, config=CONFIG, ste
                       direct=(own + other[0]) / 2)
         if donor:
             result["patient"] = own
-        if priors is not None:
+        if has_candidate:
             active = soluble if arm == "transwell" and soluble is not None else priors
 
-            def simulate(other_profile, operator=PairwiseCytoSigOperator):
-                return operator(active, config).rollout(
-                    np.stack([own, other_profile[0]]), np.array([[0., 1.], [1., 0.]]),
+            def simulate(other_profile, permuted=False, is_swap=False):
+                if spatial_priors is not None and active is not None:
+                    sp_op = (PermutedSpatialSender if permuted else SpatialBackboneOperator)(
+                        spatial_priors, spatial_config
+                    )
+                    cs_op = (PermutedSender if permuted else PairwiseCytoSigOperator)(active, config)
+                    op = HybridSpatialCytoSigOperator(
+                        sp_op, cs_op, hybrid_weight=spatial_priors.hybrid_weight
+                    )
+                elif spatial_priors is not None:
+                    op = (PermutedSpatialSender if permuted else SpatialBackboneOperator)(
+                        spatial_priors, spatial_config
+                    )
+                else:
+                    op = (PermutedSender if permuted else PairwiseCytoSigOperator)(active, config)
+                adj = np.array([[0., 1.], [0., 0.]]) if (spatial_priors is not None and is_swap) else np.array([[0., 1.], [1., 0.]])
+                return op.rollout(
+                    np.stack([own, other_profile[0]]), adj,
                     n_steps=steps, dt=t, homeostatic_targets=np.stack([center, other_profile[1]]),
                     relaxation_rate=1.)[0]
 
-            result["candidate"] = simulate(other)
+            result["candidate"] = simulate(other, permuted=False)
             alternatives = sorted(k for k in profiles if k[2] == partner and
                                   sender_ids[k] != sender_ids[arm, donor, partner])
             if alternatives:
                 # Cyclic shift over donors or arms. Keep the receiver fixed.
                 new = next((k for k in alternatives if k > (arm, donor, partner)), alternatives[0])
-                result["partner_swap"] = simulate(profiles[new])
-            result["sender_permutation"] = simulate(other, PermutedSender)
+                result["partner_swap"] = simulate(profiles[new], permuted=False, is_swap=True)
+            result["sender_permutation"] = simulate(other, permuted=True)
         yield result
 
 
@@ -153,9 +199,13 @@ def freeze(
     normalize_scale=False,
     step_scale=None,
     steps=STEPS,
+    spatial_bundle=None,
+    spatial_cache=None,
 ):
     if centroid and calibrated_npz:
         raise ValueError("Supply either centroid or calibrated_npz, not both")
+    if bool(spatial_bundle) != bool(spatial_cache):
+        raise ValueError("Supply spatial_bundle and spatial_cache together")
     has_prior = bool(centroid or calibrated_npz)
     if has_prior != bool(lr) or (contact and (not lr or study != "GSE359667")):
         raise ValueError("Supply centroid/calibrated_npz and LR together. Contact annotations require PDAC priors")
@@ -172,6 +222,20 @@ def freeze(
                                not np.any(priors.response_matrix) or
                                not np.isfinite(priors.response_matrix).all()):
         raise ValueError("Missing or invalid prior coverage")
+
+    spatial_priors = None
+    spatial_config = None
+    if spatial_bundle and spatial_cache:
+        pair_cache, emb_cache = load_spatial_pair_cache(spatial_cache, genes)
+        spatial_priors = SpatialBackbonePriors.from_npz(
+            genes, spatial_bundle, pair_cache=pair_cache, emb_cache=emb_cache
+        )
+        spatial_config = SpatialBackboneConfig(
+            step_scale=spatial_priors.spatial_alpha_cal,
+            z_threshold=spatial_priors.spatial_z_threshold,
+            dynamics_mode=dynamics_mode or "equilibrium_etd",
+        )
+
     resolved_scale = (
         step_scale
         if step_scale is not None
@@ -190,7 +254,19 @@ def freeze(
         competition_power=resolved_comp_power,
     )
     soluble = soluble_only(priors, contact) if contact else None
-    forecasts = list(predictions(study, rows, data, priors, soluble, config=cfg, steps=steps))
+    forecasts = list(
+        predictions(
+            study,
+            rows,
+            data,
+            priors,
+            soluble,
+            config=cfg,
+            steps=steps,
+            spatial_priors=spatial_priors,
+            spatial_config=spatial_config,
+        )
+    )
     arrays = {key: np.stack([item[key] for item in forecasts])
               for key in forecasts[0] if key != "partner_swap"}
     # Some groups have a shared sender. Save a mask so swaps are never counted there.
@@ -200,11 +276,15 @@ def freeze(
     if any(not np.isfinite(a).all() for a in arrays.values()):
         raise ValueError("Nonfinite forecast")
     sources = dict(initial=initial, design=sheet, centroid=centroid, calibrated_npz=calibrated_npz,
-                   lr=lr, contact=contact, harness=Path(__file__),
+                   lr=lr, contact=contact, spatial_bundle=spatial_bundle, spatial_cache=spatial_cache,
+                   harness=Path(__file__),
                    operator=ROOT.parent / "simulator/pairwise_cytosig.py",
+                   spatial_operator=(ROOT.parent / "simulator/spatial_backbone.py") if spatial_bundle else None,
                    metrics=ROOT / "diagnostics.py", runner=ROOT / "run_cytosig_replay.py")
     meta = dict(study=study, genes=genes, rows=rows, config=asdict(cfg), steps=steps, seed=SEED,
                 numpy=np.__version__, source_sha256={k: digest(p) for k, p in sources.items() if p})
+    if spatial_config is not None:
+        meta["spatial_config"] = asdict(spatial_config)
     with bundle.open("xb") as f:
         np.savez_compressed(f, metadata=json.dumps(meta, sort_keys=True), **arrays)
     return digest(bundle)
@@ -229,7 +309,8 @@ def score(bundle, expected, outcome):
     required = {"pooled", "direct", "independent", "scale99"}
     if STUDY_CONFIG[study]["patient_specific"]:
         required.add("patient")
-    if "centroid" in meta["source_sha256"] or "calibrated_npz" in meta["source_sha256"]:
+    if ("centroid" in meta["source_sha256"] or "calibrated_npz" in meta["source_sha256"]
+            or "spatial_bundle" in meta["source_sha256"]):
         required.update(["candidate", "sender_permutation"])
         if study not in ("GSE359667", "GSE264276"):
             required.add("partner_swap")
@@ -308,7 +389,8 @@ def score(bundle, expected, outcome):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--study", choices=HOURS, required=True)
-    for name in ("initial", "sheet", "bundle", "centroid", "calibrated-npz", "lr", "contact"):
+    for name in ("initial", "sheet", "bundle", "centroid", "calibrated-npz", "lr", "contact",
+                 "spatial-bundle", "spatial-cache"):
         p.add_argument("--" + name, type=Path, required=name in ("initial", "sheet", "bundle"))
     p.add_argument("--dynamics-mode", choices=("additive", "equilibrium_etd"), default=None)
     p.add_argument("--normalize-scale", action="store_true")
@@ -328,6 +410,8 @@ def main():
         normalize_scale=args.normalize_scale,
         step_scale=args.step_scale,
         steps=args.steps,
+        spatial_bundle=args.spatial_bundle,
+        spatial_cache=args.spatial_cache,
     ))
 
 

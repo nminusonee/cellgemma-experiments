@@ -60,11 +60,14 @@ def infer_spatialformer_deltas(
     tissue: str = "Colon",
     condition: str = "Disease",
     assay: str = "Xenium",
+    return_embeddings: bool = False,
 ) -> dict[str, Any]:
     """Run paired SpatialFormer on GPU for each (receiver_id, sender_id) pair.
 
     Returns per-pair heterotypic-minus-autocrine MLM log-prob deltas mapped back
     to the input gene_names order, plus pair co-localization probabilities.
+    When return_embeddings=True, also returns receiver-segment mean-pooled hidden
+    states (h_auto, delta_h = h_het - h_auto) for downstream temporal head training.
     """
     import anndata as ad
     import numpy as np
@@ -151,37 +154,73 @@ def infer_spatialformer_deltas(
 
     all_rec_logp: list[np.ndarray] = []
     all_pair_prob: list[float] = []
-    with torch.no_grad():
-        for batch in loader:
-            x = batch["indices"].to(device)
-            adjmtx = batch.get("adjmtx")
-            if adjmtx is not None:
-                adjmtx = adjmtx.to(device)
-            attention_mask = batch["attention_mask"].to(device)
-            token_type_ids = batch["token_type_ids"].to(device)
-            sequence_length = batch["sequence_length"].to(device)
+    all_rec_emb: list[np.ndarray] = []
 
-            out = model(x, adjmtx, attention_mask, token_type_ids, sequence_length)
-            mlm_logits = out["mlm_prediction"]  # [B, L, V]
-            logp = F.log_softmax(mlm_logits.float(), dim=-1)
+    captured_hidden: list[torch.Tensor] = []
+    hook_handle = None
+    if return_embeddings:
+        # Capture the pre-MLM [B, L, D] hidden states via a forward pre-hook on the MLM projection head
+        target_mod = None
+        vocab_size = len(vocab)
+        for mod in model.modules():
+            if isinstance(mod, torch.nn.Linear) and mod.out_features >= vocab_size:
+                target_mod = mod
+        if target_mod is not None:
+            def _pre_hook(_module, inputs):
+                if inputs and isinstance(inputs[0], torch.Tensor) and inputs[0].ndim == 3:
+                    captured_hidden.append(inputs[0].detach())
+            hook_handle = target_mod.register_forward_pre_hook(_pre_hook)
 
-            pair_logits = out.get("pair_prediction")  # [B, 2] or None
-            if pair_logits is not None:
-                pair_probs = F.softmax(pair_logits.float(), dim=-1)[:, 1].cpu().numpy()
-            else:
-                pair_probs = np.full(x.shape[0], np.nan)
+    try:
+        with torch.no_grad():
+            for batch in loader:
+                captured_hidden.clear()
+                x = batch["indices"].to(device)
+                adjmtx = batch.get("adjmtx")
+                if adjmtx is not None:
+                    adjmtx = adjmtx.to(device)
+                attention_mask = batch["attention_mask"].to(device)
+                token_type_ids = batch["token_type_ids"].to(device)
+                sequence_length = batch["sequence_length"].to(device)
 
-            bsz = x.shape[0]
-            for b in range(bsz):
-                # Receiver cell tokens are the first segment (token_type_ids == 1, excluding CLS/meta)
-                l1 = int(sequence_length[b, 0].item())
-                # Average log-prob distribution over receiver gene token positions
-                seg = logp[b, : max(l1, 1), :]  # [L1, V]
-                all_rec_logp.append(seg.mean(dim=0).cpu().numpy())
-                all_pair_prob.append(float(pair_probs[b]))
+                out = model(x, adjmtx, attention_mask, token_type_ids, sequence_length)
+                mlm_logits = out["mlm_prediction"]  # [B, L, V]
+                logp = F.log_softmax(mlm_logits.float(), dim=-1)
+
+                pair_logits = out.get("pair_prediction")  # [B, 2] or None
+                if pair_logits is not None:
+                    pair_probs = F.softmax(pair_logits.float(), dim=-1)[:, 1].cpu().numpy()
+                else:
+                    pair_probs = np.full(x.shape[0], np.nan)
+
+                hidden_tensor = None
+                if return_embeddings:
+                    for key in ("last_hidden_state", "hidden_states", "embeddings"):
+                        cand = out.get(key)
+                        if isinstance(cand, torch.Tensor) and cand.ndim == 3:
+                            hidden_tensor = cand.float()
+                            break
+                    if hidden_tensor is None and captured_hidden:
+                        hidden_tensor = captured_hidden[-1].float()
+
+                bsz = x.shape[0]
+                for b in range(bsz):
+                    # Receiver cell tokens are the first segment (token_type_ids == 1, excluding CLS/meta)
+                    l1 = int(sequence_length[b, 0].item())
+                    # Average log-prob distribution over receiver gene token positions
+                    seg = logp[b, : max(l1, 1), :]  # [L1, V]
+                    all_rec_logp.append(seg.mean(dim=0).cpu().numpy())
+                    all_pair_prob.append(float(pair_probs[b]))
+                    if return_embeddings and hidden_tensor is not None:
+                        h_seg = hidden_tensor[b, : max(l1, 1), :]  # [L1, D]
+                        all_rec_emb.append(h_seg.mean(dim=0).cpu().numpy())
+    finally:
+        if hook_handle is not None:
+            hook_handle.remove()
 
     results: dict[str, Any] = {
         "matched_vocab_genes": len(kept_vocab_genes),
+        "embedding_dim": int(all_rec_emb[0].shape[0]) if all_rec_emb else 0,
         "pairs": {},
     }
     for p_idx, (rec, snd) in enumerate(directed_pairs):
@@ -208,11 +247,18 @@ def infer_spatialformer_deltas(
                 for g_idx in upper_to_indices[vg]:
                     delta_by_gene[g_idx] = (delta_by_gene[g_idx] - mean_v) / std
 
-        results["pairs"][f"{rec}<-{snd}"] = {
+        pair_entry: dict[str, Any] = {
             "het_pair_prob": all_pair_prob[2 * p_idx],
             "auto_pair_prob": all_pair_prob[2 * p_idx + 1],
             "delta_z": delta_by_gene.tolist(),
         }
+        if return_embeddings and all_rec_emb:
+            h_het = all_rec_emb[2 * p_idx]
+            h_auto = all_rec_emb[2 * p_idx + 1]
+            delta_h = np.zeros_like(h_auto) if rec == snd else (h_het - h_auto)
+            pair_entry["h_auto"] = h_auto.tolist()
+            pair_entry["delta_h"] = delta_h.tolist()
+        results["pairs"][f"{rec}<-{snd}"] = pair_entry
     return results
 
 

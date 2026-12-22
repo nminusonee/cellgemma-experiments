@@ -80,21 +80,32 @@ def _save_pair_cache(out_npz: Path, genes: list[str], vec_map: dict[str, np.ndar
     keys_snd: list[str] = []
     deltas: list[np.ndarray] = []
     colocs: list[float] = []
+    h_autos: list[np.ndarray] = []
+    delta_hs: list[np.ndarray] = []
+    has_emb = True
     for pair_key, entry in res["pairs"].items():
         rec_id, snd_id = pair_key.split("<-", 1)
         keys_rec.append(_vec_digest(vec_map[rec_id]))
         keys_snd.append(_vec_digest(vec_map[snd_id]))
         deltas.append(np.asarray(entry["delta_z"], dtype=np.float32))
         colocs.append(float(entry["het_pair_prob"]))
+        if "h_auto" in entry and "delta_h" in entry:
+            h_autos.append(np.asarray(entry["h_auto"], dtype=np.float32))
+            delta_hs.append(np.asarray(entry["delta_h"], dtype=np.float32))
+        else:
+            has_emb = False
     out_npz.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(
-        out_npz,
+    payload = dict(
         genes=np.asarray(genes),
         rec_digests=np.asarray(keys_rec),
         snd_digests=np.asarray(keys_snd),
         deltas=np.stack(deltas, axis=0),
         coloc_probs=np.asarray(colocs, dtype=np.float64),
     )
+    if has_emb and h_autos:
+        payload["h_auto"] = np.stack(h_autos, axis=0)
+        payload["delta_h"] = np.stack(delta_hs, axis=0)
+    np.savez_compressed(out_npz, **payload)
 
 
 @app.local_entrypoint(name="run_phase17")
@@ -170,3 +181,97 @@ def run_phase17(
         _save_pair_cache(out_p / f"{study}.sf_cache.npz", genes, vec_map, res)
         probs = {k: round(float(v["het_pair_prob"]), 3) for k, v in res["pairs"].items()}
         print(f"  [DONE] {study}: matched={res['matched_vocab_genes']} pair_probs={probs}")
+
+
+@app.local_entrypoint(name="run_phase18_extract")
+def run_phase18_extract(
+    corpus_dir: str,
+    data_root: str,
+    gse264276_dir: str,
+    out_dir: str,
+) -> None:
+    """Phase 18: Extract SpatialFormer deltas + receiver hidden states (h_auto, delta_h) on Modal T4.
+
+    Runs on all disjoint external co-culture studies in corpus_dir plus t=0 initial.tsv profiles
+    of the 4 benchmark studies (strictly zero-leakage: outcome.tsv is never read).
+    """
+    out_p = Path(out_dir)
+    out_p.mkdir(parents=True, exist_ok=True)
+    c_dir = Path(corpus_dir)
+    corpus_npz = c_dir / "external_coculture_phase18.npz"
+    with np.load(corpus_npz, allow_pickle=False) as d:
+        c_genes = [str(g) for g in d["genes"]]
+        x_recv_all = np.asarray(d["x_recv_t0"], dtype=np.float64)
+        x_snd_all = np.asarray(d["x_snd_t0"], dtype=np.float64)
+        study_ids = [str(s) for s in d["study_id"]]
+        sample_ids = [str(s) for s in d["sample_id"]]
+
+    jobs = []
+    # 1. Disjoint external co-culture studies (grouped by study_id)
+    order_c = np.random.default_rng(SEED).permutation(len(c_genes))
+    for acc in sorted(set(study_ids)):
+        idxs = [i for i, s in enumerate(study_ids) if s == acc]
+        vec_map: dict[str, np.ndarray] = {}
+        directed_pairs: set[tuple[str, str]] = set()
+        for i in idxs:
+            sid = sample_ids[i]
+            rk = f"{sid}|RECV"
+            sk = f"{sid}|SND"
+            pk = f"{sid}|SND_PERM"
+            vec_map[rk] = x_recv_all[i]
+            vec_map[sk] = x_snd_all[i]
+            vec_map[pk] = x_snd_all[i][order_c]
+            directed_pairs.add((rk, sk))
+            directed_pairs.add((rk, pk))
+        print(f"  [External] Spawning {acc} ({len(directed_pairs)} pairs, {len(c_genes)} genes)")
+        jobs.append(
+            (
+                acc,
+                c_genes,
+                vec_map,
+                infer_spatialformer_deltas.spawn(
+                    gene_names=c_genes,
+                    profiles={k: v.astype(float).tolist() for k, v in vec_map.items()},
+                    directed_pairs=sorted(directed_pairs),
+                    tissue="Colon",
+                    condition="Disease",
+                    return_embeddings=True,
+                ),
+            )
+        )
+
+    # 2. Benchmark t=0 profiles ONLY (strictly zero-leakage)
+    droot = Path(data_root)
+    g264 = Path(gse264276_dir)
+    specs = [
+        ("GSE264477", droot / "GSE264477" / "initial.tsv", REPO_ROOT / "benchmarks" / "GSE264477.samples.tsv"),
+        ("GSE168405", droot / "GSE168405" / "initial.tsv", droot / "GSE168405" / "samples.tsv"),
+        ("GSE359667", droot / "GSE359667" / "initial.tsv", droot / "GSE359667" / "samples.tsv"),
+        ("GSE264276", g264 / "initial.tsv", g264 / "samples.tsv"),
+    ]
+    for study, init_p, sheet_p in specs:
+        genes, prof_lists, pairs, vec_map = _collect_study_t0_pairs(study, init_p, sheet_p)
+        print(f"  [Benchmark t=0] Spawning {study} ({len(pairs)} pairs, {len(genes)} genes)")
+        jobs.append(
+            (
+                study,
+                genes,
+                vec_map,
+                infer_spatialformer_deltas.spawn(
+                    gene_names=genes,
+                    profiles=prof_lists,
+                    directed_pairs=pairs,
+                    tissue="Colon",
+                    condition="Disease",
+                    return_embeddings=True,
+                ),
+            )
+        )
+
+    for study, genes, vec_map, call in jobs:
+        res = call.get()
+        _save_pair_cache(out_p / f"{study}.sf_cache.npz", genes, vec_map, res)
+        print(
+            f"  [DONE] {study}: matched={res['matched_vocab_genes']} "
+            f"emb_dim={res.get('embedding_dim', 0)} pairs={len(res['pairs'])}"
+        )
