@@ -1,18 +1,13 @@
-"""Modal detached L4 GPU training for Phase 14 receiver-state-conditioned neural response model.
+"""Modal detached T4 GPU training for Phase 14a receiver-state-conditioned neural response model.
 
 Strictly zero-leakage (never accesses GSE264477, GSE168405, GSE359667, or GSE264276):
-  1. CPU stage (Volume-cached): fetches external perturbation corpora:
-     - Tahoe-100M (HuggingFace streaming control profiles) for denoising autoencoder
-       pretraining of the receiver-state encoder.
-     - External cytokine/juxtacrine perturbation corpora (Parse 10M PBMC Cytokine /
-       Immune Dictionary / raw CytoSig / external GEO cytokine & juxtacrine studies)
-       aligned to the Phase 12 base response matrix R_base.
-  2. L4 GPU stage (detached):
-     - Pretrains the receiver-state encoder on Tahoe-100M + external control states.
-     - Trains a 5-fold leave-group-out StateConditionedResponseNet on the residual
-       (delta_x - R_base @ w) with L1 (MAE) + directional cosine loss.
-     - Calibrates neural_scale fail-closed on held-out L1 MAE and exports pure-NumPy
-       .npz bundles compatible with simulator/pairwise_cytosig.py and frozen_replay.py.
+  1. CPU stage (Volume-cached): caches Phase 12 base bundles and streams Tahoe-100M
+     receiver-state profiles for denoising autoencoder encoder pretraining.
+  2. T4 GPU stage (detached):
+     - Pretrains the receiver-state encoder on Tahoe-100M states.
+     - Trains StateConditionedResponseNet (80/20 split, L1 loss) and calibrates
+       neural_scale fail-closed on held-out L1 MAE, exporting pure-NumPy .npz bundles
+       compatible with simulator/pairwise_cytosig.py and frozen_replay.py.
 
 Usage (detached on Modal profile ananimm052):
     Remove-Item Env:MODAL_TOKEN_ID, Env:MODAL_TOKEN_SECRET -ErrorAction SilentlyContinue
@@ -85,6 +80,7 @@ def prepare_corpora_cpu(
     base_human_bytes: bytes,
     tahoe_max_cells: int = 12000,
     n_state_genes: int = 1024,
+    train_epochs: int = 120,
 ) -> dict:
     """Download, verify, and align external perturbation corpora onto Modal Volume /data."""
     import numpy as np
@@ -184,7 +180,7 @@ def prepare_corpora_cpu(
             print(f"[Parse-10M] Direct HF pseudobulk not present ({exc}); will use CytoSig/GEO/Tahoe corpus.")
 
     DATA_VOL.commit()
-    call = train_neural_response_gpu.spawn()
+    call = train_neural_response_gpu.spawn(train_epochs=train_epochs)
     return {
         "n_base_genes": len(base_genes),
         "n_cytokines": len(cytokines),
@@ -198,7 +194,7 @@ def prepare_corpora_cpu(
 
 @app.function(
     image=gpu_image,
-    gpu="L4",
+    gpu="T4",
     volumes={"/data": DATA_VOL},
     timeout=7200,
 )
@@ -422,6 +418,8 @@ def main(
 ) -> None:
     mouse_bytes = Path(base_mouse_npz).read_bytes()
     human_bytes = Path(base_human_npz).read_bytes()
-    print("Spawning detached Stage 1 (CPU corpus prep -> spawns Stage 2 L4 GPU)...")
-    call = prepare_corpora_cpu.spawn(mouse_bytes, human_bytes, tahoe_max_cells=tahoe_max_cells)
+    print("Spawning detached Stage 1 (CPU corpus prep -> spawns Stage 2 T4 GPU)...")
+    call = prepare_corpora_cpu.spawn(
+        mouse_bytes, human_bytes, tahoe_max_cells=tahoe_max_cells, train_epochs=train_epochs
+    )
     print(f"Detached Stage 1 call ID: {call.object_id}")

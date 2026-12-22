@@ -109,7 +109,7 @@ def main():
     parser.add_argument("--bundle", type=Path, help="Frozen replay NPZ (study in manifest)")
     parser.add_argument("--sha256", help="Digest recorded before opening outcomes")
     parser.add_argument("--outcome", type=Path)
-    parser.add_argument("--study", choices=(*STUDIES, "GSE359667"))
+    parser.add_argument("--study", choices=(*STUDIES, "GSE359667", "GSE264276"))
     parser.add_argument("--model", default="exchange")
     parser.add_argument("--candidate", type=Path, help="Single-model score TSV for --study")
     args = parser.parse_args()
@@ -125,8 +125,8 @@ def main():
             parser.error("Study mismatch")
         print(json.dumps(report, allow_nan=False, indent=2))
         return
-    if args.study == "GSE359667":
-        parser.error("PDAC requires --bundle, --sha256 and --outcome")
+    if args.study in ("GSE359667", "GSE264276"):
+        parser.error(f"{args.study} requires --bundle, --sha256 and --outcome")
     if args.candidate and not args.study:
         parser.error("--candidate requires --study")
     studies = [args.study] if args.study else STUDIES

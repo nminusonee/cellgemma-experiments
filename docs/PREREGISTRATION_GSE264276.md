@@ -1,7 +1,7 @@
-# Prospective Study Pre-Registration: `GSE264276` (Metadata-Only)
+# Prospective Study Registration & Exploratory Run: `GSE264276`
 
-> **Status:** `OPENED — EXPLORATORY PROSPECTIVE BENCHMARK (PHASE 13, USER-AUTHORIZED)` (2026-12-21)
-> **Strict Zero-Leakage Guarantee:** Forecasts were frozen from `initial.tsv` and external Phase 12 priors (`FROZEN_BUNDLE_SHA256 = 8ff96bd729c2620cfe3d7ed41275f26d4239fed2abe84b02a7281b9160d6338c`) **before** `outcome.tsv` was scored. All study design and exclusion rules below were locked prior to opening outcomes.
+> **Status:** `OPENED — EXPLORATORY PROSPECTIVE BENCHMARK (PHASE 13, USER-AUTHORIZED, COMMIT acb91e1)` (2026-12-21)
+> **Strict Zero-Leakage & Provenance Note:** Forecasts were frozen from `initial.tsv` and external Phase 12 priors (`FROZEN_BUNDLE_SHA256 = 8ff96bd729c2620cfe3d7ed41275f26d4239fed2abe84b02a7281b9160d6338c`) before `outcome.tsv` was scored. Note that the Phase 12 prior update, frozen digest, and `benchmarks/reports/GSE264276.json` were committed together in exploratory commit `acb91e1` (rather than in separate pre-/post-scoring git commits), while study design and exclusions were locked earlier in Phase 9 commit `4a2caf1`.
 
 ---
 
@@ -40,7 +40,7 @@
 
 ## 3. Full Panel & Transformation Rules
 
-- **Source File (untouched):** `GSE264276_Count_QC-raw-count_tab.txt.gz` (Kallisto v0.46.1 `GRCm39` gene-level raw counts).
+- **Source File:** `GSE264276_Count_QC-raw-count_tab.txt.gz` (Kallisto v0.46.1 `GRCm39` gene-level raw counts; SHA-256 `84a15a2969982d767cc4bb7f6ba39eca6da396a504f2e43a9891395e81ad6681`).
 - **Transformation:** `log1p(CPM)` (`transform_log1p(raw, "counts")`), identical to `GSE168405` and `GSE359667`.
 - **Full-Panel Requirement:** Every measured gene in the raw count table must appear in both `initial.tsv` and `outcome.tsv` with finite, nonnegative values; zero gene filtering or subsetting is permitted.
 
@@ -48,7 +48,7 @@
 
 ## 4. Exact Priors, Provenance & Model Configuration
 
-All priors were built and calibrated strictly on external data (`CytoSig-expand`, `OmniPath`, `PROGENy`, `GSE129486`, and `GSE235637`) with zero access to `GSE264276`:
+All priors were built and calibrated strictly on external data (`CytoSig-expand`, `OmniPath`, `PROGENy`, `JuxtaSig`, `GSE129486`, and held-out `GSE318807`) with zero access to `GSE264276` (code revision: `acb91e1`):
 
 | Artifact | Provenance | SHA-256 Digest |
 | :--- | :--- | :--- |
@@ -68,6 +68,4 @@ All priors were built and calibrated strictly on external data (`CytoSig-expand`
 ## 5. Decision Rule & Pre-Opening Gate
 
 - **Primary Gate (`benchmarks/PROTOCOL.md`):** Candidate full-panel endpoint MAE must be **strictly lower** than every applicable control (`pooled`, `independent`, `direct`, `scale99`, `sender_permutation`) in **both** primary groups (`HSC` Day 7 and `ICO` Day 7).
-- **Pre-Opening Hold:** Per `benchmarks/PROTOCOL.md`, do **not** download or score `GSE264276` outcomes until:
-  1. A dedicated importer (`benchmarks/import_hsc_ico.py`) and `frozen_replay.py` study registration are implemented and reviewed.
-  2. Either all 3 development studies achieve `development_follow_up == True` (solving the `scale99` baseline and experimental juxtacrine contact priors) OR the user explicitly authorizes opening `GSE264276` as an exploratory prospective benchmark.
+- **Opening Status:** Authorized by user as an exploratory prospective benchmark in Phase 13 (`acb91e1`); full tamper-evident report saved to [benchmarks/reports/GSE264276.json](../benchmarks/reports/GSE264276.json) (`wins = 0/2`, `development_follow_up == False`).

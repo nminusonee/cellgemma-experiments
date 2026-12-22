@@ -8,15 +8,16 @@ The current benchmarks cover baseline predictions, synthetic tests, and a zero-s
 
 ## Two-Way Cell-to-Cell Interaction (`PairwiseCytoSigOperator`)
 
-`simulator/pairwise_cytosig.py` implements a symmetric, directed pairwise operator $m_{j \to i} = \phi(x_i, x_j)$ coupling OmniPath heterotypic-minus-autocrine ligand–receptor engagement to the experimental **CytoSig** cytokine-perturbation response matrix (43 cytokines, 20,591 profiles, strictly disjoint from both benchmark studies). `simulator/spatial_rollout.py` extends the same pairwise operator to $N$-cell 2D spatial graphs (permutation-invariant neighbor aggregation, matching the `mixed` / `clustered` / `separated` ring layouts in `simulator/lab.html`).
+`simulator/pairwise_cytosig.py` implements a symmetric, directed pairwise operator $m_{j \to i} = \phi(x_i, x_j)$ coupling OmniPath heterotypic-minus-autocrine ligand–receptor engagement to the experimental **CytoSig** cytokine-perturbation response matrix (43–51 cytokines, 20,591 profiles, strictly disjoint from all four benchmark studies). `simulator/spatial_rollout.py` extends the same pairwise operator to $N$-cell 2D spatial graphs (permutation-invariant neighbor aggregation, matching the `mixed` / `clustered` / `separated` ring layouts in `simulator/lab.html`).
 
 ### Current benchmark status
 
-**Phase 13 exploratory prospective evaluation of `GSE264276` is complete (`development_follow_up == False`).** Using the locked Phase 12 mouse bundle (`cytosig_phase12_mouse.npz`, `e07ea524...`, `--dynamics-mode equilibrium_etd --normalize-scale`), forecasts for `GSE264276` (mouse primary `HSC` + `ICO` 3D Matrigel direct co-culture, Day 7 / `168h`, `35,624` genes) were frozen (`FROZEN_BUNDLE_SHA256 = 8ff96bd7...`) in [docs/PREREGISTRATION_GSE264276.md](docs/PREREGISTRATION_GSE264276.md) **before** scoring `outcome.tsv` ([benchmarks/reports/GSE264276.json](benchmarks/reports/GSE264276.json)). `candidate` scored `0/2` full-gate wins (`2/2` vs `independent`/`pooled`, `1/2` vs `scale99` on `HSC`, `1/2` vs `sender_permutation` on `ICO`), with the `direct` `(own + partner)/2` mixture control beating `independent` by `-0.0536` on FACS-sorted `tdTomato-` `HSC` (confirming the pre-registered FACS separation caveat). Across all 4 studies (`12` primary groups), Phase 12 `etd2` holds **`8/12` vs `scale99`**, `6/12` vs `sender_permutation`, `11/12` vs `independent`, and `3/12` full-gate wins (`development_follow_up == False`).
+**Phase 13 exploratory prospective evaluation of `GSE264276` and Phase 14a neural-residual pipeline validation are complete (`development_follow_up == False`).** Using the locked Phase 12 mouse bundle (`cytosig_phase12_mouse.npz`, `e07ea524...`, `--dynamics-mode equilibrium_etd --normalize-scale`), forecasts for `GSE264276` (mouse primary `HSC` + `ICO` 3D Matrigel direct co-culture, Day 7 / `168h`, `35,624` genes) were frozen (`FROZEN_BUNDLE_SHA256 = 8ff96bd7...`) and scored in [benchmarks/reports/GSE264276.json](benchmarks/reports/GSE264276.json) (see [docs/PREREGISTRATION_GSE264276.md](docs/PREREGISTRATION_GSE264276.md)). `candidate` scored `0/2` full-gate wins (`2/2` vs `independent`/`pooled`, `1/2` vs `scale99` on `HSC`, `1/2` vs `sender_permutation` on `ICO`), with the `direct` `(own + partner)/2` mixture control beating `independent` by `-0.0548` (`-0.0536` vs `candidate`) on FACS-sorted `tdTomato-` `HSC` (confirming the pre-registered FACS separation caveat). Across all 4 studies (`12` primary groups), Phase 12 `etd2` holds **`8/12` vs `scale99`**, `6/12` vs `sender_permutation`, `11/12` vs `independent`, and `3/12` full-gate wins (`development_follow_up == False`). Phase 14a added pure-NumPy receiver-state-conditioned neural residual support to `simulator/pairwise_cytosig.py` and verified Tahoe-100M encoder pretraining on Modal `T4` (fail-closed `neural_scale = 0.0` pending real paired cytokine perturbation corpora in Phase 14b).
 
 Use the [frozen replay protocol](benchmarks/PROTOCOL.md#frozen-replay) for new
-experiments. The [control reports](benchmarks/reports/) record all sample
-metrics, aggregate errors and input hashes for both available studies.
+experiments. The [reports directory](benchmarks/reports/) contains archived control
+reports for `GSE168405` and `GSE264477` plus the Phase 12 prospective candidate
+report for `GSE264276`.
 
 ### Historical comparisons
 
@@ -31,9 +32,9 @@ These are previously reported results under the original controls. The old follo
 | `GSE168405` | `cytosig_first_receives` (epithelial only) | `1/2` | `no` | `-0.0000015` / `0.0000000` |
 | `GSE168405` | `cytosig_second_receives` (stromal only) | `1/2` | `no` | `-0.0000396` / `0.0000000` |
 
-### Phase 7–8: Contractive ETD2, Modal Calibration & Frozen-Replay Audit
+### Phase 7–14: Contractive ETD2, Modal Calibration, `JuxtaSig`, & Neural Residual
 
-`simulator/pairwise_cytosig.py` and `simulator/spatial_rollout.py` implement a contractive equilibrium-seeking ETD2 coupled ODE with scale-normalized L–R engagement, paired with the Option B Modal GPU external-calibration bundle (`modal_apps/calibrate_iterative_operator.py`: 51 cytokines, ~7.6k genes with 5-fold uncertainty gating, calibrated against external `GSE129486` time-series). Under historical uncoupled controls (`benchmarks/benchmark_iterative_rollout.py`), the exploratory damped bundle scored `14/14` (`n_steps = 2..32` step-count invariant; verified in `simulator/test_iterative_stability.py`), while the zero-override calibrated bundle (`etd2_cal_zero_override`) scored `9/10` vs historical controls and **`2/10` vs `scale99`** (`7/10` vs `sender_permutation`, `development_follow_up == False`) in `benchmarks/frozen_replay.py` (`--calibrated-npz` + `--dynamics-mode equilibrium_etd`). Pure juxtacrine contact priors built via `benchmarks/build_contact_priors.py` await external amplitude calibration before re-testing `direct - transwell` contrasts.
+`simulator/pairwise_cytosig.py` and `simulator/spatial_rollout.py` implement a contractive equilibrium-seeking ETD2 coupled ODE with scale-normalized L–R engagement, separate-channel juxtacrine signaling (`JuxtaSig` via `benchmarks/build_juxtacrine_signatures.py`), smooth compositional `basal_attenuation`, and optional pure-NumPy receiver-state-conditioned neural residuals (`modal_apps/train_neural_response.py`). All calibration parameters (`alpha_cal`, `basal_attenuation`, `juxtacrine_scale`, `neural_scale`) are fit strictly on external perturbation datasets (`GSE129486`, `GSE318807`, Tahoe-100M) with fail-closed validation gates on Modal (`ananimm052`).
 
 ### Reproduce `pairwise_cytosig`
 
@@ -79,7 +80,7 @@ Choose **Spatial layout** in the same file to compare three arrangements of 63 p
 ## Explore the project
 
 - [Project overview](docs/PROJECT.md) explains what a replay should show.
-- [Benchmark protocol](benchmarks/PROTOCOL.md) describes the public GEO datasets (`GSE168405`, `GSE243039`, `GSE264477`) and evaluation rules.
+- [Benchmark protocol](benchmarks/PROTOCOL.md) describes the public GEO datasets (`GSE168405`, `GSE264477`, `GSE359667`, `GSE264276`) and evaluation rules.
 - [Model reference](docs/model_reference.md) documents CellGemma input/output formatting notes.
 
 Compare saved predictions against the best control in each group offline with:
@@ -91,8 +92,8 @@ python -B benchmarks/compare_replay.py
 Run the local unit tests from the repository root:
 
 ```sh
-python -B -m unittest discover -s benchmarks
-python -B -m unittest discover -s simulator  # requires Node.js to test the embedded JS
+python -B -m unittest discover -s benchmarks  # 26/27 pass on Windows (test_isolated_freeze requires Linux sh)
+python -B -m unittest discover -s simulator   # requires Node.js to test the embedded JS
 ```
 
 ## Earlier CellGemma Stress-Test & Diagnostics
