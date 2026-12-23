@@ -495,6 +495,56 @@ class CytoSigPriors:
 
 
 @dataclass
+class EdgeContext:
+    """First-class directed edge-context attributes over an N x N spatial/co-culture graph.
+
+    All provided matrices have shape (N, N) matching `adjacency`. Omitted fields default to 1.0
+    (full contact, full soluble access, full cognate engagement, unit dose) for 100%
+    backward compatibility.
+    """
+
+    contact: np.ndarray | None = None  # [0, 1]: 1.0 = direct contact, 0.0 = transwell/soluble-only
+    soluble: np.ndarray | None = None  # [0, 1]: scales paracrine/soluble cytokine channels
+    cognate: np.ndarray | None = None  # [0, 1]: TCR-pMHC / antigen-recognition engagement
+    dose: np.ndarray | None = None     # >= 0.0: edge-level signaling dose multiplier
+
+    def __post_init__(self) -> None:
+        if self.contact is not None:
+            self.contact = np.asarray(self.contact, dtype=np.float64)
+        if self.soluble is not None:
+            self.soluble = np.asarray(self.soluble, dtype=np.float64)
+        if self.cognate is not None:
+            self.cognate = np.asarray(self.cognate, dtype=np.float64)
+        if self.dose is not None:
+            self.dose = np.asarray(self.dose, dtype=np.float64)
+
+    def validate(self, n_cells: int) -> None:
+        shape = (n_cells, n_cells)
+        for name, arr, hi in (
+            ("contact", self.contact, 1.0),
+            ("soluble", self.soluble, 1.0),
+            ("cognate", self.cognate, 1.0),
+            ("dose", self.dose, math.inf),
+        ):
+            if arr is None:
+                continue
+            a = np.asarray(arr, dtype=np.float64)
+            if a.shape != shape:
+                raise ValueError(f"EdgeContext.{name} expected shape {shape}, got {a.shape}")
+            if not np.all(np.isfinite(a)):
+                raise ValueError(f"Non-finite values in EdgeContext.{name}")
+            if np.any(a < 0.0) or (math.isfinite(hi) and np.any(a > hi)):
+                raise ValueError(f"EdgeContext.{name} out of bounds [0, {hi}]")
+
+    def factors(self, i: int, j: int) -> tuple[float, float, float, float]:
+        c = 1.0 if self.contact is None else float(self.contact[i, j])
+        s = 1.0 if self.soluble is None else float(self.soluble[i, j])
+        g = 1.0 if self.cognate is None else float(self.cognate[i, j])
+        d = 1.0 if self.dose is None else float(self.dose[i, j])
+        return c, s, g, d
+
+
+@dataclass
 class PairwiseCytoSigConfig:
     """Hyperparameters for the pairwise L-R -> CytoSig operator."""
 
@@ -641,9 +691,29 @@ class PairwiseCytoSigOperator:
         gate = w_sum / (0.1 + w_sum)
         return ood_gate * gate * 2.0 * np.tanh(delta_raw / 2.0)
 
-    def _pairwise_message_and_activity(self, receiver: np.ndarray, sender: np.ndarray) -> tuple[np.ndarray, float]:
+    def _pairwise_message_and_activity(
+        self,
+        receiver: np.ndarray,
+        sender: np.ndarray,
+        *,
+        contact: float = 1.0,
+        soluble: float = 1.0,
+        cognate: float = 1.0,
+        dose: float = 1.0,
+    ) -> tuple[np.ndarray, float]:
         """Compute directed delta-expression drive m_{j->i} and total active signaling load."""
+        for name, val, hi in (
+            ("contact", contact, 1.0),
+            ("soluble", soluble, 1.0),
+            ("cognate", cognate, 1.0),
+            ("dose", dose, math.inf),
+        ):
+            v = float(val)
+            if not math.isfinite(v) or v < 0.0 or (math.isfinite(hi) and v > hi):
+                raise ValueError(f"Invalid EdgeContext scalar {name}={val!r}; expected [0, {hi}]")
         act = self.cytokine_activity(receiver, sender)
+        para_mult = float(soluble) * float(cognate) * float(dose)
+        juxt_mult = float(contact) * float(cognate) * float(dose)
         juxt_mask = self.priors.is_juxtacrine
         w_all = np.zeros(len(self.priors.cytokines), dtype=np.float64)
         p = self.config.competition_power
@@ -655,28 +725,29 @@ class PairwiseCytoSigOperator:
             total_para = float(act_para.sum())
             total_juxt = float(act_juxt.sum())
             j_scale = 1.0 if self.priors.juxtacrine_scale is None else float(self.priors.juxtacrine_scale)
+            # Keep active_load unscaled by EdgeContext so basal_attenuation has zero asymmetry vs PermutedSender
             active_load = total_para + (total_juxt if j_scale > 0.0 else 0.0)
             if total_para <= 0.0 and (total_juxt <= 0.0 or j_scale <= 0.0):
                 return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
             drive = np.zeros(len(self.priors.genes), dtype=np.float64)
-            if total_para > 0.0:
+            if total_para > 0.0 and para_mult > 0.0:
                 act_para_p = act_para if p == 1 else (act_para ** p)
-                w_para = act_para_p / (km_p + float(act_para_p.sum()))
+                w_para = para_mult * (act_para_p / (km_p + float(act_para_p.sum())))
                 w_all[para_mask] = w_para
                 drive += self.priors.response_matrix[:, para_mask] @ w_para
-            if total_juxt > 0.0 and j_scale > 0.0:
+            if total_juxt > 0.0 and j_scale > 0.0 and juxt_mult > 0.0:
                 act_juxt_p = act_juxt if p == 1 else (act_juxt ** p)
-                w_juxt = act_juxt_p / (km_p + float(act_juxt_p.sum()))
+                w_juxt = juxt_mult * (act_juxt_p / (km_p + float(act_juxt_p.sum())))
                 w_all[juxt_mask] = j_scale * w_juxt
                 drive += j_scale * (self.priors.response_matrix[:, juxt_mask] @ w_juxt)
         else:
             total_act = float(act.sum())
             active_load = total_act
-            if total_act <= 0.0:
-                return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
-            # Smooth C-infinity Hill competition (p >= 1 integer) over total incoming cytokine load
+            if total_act <= 0.0 or para_mult <= 0.0:
+                return np.zeros(len(self.priors.genes), dtype=np.float64), active_load
+            # Smooth C-infinity Hill competition (p >= 1 integer) + linear post-Hill EdgeContext scaling
             act_p = act if p == 1 else (act ** p)
-            w_all = act_p / (km_p + float(act_p.sum()))
+            w_all = para_mult * (act_p / (km_p + float(act_p.sum())))
             drive = self.priors.response_matrix @ w_all
 
         if (
@@ -698,14 +769,28 @@ class PairwiseCytoSigOperator:
             drive = np.where(receiver > 0.0, drive, 0.0)
         return drive, active_load
 
-    def pairwise_message(self, receiver: np.ndarray, sender: np.ndarray) -> np.ndarray:
+    def pairwise_message(
+        self,
+        receiver: np.ndarray,
+        sender: np.ndarray,
+        *,
+        contact: float = 1.0,
+        soluble: float = 1.0,
+        cognate: float = 1.0,
+        dose: float = 1.0,
+    ) -> np.ndarray:
         """Compute directed experimental delta-expression drive m_{j->i} on receiver from sender."""
-        drive, active_load = self._pairwise_message_and_activity(receiver, sender)
+        drive, active_load = self._pairwise_message_and_activity(
+            receiver, sender, contact=contact, soluble=soluble, cognate=cognate, dose=dose
+        )
         self._last_active_load = active_load
         return drive
 
     def _aggregate_messages_and_loads(
-        self, states: np.ndarray, adjacency: np.ndarray
+        self,
+        states: np.ndarray,
+        adjacency: np.ndarray,
+        edge_context: EdgeContext | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Compute aggregated incoming drive (N, G) and Hill-saturated signaling load (N,)."""
         states = np.asarray(states, dtype=np.float64)
@@ -719,6 +804,8 @@ class PairwiseCytoSigOperator:
             raise ValueError(f"Expected adjacency shape {(n_cells, n_cells)}, got {adjacency.shape}")
         if not np.all(np.isfinite(states)) or not np.all(np.isfinite(adjacency)):
             raise ValueError("Non-finite values in states or adjacency")
+        if edge_context is not None:
+            edge_context.validate(n_cells)
 
         aggregated = np.zeros((n_cells, n_genes), dtype=np.float64)
         raw_loads = np.zeros(n_cells, dtype=np.float64)
@@ -727,7 +814,13 @@ class PairwiseCytoSigOperator:
                 w = adjacency[i, j]
                 if w != 0.0:
                     self._last_active_load = 0.0
-                    msg = self.pairwise_message(states[i], states[j])
+                    if edge_context is not None:
+                        c, s, g, d = edge_context.factors(i, j)
+                        msg = self.pairwise_message(
+                            states[i], states[j], contact=c, soluble=s, cognate=g, dose=d
+                        )
+                    else:
+                        msg = self.pairwise_message(states[i], states[j])
                     act_load = float(self._last_active_load)
                     aggregated[i] += w * msg
                     if w > 0.0 and act_load > 0.0:
@@ -738,9 +831,14 @@ class PairwiseCytoSigOperator:
         loads = raw_loads / (1e-3 + raw_loads)
         return aggregated, loads
 
-    def aggregate_messages(self, states: np.ndarray, adjacency: np.ndarray) -> np.ndarray:
+    def aggregate_messages(
+        self,
+        states: np.ndarray,
+        adjacency: np.ndarray,
+        edge_context: EdgeContext | None = None,
+    ) -> np.ndarray:
         """Compute aggregated incoming paracrine drive (N, G) for all N cells."""
-        aggregated, _ = self._aggregate_messages_and_loads(states, adjacency)
+        aggregated, _ = self._aggregate_messages_and_loads(states, adjacency, edge_context=edge_context)
         return aggregated
 
     def equilibrium_target(
@@ -748,6 +846,7 @@ class PairwiseCytoSigOperator:
         states: np.ndarray,
         adjacency: np.ndarray,
         homeostatic_targets: np.ndarray,
+        edge_context: EdgeContext | None = None,
     ) -> np.ndarray:
         """Compute moving coupled equilibrium x*(x) = clip((1 - beta*L(x)) b + alpha * W m(x), 0, max_expr)."""
         states = np.asarray(states, dtype=np.float64)
@@ -760,10 +859,10 @@ class PairwiseCytoSigOperator:
             raise ValueError("Non-finite values in homeostatic_targets")
         beta = 0.0 if self.priors.basal_attenuation is None else float(self.priors.basal_attenuation)
         if beta > 0.0:
-            agg, loads = self._aggregate_messages_and_loads(states, adjacency)
+            agg, loads = self._aggregate_messages_and_loads(states, adjacency, edge_context=edge_context)
             attenuated_base = (1.0 - beta * loads[:, None]) * homeostatic_targets
             return np.clip(attenuated_base + self.config.step_scale * agg, 0.0, self.config.max_expression)
-        agg = self.aggregate_messages(states, adjacency)
+        agg = self.aggregate_messages(states, adjacency, edge_context=edge_context)
         return np.clip(homeostatic_targets + self.config.step_scale * agg, 0.0, self.config.max_expression)
 
     def estimate_feedback_lipschitz(
@@ -827,6 +926,7 @@ class PairwiseCytoSigOperator:
         dt: float = 1.0,
         homeostatic_targets: np.ndarray | None = None,
         relaxation_rate: float = 1.0,
+        edge_context: EdgeContext | None = None,
     ) -> np.ndarray:
         """Advance N cell/population states (N, G) by one coupled step using adjacency (N, N)."""
         if not np.isfinite(dt) or dt < 0.0:
@@ -837,15 +937,15 @@ class PairwiseCytoSigOperator:
         if self.config.dynamics_mode == "equilibrium_etd":
             targets = states if homeostatic_targets is None else np.asarray(homeostatic_targets, dtype=np.float64)
             decay = float(np.exp(-relaxation_rate * dt))
-            eq0 = self.equilibrium_target(states, adjacency, targets)
+            eq0 = self.equilibrium_target(states, adjacency, targets, edge_context=edge_context)
             if self.config.integrator == "etd2":
                 half_decay = float(np.exp(-0.5 * relaxation_rate * dt))
                 mid = half_decay * states + (1.0 - half_decay) * eq0
-                eq_mid = self.equilibrium_target(mid, adjacency, targets)
+                eq_mid = self.equilibrium_target(mid, adjacency, targets, edge_context=edge_context)
                 return np.clip(decay * states + (1.0 - decay) * eq_mid, 0.0, self.config.max_expression)
             return np.clip(decay * states + (1.0 - decay) * eq0, 0.0, self.config.max_expression)
 
-        aggregated = self.aggregate_messages(states, adjacency)
+        aggregated = self.aggregate_messages(states, adjacency, edge_context=edge_context)
         return np.clip(states + self.config.step_scale * dt * aggregated, 0.0, self.config.max_expression)
 
     def rollout(
@@ -857,6 +957,7 @@ class PairwiseCytoSigOperator:
         homeostatic_targets: np.ndarray | None = None,
         relaxation_rate: float = 1.0,
         return_trajectory: bool = False,
+        edge_context: EdgeContext | None = None,
     ) -> np.ndarray:
         """Integrate coupled N-cell reciprocal feedback over n_steps sub-steps."""
         if n_steps < 1:
@@ -881,12 +982,13 @@ class PairwiseCytoSigOperator:
                     dt=sub_dt,
                     homeostatic_targets=targets,
                     relaxation_rate=relaxation_rate,
+                    edge_context=edge_context,
                 )
             else:
                 if homeostatic_targets is not None and relaxation_rate > 0.0:
                     decay = float(np.exp(-relaxation_rate * sub_dt))
                     cur = targets + decay * (cur - targets)
-                cur = self.step(cur, adjacency, dt=sub_dt)
+                cur = self.step(cur, adjacency, dt=sub_dt, edge_context=edge_context)
             if traj is not None:
                 traj[k + 1] = cur
         return traj if traj is not None else cur

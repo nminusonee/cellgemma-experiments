@@ -15,7 +15,7 @@ from benchmarks.diagnostics import load_matrix_tsv, score_profile, transform_log
 from benchmarks.import_hsc_ico import SAMPLE_SPEC as HSC_ICO_SAMPLE_SPEC
 from benchmarks.import_pdac_macrophage import SAMPLE_SPEC
 from benchmarks.run_cytosig_replay import STUDY_CONFIG
-from simulator.pairwise_cytosig import CytoSigPriors, PairwiseCytoSigConfig, PairwiseCytoSigOperator
+from simulator.pairwise_cytosig import CytoSigPriors, EdgeContext, PairwiseCytoSigConfig, PairwiseCytoSigOperator
 from simulator.spatial_backbone import (
     HybridSpatialCytoSigOperator,
     SpatialBackboneConfig,
@@ -94,8 +94,8 @@ class PermutedSender(PairwiseCytoSigOperator):
         super().__init__(priors, config)
         self.order = np.random.default_rng(SEED).permutation(len(priors.genes))
 
-    def pairwise_message(self, receiver, sender):
-        return super().pairwise_message(receiver, sender[self.order])
+    def pairwise_message(self, receiver, sender, **kwargs):
+        return super().pairwise_message(receiver, sender[self.order], **kwargs)
 
 
 class PermutedSpatialSender(SpatialBackboneOperator):
@@ -104,8 +104,8 @@ class PermutedSpatialSender(SpatialBackboneOperator):
         super().__init__(priors, config)
         self.order = np.random.default_rng(SEED).permutation(len(priors.genes))
 
-    def pairwise_message(self, receiver, sender):
-        return super().pairwise_message(receiver, sender[self.order])
+    def pairwise_message(self, receiver, sender, **kwargs):
+        return super().pairwise_message(receiver, sender[self.order], **kwargs)
 
     def _eval_temporal_head(self, receiver, sender):
         return super()._eval_temporal_head(receiver, sender[self.order])
@@ -121,6 +121,7 @@ def predictions(
     steps=STEPS,
     spatial_priors=None,
     spatial_config=None,
+    use_edge_context=False,
 ):
     pops = STUDY_CONFIG[study]["populations"]
     inputs = [r for r in rows if r["role"] == "initial"]
@@ -151,7 +152,21 @@ def predictions(
         if donor:
             result["patient"] = own
         if has_candidate:
-            active = soluble if arm == "transwell" and soluble is not None else priors
+            active = priors if use_edge_context else (soluble if arm == "transwell" and soluble is not None else priors)
+
+            edge_ctx = None
+            if use_edge_context:
+                # Externally calibrated continuous EdgeContext weights (Phase 20.3):
+                # - soluble_transwell = 0.4125 (cross-study consensus of GSE314128=0.375 & GSE186650=0.450)
+                # - cognate_noncognate = 0.300 (empirical responder ratio on GSE223987 noPeptide vs 100ng)
+                c_val = 0.0 if arm == "transwell" else 1.0
+                s_val = 0.4125 if arm == "transwell" else 1.0
+                g_val = 0.300 if (study == "GSE264477" and arm == "WT") else 1.0
+                edge_ctx = EdgeContext(
+                    contact=np.full((2, 2), c_val, dtype=np.float64),
+                    soluble=np.full((2, 2), s_val, dtype=np.float64),
+                    cognate=np.full((2, 2), g_val, dtype=np.float64),
+                )
 
             def simulate(other_profile, permuted=False, is_swap=False):
                 if spatial_priors is not None and active is not None:
@@ -169,10 +184,13 @@ def predictions(
                 else:
                     op = (PermutedSender if permuted else PairwiseCytoSigOperator)(active, config)
                 adj = np.array([[0., 1.], [0., 0.]]) if (spatial_priors is not None and is_swap) else np.array([[0., 1.], [1., 0.]])
-                return op.rollout(
-                    np.stack([own, other_profile[0]]), adj,
+                roll_kw = dict(
                     n_steps=steps, dt=t, homeostatic_targets=np.stack([center, other_profile[1]]),
-                    relaxation_rate=1.)[0]
+                    relaxation_rate=1.,
+                )
+                if edge_ctx is not None and isinstance(op, PairwiseCytoSigOperator):
+                    roll_kw["edge_context"] = edge_ctx
+                return op.rollout(np.stack([own, other_profile[0]]), adj, **roll_kw)[0]
 
             result["candidate"] = simulate(other, permuted=False)
             alternatives = sorted(k for k in profiles if k[2] == partner and
@@ -201,11 +219,14 @@ def freeze(
     steps=STEPS,
     spatial_bundle=None,
     spatial_cache=None,
+    use_edge_context=False,
 ):
     if centroid and calibrated_npz:
         raise ValueError("Supply either centroid or calibrated_npz, not both")
     if bool(spatial_bundle) != bool(spatial_cache):
         raise ValueError("Supply spatial_bundle and spatial_cache together")
+    if use_edge_context and spatial_bundle is not None:
+        raise ValueError("use_edge_context=True is not supported with spatial_bundle/spatial_cache (fail-closed)")
     has_prior = bool(centroid or calibrated_npz)
     if has_prior != bool(lr) or (contact and (not lr or study != "GSE359667")):
         raise ValueError("Supply centroid/calibrated_npz and LR together. Contact annotations require PDAC priors")
@@ -265,6 +286,7 @@ def freeze(
             steps=steps,
             spatial_priors=spatial_priors,
             spatial_config=spatial_config,
+            use_edge_context=use_edge_context,
         )
     )
     arrays = {key: np.stack([item[key] for item in forecasts])
@@ -282,7 +304,10 @@ def freeze(
                    spatial_operator=(ROOT.parent / "simulator/spatial_backbone.py") if spatial_bundle else None,
                    metrics=ROOT / "diagnostics.py", runner=ROOT / "run_cytosig_replay.py")
     meta = dict(study=study, genes=genes, rows=rows, config=asdict(cfg), steps=steps, seed=SEED,
-                numpy=np.__version__, source_sha256={k: digest(p) for k, p in sources.items() if p})
+                numpy=np.__version__, use_edge_context=bool(use_edge_context),
+                source_sha256={k: digest(p) for k, p in sources.items() if p})
+    if use_edge_context:
+        meta["edge_context_params"] = {"soluble_transwell": 0.4125, "cognate_noncognate": 0.300}
     if spatial_config is not None:
         meta["spatial_config"] = asdict(spatial_config)
     with bundle.open("xb") as f:
@@ -381,9 +406,50 @@ def score(bundle, expected, outcome):
     wins = sum(r.get("delta", 0) < 0 for r in primary)
     passed = (archive_match is not False and wins == len(primary)
               and all(c["mae"] < c["null_mae"] for c in contrasts.values()))
+
+    # Split pre-registered gates: Calibration Floor vs Interaction Specificity (no merged count).
+    cal_floor = {"vs_independent": 0, "vs_scale99": 0, "primary_groups": len(primary)}
+    spec_gate = {
+        "vs_sender_permutation_full": 0,
+        "vs_sender_permutation_top500": 0,
+        "vs_independent_top500": 0,
+        "vs_partner_swap_full": 0,
+        "vs_partner_swap_top500": 0,
+        "partner_swap_groups": 0,
+        "primary_groups": len(primary),
+    }
+    if "candidate" in models:
+        for r in primary:
+            mm = r["mean_mae"]
+            if mm["candidate"] < mm["independent"]:
+                cal_floor["vs_independent"] += 1
+            if mm["candidate"] < mm["scale99"]:
+                cal_floor["vs_scale99"] += 1
+            if "sender_permutation" in mm and mm["candidate"] < mm["sender_permutation"]:
+                spec_gate["vs_sender_permutation_full"] += 1
+            if "partner_swap" in mm:
+                spec_gate["partner_swap_groups"] += 1
+                if mm["candidate"] < mm["partner_swap"]:
+                    spec_gate["vs_partner_swap_full"] += 1
+            g_idx = groups[(r["population"], r["arm"], r["hours"])]
+            t500_c = float(np.mean([samples[i]["metrics"]["candidate"]["topk_mae"] for i in g_idx]))
+            t500_i = float(np.mean([samples[i]["metrics"]["independent"]["topk_mae"] for i in g_idx]))
+            if t500_c < t500_i:
+                spec_gate["vs_independent_top500"] += 1
+            if "sender_permutation" in mm:
+                t500_p = float(np.mean([samples[i]["metrics"]["sender_permutation"]["topk_mae"] for i in g_idx]))
+                if t500_c < t500_p:
+                    spec_gate["vs_sender_permutation_top500"] += 1
+            if "partner_swap" in mm:
+                t500_s = float(np.mean([samples[i]["metrics"]["partner_swap"]["topk_mae"] for i in g_idx]))
+                if t500_c < t500_s:
+                    spec_gate["vs_partner_swap_top500"] += 1
+
     return dict(metadata=meta, bundle_sha256=expected, outcome_sha256=digest(outcome),
                 groups=summary, samples=samples, direct_minus_transwell=contrasts,
-                archive_match=archive_match, primary_groups=len(primary), wins=wins, development_follow_up=passed)
+                archive_match=archive_match, primary_groups=len(primary), wins=wins,
+                development_follow_up=passed,
+                calibration_floor=cal_floor, specificity_gate=spec_gate)
 
 
 def main():
@@ -396,6 +462,7 @@ def main():
     p.add_argument("--normalize-scale", action="store_true")
     p.add_argument("--step-scale", type=float, default=None)
     p.add_argument("--steps", type=int, default=STEPS)
+    p.add_argument("--use-edge-context", action="store_true")
     args = p.parse_args()
     print(freeze(
         args.study,
@@ -412,6 +479,7 @@ def main():
         steps=args.steps,
         spatial_bundle=args.spatial_bundle,
         spatial_cache=args.spatial_cache,
+        use_edge_context=args.use_edge_context,
     ))
 
 
