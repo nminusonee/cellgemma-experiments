@@ -34,3 +34,5 @@
 ### 4. Benchmark Caveats
 - **`GSE264276` (`HSC`):** The uncoupled `direct` `(own + partner) / 2` mixture control beats `independent` by `-0.0548` on FACS-sorted `tdTomato-` `HSC`, confirming the pre-registered FACS separation caveat.
 - **`GSE359667` (`PDAC`):** No co-culture duration is recorded in public GEO/SRA/BioProject metadata; `direct - transwell` contrast requires explicit contact-channel separation.
+
+- **Feedback is structurally one-way (Phase 21 diagnostic):** CytoSig response moves ~10^2 L1 expression in the partner but <1 L1 on ligand genes, so the return path is ~1e-4. Same for mouse (GSE135382) and human (GSE200084) priors. Fixing needs an explicit ligand-induction/secretion path, not recalibration. 'Median |delta|=0' in forecasts is only because ~70% of genes have zero response.
