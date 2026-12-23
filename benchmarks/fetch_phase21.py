@@ -38,6 +38,8 @@ def fetch(acc: str, name: str, retries: int = 4, stage_b: bool = False) -> Path:
         if acc != "GSE200084" or gsm not in BASELINE_GSM | OUTCOME_GSM or (gsm in OUTCOME_GSM and not stage_b):
             raise ValueError(f"GSM not fetchable at this stage: {gsm}")
         url = f"https://ftp.ncbi.nlm.nih.gov/geo/samples/{gsm[:-3]}nnn/{gsm}/suppl/{name}"
+    elif acc == "GSE200084" and name == "GSE200084_RAW.tar" and not stage_b:
+        raise ValueError("GSE200084_RAW.tar contains Stage-B outcome GSMs and is refused before stage_b=True")
     OUT.mkdir(parents=True, exist_ok=True)
     reg = json.loads(REG.read_text()) if REG.exists() else {}
     if not dest.exists():
