@@ -17,3 +17,32 @@ Date: 2026-12-23. Only `GSE185214_metadata.txt.gz` (801 KB, SHA-256 583C9D2ADAC2
 
 ## Frozen-forecast ordering (honest deviation from "before downloading")
 The counts file is one 164 MB gzip matrix; 0d columns cannot be fetched separately. Stage A (`benchmarks/phase21_forecast.py`) will stream the file reading ONLY columns whose metadata is `0d`, discarding other columns unparsed, then write forecasts NPZ + SHA-256 and commit them with pinned code commit. Stage B (outcome pseudo-bulk) runs only after that commit. The raw file's SHA-256 is trust-on-first-use.
+
+---
+# v2 (2026-12-23, supersedes v1 gates; still metadata-only, no expression loaded)
+
+User requirement: clean reciprocal test on BOTH partners. GSE185214 cannot do this (T-cell side). Run two datasets, each judged separately, never pooled (different species/constants).
+
+Metadata additionally read: `GSE135382_metadata2.txt.gz` (306 KB), `GSE200084_filelist.txt`, `GSE200084_series_matrix.txt.gz`. Allowlist becomes {GSE185214 (tumor-side descriptive only), GSE135382, GSE200084}.
+
+## Dataset A: GSE135382 (mouse BMDC + CD4 T, sorted singlets of both partners) - primary
+- Cells: in-vitro, Number_of_cells==1. Units = (partner, condition, timepoint, replicate); pseudo-bulk = summed UMI -> CPM -> log1p; drop <50 cells.
+- Replication reality: co-culture/mono at 20h has replicates 1 and 2; 3h and 48h replicate 1 only; transwell 20h replicate 2 only. **Primary gate = 20h, both partners, n=2 replicates (transwell contrast n=1)**; 3h/48h descriptive trajectory.
+- Observed effect per partner: E = pb(co-culture, t, rep) - pb(mono-culture same partner, t, rep). Transwell effect: pb(transwell,20h,rep2) - pb(mono,20h,rep2).
+- Forecast input = mono pseudo-bulk of both partners at same t/rep (no outcome columns). Genes: mouse symbol uppercased and matched to human CytoSig/LR symbols (no external ortholog table; only G = priors genes expressed in >=10% of units). Existing CytoSig priors reused unchanged, no mouse refit.
+- Arms: two_way, one_way (T->DC and DC->T separately), partner_swap (other-replicate/time mono as sender), uncoupled. Co-culture EdgeContext: contact=1, soluble=1, cognate=1; transwell: contact=0, soluble=0.4125 (Phase 20.3 constants).
+- Per-partner Spearman + sign agreement of predicted vs observed E over G.
+- **Identifiability pre-check:** if median |two_way - one_way| over G is < 1e-3 (relative to |E|) the operator does not express feedback; verdict INCONCLUSIVE-NONIDENTIFIABLE (recorded as a model finding, not a data failure).
+- GO (exploratory): both partners individually: two_way > one_way Spearman in 20h reps (2/2), two_way > partner_swap (2/2), and (two_way - one_way) advantage larger in co-culture than transwell. A single failing partner = NO-GO for reciprocity (it is a two-sided claim).
+
+## Dataset B: GSE200084 (human PBMC + SC-islets) - secondary, exploratory
+- Libraries: PBMC alone 0h (BWH4 GSM6008411, BWH7 GSM6008412); SC-islet alone 24h/48h (GSM6008405/6, not donor matched); SCb+PBMC 24h/48h x BWH4/BWH7 (GSM6008407-10). 629 MB RAW tar; mixed libraries -> cell types assigned by pre-declared markers only (islet: INS, GCG, SST, CHGA, PDX1; immune: PTPRC, CD3E, LYZ, MS4A1, NKG7), ambiguous cells dropped, <50 cells/unit dropped.
+- Units = donor x time (4 co-culture units); effect: islet side = pb(islet in co-culture, t) - pb(islet alone, t); immune side = pb(PBMC in co-culture, t, donor) - pb(PBMC alone 0h, donor). Note immune baseline is 0h vs co-culture at 24/48h (time confounded; no mono-culture PBMC control at same time) -> immune-side result labeled time-confounded.
+- No contact/antigen control exists -> only two_way vs one_way vs partner_swap (swap donor), no DiD. n=2 donors: GO impossible beyond exploratory; verdict in {SUPPORTIVE, NOT SUPPORTIVE, INCONCLUSIVE}.
+- Same identifiability pre-check and Spearman/sign metrics; EdgeContext all 1.0 (allogeneic, contact presumed).
+
+## Combined verdict
+Reported separately per dataset. "Reciprocal feedback supported" only if A=GO and B!=NOT SUPPORTIVE. A=INCONCLUSIVE-NONIDENTIFIABLE implies Phase 21.4 should be a mechanism change (make feedback expressible), not a calibration.
+
+## Forecast ordering
+Both datasets: forecasts use only mono/baseline libraries. GSE135382 has small per-plate files, so mono plates are parsed first, forecasts NPZ+SHA-256 committed, then co-culture/transwell plates loaded. GSE200084 loads only PBMC-alone and islet-alone libraries first (per-GSM files, separately downloadable) -> true pre-outcome ordering. (The v1 caveat about the single 164 MB matrix applies only to GSE185214.)
