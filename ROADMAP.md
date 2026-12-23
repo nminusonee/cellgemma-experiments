@@ -1,6 +1,7 @@
 # Cell Replay Lab — Project Roadmap
 
 > **Living plan for two-way cell-to-cell interaction simulation (`2-cell -> N-cell`).**
+> **North-Star:** Goal is iterable 2-way cell interaction with minimal error blowup, which will allow immunology labs to narrow down what experiments are worth running.
 > Agents working in this repository MUST read this file before carrying out any prompt and update the status & Experiment Ledger after completing a milestone or benchmark run (see [AGENTS.md](./AGENTS.md)).
 
 ---
