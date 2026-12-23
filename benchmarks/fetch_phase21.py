@@ -25,10 +25,19 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
-def fetch(acc: str, name: str, retries: int = 4) -> Path:
+BASELINE_GSM = {"GSM6008405", "GSM6008406", "GSM6008411", "GSM6008412"}  # GSE200084 mono libs (stage A)
+OUTCOME_GSM = {"GSM6008407", "GSM6008408", "GSM6008409", "GSM6008410"}   # co-culture; stage B only
+
+
+def fetch(acc: str, name: str, retries: int = 4, stage_b: bool = False) -> Path:
     if "/" in name or "\\" in name or ".." in name:
         raise ValueError("bad name")
     url, dest = base(acc) + name, OUT / name
+    if name.startswith("GSM"):
+        gsm = name.split("_")[0]
+        if acc != "GSE200084" or gsm not in BASELINE_GSM | OUTCOME_GSM or (gsm in OUTCOME_GSM and not stage_b):
+            raise ValueError(f"GSM not fetchable at this stage: {gsm}")
+        url = f"https://ftp.ncbi.nlm.nih.gov/geo/samples/{gsm[:-3]}nnn/{gsm}/suppl/{name}"
     OUT.mkdir(parents=True, exist_ok=True)
     reg = json.loads(REG.read_text()) if REG.exists() else {}
     if not dest.exists():
