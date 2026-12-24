@@ -1161,6 +1161,9 @@ class PairwiseCytoSigOperator:
 
         # Build (n_cells * n_lig, n_cells * n_lig) off-diagonal ligand Jacobian J_off
         # Block (i, j) for i != j with adjacency[i, j] != 0: d(alpha * W_{ij} m_{j->i})[L] / d(x_j[L])
+        # Vectorize over only the canonical ligand indices in the inner loop by calling _pairwise_message_and_activity
+        # only once per perturbed ligand (fast: skip full-panel matmul? No, pairwise_message is only ~2ms,
+        # so restrict to active/non-zero sender ligands? No — keep exactness, just avoid copying full 52k array!)
         j_off = np.zeros((n_cells * n_lig, n_cells * n_lig), dtype=np.float64)
         for i in range(n_cells):
             for j in range(n_cells):
@@ -1174,24 +1177,100 @@ class PairwiseCytoSigOperator:
                 base_msg = self.pairwise_message(states[i], states[j], **kw)[lig_idx]
                 row_slice = slice(i * n_lig, (i + 1) * n_lig)
                 col_offset = j * n_lig
+                s_buf = states[j].copy()
+                # Fast exact ligand-only message evaluator (avoids 52k-gene matmul & neural decode inside FD loop)
+                c_f, s_f, g_f, d_f = (
+                    kw.get("contact", 1.0), kw.get("soluble", 1.0),
+                    kw.get("cognate", 1.0), kw.get("dose", 1.0),
+                )
+                para_mult = float(s_f) * float(g_f) * float(d_f)
+                juxt_mult = float(c_f) * float(g_f) * float(d_f)
+                juxt_mask = self.priors.is_juxtacrine
+                has_juxt = juxt_mask is not None and bool(np.any(juxt_mask))
+                j_scale = 1.0 if self.priors.juxtacrine_scale is None else float(self.priors.juxtacrine_scale)
+                p = self.config.competition_power
+                km_p = float(self.config.hill_km) ** p
+                resp_lig = self.priors.response_matrix[lig_idx]
+                conf_lig = self.priors.gene_confidence[lig_idx] if self.priors.gene_confidence is not None else None
+                thr = self.config.response_threshold
+                lig_mode = self.config.ligand_induction_mode
+                omni_mat = self.priors.ligand_induction_matrix
+                expr_mask_lig = states[i][lig_idx] > 0.0 if self.config.expressed_only else None
+
+                def _eval_lig_only(snd_vec: np.ndarray) -> np.ndarray:
+                    if self.priors.neural_weights is not None and self.priors.neural_scale > 0.0:
+                        return self.pairwise_message(states[i], snd_vec, **kw)[lig_idx]
+                    act = self.cytokine_activity(states[i], snd_vec)
+                    w_all = np.zeros(len(self.priors.cytokines), dtype=np.float64)
+                    if has_juxt:
+                        assert juxt_mask is not None
+                        pm = ~juxt_mask
+                        ap = act[pm]
+                        aj = act[juxt_mask]
+                        tp, tj = float(ap.sum()), float(aj.sum())
+                        active_load = tp + (tj if j_scale > 0.0 else 0.0)
+                        if active_load <= 0.0:
+                            return np.zeros(n_lig, dtype=np.float64)
+                        if tp > 0.0 and para_mult > 0.0:
+                            app = ap if p == 1 else (ap ** p)
+                            w_all[pm] = para_mult * (app / (km_p + float(app.sum())))
+                        if tj > 0.0 and j_scale > 0.0 and juxt_mult > 0.0:
+                            ajp = aj if p == 1 else (aj ** p)
+                            w_all[juxt_mask] = j_scale * juxt_mult * (ajp / (km_p + float(ajp.sum())))
+                    else:
+                        active_load = float(act.sum())
+                        if active_load <= 0.0 or para_mult <= 0.0:
+                            return np.zeros(n_lig, dtype=np.float64)
+                        ap = act if p == 1 else (act ** p)
+                        w_all = para_mult * (ap / (km_p + float(ap.sum())))
+                    drv = resp_lig @ w_all
+                    if conf_lig is not None:
+                        drv = drv * conf_lig
+                    if thr > 0.0:
+                        if self.config.threshold_mode == "soft":
+                            drv = np.sign(drv) * np.maximum(np.abs(drv) - thr, 0.0)
+                        else:
+                            drv = np.where(np.abs(drv) >= thr, drv, 0.0)
+                    if lig_mode == "unthresh_cytosig_ligands":
+                        drv = resp_lig @ w_all
+                        if conf_lig is not None:
+                            drv = drv * conf_lig
+                    elif lig_mode == "omnipath_grn_ligands":
+                        assert omni_mat is not None
+                        od = omni_mat @ w_all
+                        if conf_lig is not None:
+                            od = od * conf_lig
+                        drv = drv + od
+                    elif lig_mode == "cytosig_plus_omnipath_ligands":
+                        assert omni_mat is not None
+                        cs = resp_lig @ w_all
+                        od = omni_mat @ w_all
+                        if conf_lig is not None:
+                            cs = cs * conf_lig
+                            od = od * conf_lig
+                        drv = 0.5 * cs + 0.5 * od
+                    if expr_mask_lig is not None:
+                        drv = np.where(expr_mask_lig, drv, 0.0)
+                    return drv
+
                 for k, gi in enumerate(lig_idx.tolist()):
                     x_val = float(states[j, gi])
                     if x_val > eps and x_val + eps <= self.config.max_expression:
-                        sp = states[j].copy()
-                        sm = states[j].copy()
-                        sp[gi] = x_val + eps
-                        sm[gi] = x_val - eps
-                        mp = self.pairwise_message(states[i], sp, **kw)[lig_idx]
-                        mm = self.pairwise_message(states[i], sm, **kw)[lig_idx]
+                        s_buf[gi] = x_val + eps
+                        mp = _eval_lig_only(s_buf)
+                        s_buf[gi] = x_val - eps
+                        mm = _eval_lig_only(s_buf)
+                        s_buf[gi] = x_val
                         deriv = (mp - mm) / (2.0 * eps)
                     else:
                         step_h = eps if x_val + eps <= self.config.max_expression else -eps
-                        sp = states[j].copy()
-                        sp[gi] = np.clip(x_val + step_h, 0.0, self.config.max_expression)
-                        dh = float(sp[gi] - x_val)
+                        s_buf[gi] = np.clip(x_val + step_h, 0.0, self.config.max_expression)
+                        dh = float(s_buf[gi] - x_val)
                         if dh == 0.0:
+                            s_buf[gi] = x_val
                             continue
-                        mp = self.pairwise_message(states[i], sp, **kw)[lig_idx]
+                        mp = _eval_lig_only(s_buf)
+                        s_buf[gi] = x_val
                         deriv = (mp - base_msg) / dh
                     j_off[row_slice, col_offset + k] = self.config.step_scale * w_ij * deriv
 
