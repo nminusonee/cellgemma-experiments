@@ -20,6 +20,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "benchmarks"
@@ -130,37 +131,41 @@ def load_stage_a_baseline_pseudobulk(meta_path: Path, counts_path: Path) -> tupl
             if cnt < MIN_CELLS:
                 raise ValueError(f"Stage-A baseline unit {u} has only {cnt} < {MIN_CELLS} cells")
 
-        valid_col_arr = np.asarray(valid_col_idx, dtype=np.int64)
-        valid_uid_arr = np.asarray(valid_unit_ids, dtype=np.int64)
         n_bc = len(barcodes)
         print(f"  Streaming 0d columns ({len(valid_col_idx)} / {n_bc} total cells) across {n_units} baseline units ...", flush=True)
 
-        def _process_row(line: str) -> None:
-            sep_pos = line.find(delim)
-            if sep_pos < 0:
-                return
-            g_sym = line[:sep_pos].strip().strip('"').upper()
+    # Use chunked C-engine pandas.read_csv with usecols so non-0d columns are skipped in C
+    # without ever being parsed as numbers; sum each chunk via BLAS matmul.
+    usecols = [0] + [j + 1 for j in valid_col_idx]
+    # Indicator matrix M[k, u] = 1 iff k-th kept column belongs to unit u
+    ind_mat = np.zeros((len(valid_col_idx), n_units), dtype=np.float64)
+    ind_mat[np.arange(len(valid_col_idx)), valid_unit_ids] = 1.0
+
+    n_rows = 0
+    reader = pd.read_csv(
+        counts_path,
+        sep=delim,
+        header=None,
+        skiprows=1,
+        usecols=usecols,
+        chunksize=250,
+        engine="c",
+    )
+    for chunk in reader:
+        g_syms = chunk.iloc[:, 0].astype(str).str.strip().str.strip('"').str.upper().tolist()
+        vals = chunk.iloc[:, 1:].to_numpy(dtype=np.float64, copy=False)
+        sums_chunk = vals @ ind_mat  # [chunk_rows, n_units]
+        for r_i, g_sym in enumerate(g_syms):
             if not g_sym:
-                return
-            vals = np.fromstring(line[sep_pos + 1 :], sep=delim, dtype=np.float64)
-            if vals.size != n_bc:
-                raise ValueError(f"Row {g_sym} has {vals.size} cols, expected {n_bc}")
-            row_sums = np.bincount(valid_uid_arr, weights=vals[valid_col_arr], minlength=n_units).astype(np.float64)
+                continue
             if g_sym not in gene_sums:
                 gene_order.append(g_sym)
-                gene_sums[g_sym] = row_sums
+                gene_sums[g_sym] = sums_chunk[r_i].copy()
             else:
-                gene_sums[g_sym] += row_sums
-
-        _process_row(first_line)
-        n_rows = 1
-        for line in fh:
-            if not line.strip():
-                continue
-            _process_row(line.rstrip("\r\n"))
-            n_rows += 1
-            if n_rows % 5000 == 0:
-                print(f"    parsed {n_rows} gene rows ...", flush=True)
+                gene_sums[g_sym] += sums_chunk[r_i]
+        n_rows += len(g_syms)
+        if n_rows % 5000 < len(g_syms):
+            print(f"    parsed {n_rows} gene rows ...", flush=True)
 
     print(f"  Finished streaming {n_rows} rows -> {len(gene_order)} unique uppercased genes.", flush=True)
     raw_mat = np.stack([gene_sums[g] for g in gene_order], axis=1)  # [n_units, G]
