@@ -8,8 +8,8 @@
 
 ## Current Status
 
-- **Active Phase:** Phase 23 COMPLETED (`NO-GO` on optional Step 23.4 prospective freeze; `GSE185214` preserved untouched)
-- **Immediate Next Step:** Design Phase 24 (sign-purified / sparse-gated ligand induction or cell-type-specific ligand induction to resolve `partner_swap` and `48h` over-activation without breaking `rho_loop < 1.0`) before opening untouched `GSE185214`.
+- **Active Phase:** Phase 24 Diagnostic COMPLETED — paused at Go/No-Go gate before untouched `GSE185214`
+- **Immediate Next Step:** Decide whether to advance **`fix2_23a_22b_sign_agree`** (contractive `0.10–0.40`, `2>1=2/2`, `co>tw=True`, `DC act_sp 0.207/0.231`) directly to untouched `GSE185214` (`0d->3d` cognate vs `CD19` non-cognate, avoiding `GSE135382`'s confounded same-lineage `48h` swap) or test `fix1b_nn_purified_top5` alongside it.
 - **Last Completed:** **Phase 23.0–23.4 COMPLETED (Expanded Zero-Fit Ligand-Induction Priors: Cytokine Dictionaries `23a` + NicheNet v2 `23b`):**
   - **23.0 (`benchmarks/PHASE23_PREREG.md`, `b792473`):** Pre-registered zero-fit `23a_cytokine_dict` (Zenodo `23896882` median `delta_x[L]`) and `23b_nichenet_v2` (Zenodo `7074291` MD5-verified RDS with OmniPath -> Dictionary -> `+1.0` sign-gating), column-$L_2$ scale-matched to $s_R$, plus active-responder (`A_union`) & top-500 diagnostic upgrades and Step 23.4 prospective trigger.
   - **23.1 (`modal_apps/extract_phase23_priors.py`, Modal CPU `ap-rPZlqgaF3izjxBYITmbxQv`):** Extracted species-native compact `(L, C)` priors (`benchmarks/data/phase23_priors/`, gitignored, SHA-256 manifest): `23a` (`32/59` cols mouse/human; mouse `317` nz `+239/-78`, `68.7%` sign agreement w/ `22b`; human `943` nz `+216/-727`, `28.0%` sign agreement); `23b` (`54/59` cols mouse `2,970` nz `+2,574/-396`, `57/59` cols human `3,420` nz `+2,759/-661`).
