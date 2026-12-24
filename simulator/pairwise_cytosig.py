@@ -869,6 +869,40 @@ class PairwiseCytoSigOperator:
         gate = w_sum / (0.1 + w_sum)
         return ood_gate * gate * 2.0 * np.tanh(delta_raw / 2.0)
 
+    def _eval_neural_residual_subset(
+        self, receiver: np.ndarray, w_act: np.ndarray, gene_idx: np.ndarray
+    ) -> np.ndarray:
+        """Exact neural residual restricted to a gene subset (avoids full-panel W_dec matmul)."""
+        nw = self.priors.neural_weights
+        assert nw is not None
+        w_sum = float(np.sum(np.abs(w_act)))
+        if w_sum <= 0.0:
+            return np.zeros(gene_idx.size, dtype=np.float64)
+        st_idx = nw["state_gene_idx"]
+        valid = st_idx >= 0
+        if not np.any(valid):
+            return np.zeros(gene_idx.size, dtype=np.float64)
+        z_raw = (receiver[st_idx[valid]] - nw["state_mean"][valid]) / nw["state_std"][valid]
+        d_rms = float(np.sqrt(np.mean(z_raw * z_raw)))
+        ood_sigma = float(self.priors.neural_ood_sigma)
+        if math.isinf(ood_sigma):
+            ood_gate = 1.0
+        else:
+            excess = max(0.0, d_rms - float(self.priors.neural_ood_d0))
+            ood_gate = math.exp(-0.5 * (excess / ood_sigma) ** 2)
+        if ood_gate <= 0.0:
+            return np.zeros(gene_idx.size, dtype=np.float64)
+        x_s = np.zeros(len(st_idx), dtype=np.float64)
+        x_s[valid] = np.clip(z_raw, -10.0, 10.0)
+        h = np.maximum(0.0, x_s @ nw["W_enc1"] + nw["b_enc1"])
+        h = np.maximum(0.0, h @ nw["W_enc2"] + nw["b_enc2"])
+        a_emb = w_act @ nw["W_a"]
+        fused = np.concatenate([h, a_emb, h * a_emb])
+        z = np.maximum(0.0, fused @ nw["W_mix"] + nw["b_mix"])
+        delta_raw = z @ nw["W_dec"][:, gene_idx]
+        gate = w_sum / (0.1 + w_sum)
+        return ood_gate * gate * 2.0 * np.tanh(delta_raw / 2.0)
+
     def _pairwise_message_and_activity(
         self,
         receiver: np.ndarray,
@@ -1198,8 +1232,8 @@ class PairwiseCytoSigOperator:
                 expr_mask_lig = states[i][lig_idx] > 0.0 if self.config.expressed_only else None
 
                 def _eval_lig_only(snd_vec: np.ndarray) -> np.ndarray:
-                    if self.priors.neural_weights is not None and self.priors.neural_scale > 0.0:
-                        return self.pairwise_message(states[i], snd_vec, **kw)[lig_idx]
+                    # Skip neural residual if neural_scale == 0; when neural_scale > 0 (Phase 16 bundles),
+                    # evaluate only the compact ligand columns W_dec[:, lig_idx] instead of full 52k-gene decode!
                     act = self.cytokine_activity(states[i], snd_vec)
                     w_all = np.zeros(len(self.priors.cytokines), dtype=np.float64)
                     if has_juxt:
@@ -1224,6 +1258,8 @@ class PairwiseCytoSigOperator:
                         ap = act if p == 1 else (act ** p)
                         w_all = para_mult * (ap / (km_p + float(ap.sum())))
                     drv = resp_lig @ w_all
+                    if self.priors.neural_weights is not None and self.priors.neural_scale > 0.0 and active_load > 0.0:
+                        drv = drv + float(self.priors.neural_scale) * self._eval_neural_residual_subset(states[i], w_all, lig_idx)
                     if conf_lig is not None:
                         drv = drv * conf_lig
                     if thr > 0.0:
