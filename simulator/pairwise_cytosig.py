@@ -70,6 +70,10 @@ class CytoSigPriors:
     # Per-cytokine tuple of (effector_gene_idx, normalized_weight) pairs
     pathway_competence_edges: tuple[tuple[tuple[int, float], ...], ...] | None = None
     pathway_competence_km: float = 0.25
+    # Phase 22: Optional compact OmniPath Sig->GRN cytokine->canonical-ligand induction prior
+    # ligand_induction_gene_idx: int64[L], ligand_induction_matrix: float64[L, C]
+    ligand_induction_gene_idx: np.ndarray | None = None
+    ligand_induction_matrix: np.ndarray | None = None
 
     @staticmethod
     def _load_lr_edges(
@@ -188,12 +192,143 @@ class CytoSigPriors:
             np.asarray(weights, dtype=np.float64),
         )
 
+    @staticmethod
+    def build_ligand_induction_prior(
+        genes: Sequence[str],
+        cytokines: Sequence[str],
+        cytokine_lr_edges: Sequence[Sequence[tuple[int, int]]],
+        response_matrix: np.ndarray,
+        omnipath_lr_path: Path,
+        omnipath_sig_path: Path,
+        omnipath_grn_path: Path,
+        gene_confidence: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Programmatically build compact signed OmniPath Receptor->Sig(1-2 hop)->GRN->Ligand prior.
+
+        Returns (ligand_gene_idx[L], B_omni[L, C]) with columns L2-scaled to the prior median L2 norm
+        of (gene_confidence * response_matrix) on canonical ligand rows (zero fitted parameters).
+        """
+        lig_idx = np.asarray(
+            sorted({l_i for edges in cytokine_lr_edges for l_i, _ in edges}),
+            dtype=np.int64,
+        )
+        if lig_idx.size == 0:
+            raise ValueError("Cannot build ligand induction prior: no canonical ligand genes in cytokine_lr_edges")
+
+        lig_to_rec: dict[str, set[str]] = {}
+        with omnipath_lr_path.open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            fnames = set(reader.fieldnames or ())
+            if not {"source_genesymbol", "target_genesymbol"}.issubset(fnames):
+                raise ValueError(f"OmniPath LR file {omnipath_lr_path} missing required columns")
+            for row in reader:
+                if not row:
+                    continue
+                s = (row.get("source_genesymbol") or "").strip().upper()
+                t = (row.get("target_genesymbol") or "").strip().upper()
+                if s and t and s != t:
+                    lig_to_rec.setdefault(s, set()).add(t)
+
+        def _load_signed_adj(path: Path) -> dict[str, list[tuple[str, float]]]:
+            signs: dict[tuple[str, str], set[float]] = {}
+            with path.open("r", encoding="utf-8", newline="") as handle:
+                reader = csv.DictReader(handle, delimiter="\t")
+                fnames = set(reader.fieldnames or ())
+                req = {"source_genesymbol", "target_genesymbol", "is_stimulation", "is_inhibition"}
+                if not req.issubset(fnames):
+                    raise ValueError(f"OmniPath signed file {path} missing required columns {sorted(req - fnames)}")
+                for row in reader:
+                    if not row:
+                        continue
+                    s = (row.get("source_genesymbol") or "").strip().upper()
+                    t = (row.get("target_genesymbol") or "").strip().upper()
+                    if not s or not t or s == t or "_" in s or "_" in t or "COMPLEX:" in s or "COMPLEX:" in t:
+                        continue
+                    if row.get("is_directed", "1") not in ("1", "True", "true"):
+                        continue
+                    st = row.get("is_stimulation") in ("1", "True", "true")
+                    inh = row.get("is_inhibition") in ("1", "True", "true")
+                    # Strictly unambiguous sign: drop rows where both stimulation and inhibition are True
+                    if st and not inh:
+                        signs.setdefault((s, t), set()).add(1.0)
+                    elif inh and not st:
+                        signs.setdefault((s, t), set()).add(-1.0)
+            in_deg: dict[str, int] = {}
+            for (s, t), sg in signs.items():
+                if len(sg) == 1:
+                    in_deg[t] = in_deg.get(t, 0) + 1
+            adj: dict[str, list[tuple[str, float]]] = {}
+            for (s, t), sg in signs.items():
+                if len(sg) == 1:
+                    adj.setdefault(s, []).append((t, next(iter(sg)) / math.sqrt(float(in_deg[t]))))
+            return adj
+
+        sig_adj = _load_signed_adj(omnipath_sig_path)
+        grn_adj = _load_signed_adj(omnipath_grn_path)
+
+        sym_to_lig_pos: dict[str, list[int]] = {}
+        for pos, gi in enumerate(lig_idx.tolist()):
+            sym_to_lig_pos.setdefault(str(genes[gi]).strip().upper(), []).append(pos)
+        target_set = set(sym_to_lig_pos)
+
+        mat = np.zeros((lig_idx.size, len(cytokines)), dtype=np.float64)
+        for c_i, c_name in enumerate(cytokines):
+            own_syms = set(CYTOSIG_LIGAND_ALIASES.get(c_name, (c_name.upper(),)))
+            recs: set[str] = set()
+            for ls in own_syms:
+                recs.update(lig_to_rec.get(ls, set()))
+            if not recs:
+                continue
+            tf_scores: dict[str, float] = {}
+            w0 = 1.0 / math.sqrt(float(len(recs)))
+            for r in recs:
+                tf_scores[r] = tf_scores.get(r, 0.0) + w0
+                for h1, s1 in sig_adj.get(r, ()):
+                    tf_scores[h1] = tf_scores.get(h1, 0.0) + w0 * s1
+                    for h2, s2 in sig_adj.get(h1, ()):
+                        if h2 == r:
+                            continue  # exclude 2-hop self-backtrack r -> h1 -> r
+                        tf_scores[h2] = tf_scores.get(h2, 0.0) + 0.5 * w0 * s1 * s2
+            for tf, tf_w in tf_scores.items():
+                for tgt, g_w in grn_adj.get(tf, ()):
+                    if tgt in target_set:
+                        for pos in sym_to_lig_pos[tgt]:
+                            mat[pos, c_i] += tf_w * g_w
+
+        if not np.any(np.abs(mat) > 1e-12):
+            raise ValueError(
+                f"OmniPath Sig->GRN ligand induction matrix is all-zero for {omnipath_sig_path.name} / {omnipath_grn_path.name}"
+            )
+
+        # Prior scale-matching (zero fitted parameters): match per-column L2 norm to median L2 norm of
+        # (gene_confidence * response_matrix) restricted to canonical ligand rows.
+        resp_lig = np.asarray(response_matrix[lig_idx], dtype=np.float64)
+        if gene_confidence is not None:
+            resp_lig = resp_lig * np.asarray(gene_confidence[lig_idx], dtype=np.float64)[:, None]
+        resp_col_norms = np.linalg.norm(resp_lig, axis=0)
+        nz_resp = resp_col_norms[resp_col_norms > 1e-12]
+        target_norm = float(np.median(nz_resp)) if nz_resp.size > 0 else 1.0
+
+        for c_i in range(len(cytokines)):
+            nrm = float(np.linalg.norm(mat[:, c_i]))
+            if nrm > 1e-12:
+                mat[:, c_i] = mat[:, c_i] * (target_norm / nrm)
+            else:
+                mat[:, c_i] = 0.0
+
+        if not np.all(np.isfinite(mat)):
+            raise ValueError("Non-finite values in OmniPath ligand induction matrix")
+        return lig_idx, mat
+
     @classmethod
     def from_npz(
         cls,
         genes: Sequence[str],
         npz_path: Path,
         omnipath_lr_path: Path,
+        *,
+        omnipath_sig_path: Path | None = None,
+        omnipath_grn_path: Path | None = None,
     ) -> "CytoSigPriors":
         """Load a Modal-calibrated CytoSig+PROGENy+OmniPath bundle (.npz) with strict validation."""
         gene_tuple = tuple(genes)
@@ -422,6 +557,21 @@ class CytoSigPriors:
             pathway_comp_edges = tuple(normed)
 
         cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
+        if (omnipath_sig_path is None) != (omnipath_grn_path is None):
+            raise ValueError("Supply both omnipath_sig_path and omnipath_grn_path together, or neither")
+        lig_ind_idx: np.ndarray | None = None
+        lig_ind_mat: np.ndarray | None = None
+        if omnipath_sig_path is not None and omnipath_grn_path is not None:
+            lig_ind_idx, lig_ind_mat = cls.build_ligand_induction_prior(
+                gene_tuple,
+                cytokines,
+                cyto_edges,
+                resp,
+                omnipath_lr_path,
+                omnipath_sig_path,
+                omnipath_grn_path,
+                gene_confidence=conf,
+            )
         return cls(
             genes=gene_tuple,
             cytokines=cytokines,
@@ -441,6 +591,8 @@ class CytoSigPriors:
             competition_power=competition_power,
             pathway_competence_edges=pathway_comp_edges,
             pathway_competence_km=pathway_competence_km,
+            ligand_induction_gene_idx=lig_ind_idx,
+            ligand_induction_matrix=lig_ind_mat,
         )
 
     @classmethod
@@ -561,6 +713,8 @@ class PairwiseCytoSigConfig:
     integrator: str = "etd2"  # "etd1" or "etd2" (used when dynamics_mode == "equilibrium_etd")
     max_expression: float = 20.0
     competition_power: int = 1  # C-infinity integer Hill exponent (>= 1; e.g. 2 for smooth sharpening)
+    # Phase 22: Prior-driven canonical ligand-induction feedback mode (default "none" for 100% backward compatibility)
+    ligand_induction_mode: str = "none"  # "none", "unthresh_cytosig_ligands", "omnipath_grn_ligands", "cytosig_plus_omnipath_ligands"
 
     def __post_init__(self) -> None:
         if self.edge_aggregation not in ("mean", "expressed_mean", "max"):
@@ -571,6 +725,13 @@ class PairwiseCytoSigConfig:
             raise ValueError(f"Unknown integrator: {self.integrator!r}")
         if self.threshold_mode not in ("soft", "hard"):
             raise ValueError(f"Unknown threshold_mode: {self.threshold_mode!r}")
+        if self.ligand_induction_mode not in (
+            "none",
+            "unthresh_cytosig_ligands",
+            "omnipath_grn_ligands",
+            "cytosig_plus_omnipath_ligands",
+        ):
+            raise ValueError(f"Unknown ligand_induction_mode: {self.ligand_induction_mode!r}")
         if not np.isfinite(self.step_scale) or self.step_scale < 0.0:
             raise ValueError(f"step_scale must be finite and >= 0, got {self.step_scale}")
         if not np.isfinite(self.hill_km) or self.hill_km <= 0.0:
@@ -593,6 +754,23 @@ class PairwiseCytoSigOperator:
     def __init__(self, priors: CytoSigPriors, config: PairwiseCytoSigConfig | None = None) -> None:
         self.priors = priors
         self.config = config or PairwiseCytoSigConfig()
+        self._canonical_ligand_idx = np.asarray(
+            sorted({l_i for edges in priors.cytokine_lr_edges for l_i, _ in edges}),
+            dtype=np.int64,
+        )
+        mode = self.config.ligand_induction_mode
+        if mode in ("omnipath_grn_ligands", "cytosig_plus_omnipath_ligands"):
+            idx = priors.ligand_induction_gene_idx
+            mat = priors.ligand_induction_matrix
+            if idx is None or mat is None or idx.size == 0 or mat.size == 0:
+                raise ValueError(
+                    f"ligand_induction_mode={mode!r} requires non-empty priors.ligand_induction_gene_idx "
+                    f"and priors.ligand_induction_matrix (fail closed)"
+                )
+            if mat.shape != (idx.size, len(priors.cytokines)) or not np.all(np.isfinite(mat)):
+                raise ValueError(
+                    f"Invalid ligand_induction_matrix shape {mat.shape} for {idx.size} ligands x {len(priors.cytokines)} cytokines"
+                )
 
     @staticmethod
     def _smooth_geom_mean(a: float, b: float, eps: float) -> float:
@@ -765,6 +943,38 @@ class PairwiseCytoSigOperator:
                 drive = np.sign(drive) * np.maximum(np.abs(drive) - thr, 0.0)
             else:
                 drive = np.where(np.abs(drive) >= thr, drive, 0.0)
+        # Phase 22: Prior-driven canonical ligand induction (post-EdgeContext & post-juxtacrine_scale w_all;
+        # flows strictly through pairwise_message so PermutedSender stays an exact negative control).
+        lig_mode = self.config.ligand_induction_mode
+        if lig_mode != "none" and active_load > 0.0 and self._canonical_ligand_idx.size > 0:
+            conf = self.priors.gene_confidence
+            if lig_mode == "unthresh_cytosig_ligands":
+                li = self._canonical_ligand_idx
+                lig_drive = self.priors.response_matrix[li] @ w_all
+                if conf is not None:
+                    lig_drive = lig_drive * conf[li]
+                drive = drive.copy()
+                drive[li] = lig_drive
+            elif lig_mode == "omnipath_grn_ligands":
+                li = self.priors.ligand_induction_gene_idx
+                mat = self.priors.ligand_induction_matrix
+                assert li is not None and mat is not None
+                omni_drive = mat @ w_all
+                if conf is not None:
+                    omni_drive = omni_drive * conf[li]
+                drive = drive.copy()
+                drive[li] = drive[li] + omni_drive
+            elif lig_mode == "cytosig_plus_omnipath_ligands":
+                li = self.priors.ligand_induction_gene_idx
+                mat = self.priors.ligand_induction_matrix
+                assert li is not None and mat is not None
+                cs_drive = self.priors.response_matrix[li] @ w_all
+                omni_drive = mat @ w_all
+                if conf is not None:
+                    cs_drive = cs_drive * conf[li]
+                    omni_drive = omni_drive * conf[li]
+                drive = drive.copy()
+                drive[li] = 0.5 * cs_drive + 0.5 * omni_drive
         if self.config.expressed_only:
             drive = np.where(receiver > 0.0, drive, 0.0)
         return drive, active_load
@@ -918,6 +1128,79 @@ class PairwiseCytoSigOperator:
                     break
                 v = jv / gain
         return max_gain
+
+    def estimate_intercellular_loop_gain(
+        self,
+        states: np.ndarray,
+        adjacency: np.ndarray,
+        *,
+        edge_context: EdgeContext | None = None,
+        eps: float = 1e-4,
+    ) -> float:
+        """Exact spectral radius rho(J_01 J_10) of the 2-hop intercellular ligand feedback cycle.
+
+        Unlike `estimate_feedback_lipschitz` (which mixes diagonal receiver-self receptor cusps),
+        this evaluates the off-diagonal sender->receiver Jacobians strictly on the canonical ligand
+        subspace L (|L| <= ~65) via central differences (one-sided when x_l <= eps) and computes
+        exact eigenvalues of the 2-hop cycle matrix J_01 @ J_10 (handling signed/oscillatory loops).
+        Supports N = 2 reciprocal pairs (generalizes to block off-diagonal ligand Jacobian for N >= 2).
+        """
+        states = np.asarray(states, dtype=np.float64)
+        adjacency = np.asarray(adjacency, dtype=np.float64)
+        if states.ndim != 2:
+            raise ValueError(f"Expected 2D states array (N, G), got shape {states.shape}")
+        n_cells, n_genes = states.shape
+        if n_genes != len(self.priors.genes) or adjacency.shape != (n_cells, n_cells):
+            raise ValueError("Shape mismatch in estimate_intercellular_loop_gain")
+        if edge_context is not None:
+            edge_context.validate(n_cells)
+        lig_idx = self._canonical_ligand_idx
+        n_lig = int(lig_idx.size)
+        if n_lig == 0 or n_cells < 2:
+            return 0.0
+
+        # Build (n_cells * n_lig, n_cells * n_lig) off-diagonal ligand Jacobian J_off
+        # Block (i, j) for i != j with adjacency[i, j] != 0: d(alpha * W_{ij} m_{j->i})[L] / d(x_j[L])
+        j_off = np.zeros((n_cells * n_lig, n_cells * n_lig), dtype=np.float64)
+        for i in range(n_cells):
+            for j in range(n_cells):
+                if i == j or adjacency[i, j] == 0.0:
+                    continue
+                w_ij = float(adjacency[i, j])
+                kw = {}
+                if edge_context is not None:
+                    c, s, g, d = edge_context.factors(i, j)
+                    kw = dict(contact=c, soluble=s, cognate=g, dose=d)
+                base_msg = self.pairwise_message(states[i], states[j], **kw)[lig_idx]
+                row_slice = slice(i * n_lig, (i + 1) * n_lig)
+                col_offset = j * n_lig
+                for k, gi in enumerate(lig_idx.tolist()):
+                    x_val = float(states[j, gi])
+                    if x_val > eps and x_val + eps <= self.config.max_expression:
+                        sp = states[j].copy()
+                        sm = states[j].copy()
+                        sp[gi] = x_val + eps
+                        sm[gi] = x_val - eps
+                        mp = self.pairwise_message(states[i], sp, **kw)[lig_idx]
+                        mm = self.pairwise_message(states[i], sm, **kw)[lig_idx]
+                        deriv = (mp - mm) / (2.0 * eps)
+                    else:
+                        step_h = eps if x_val + eps <= self.config.max_expression else -eps
+                        sp = states[j].copy()
+                        sp[gi] = np.clip(x_val + step_h, 0.0, self.config.max_expression)
+                        dh = float(sp[gi] - x_val)
+                        if dh == 0.0:
+                            continue
+                        mp = self.pairwise_message(states[i], sp, **kw)[lig_idx]
+                        deriv = (mp - base_msg) / dh
+                    j_off[row_slice, col_offset + k] = self.config.step_scale * w_ij * deriv
+
+        # 2-hop cycle matrix J_off @ J_off -> spectral radius rho(J_off^2)
+        cycle = j_off @ j_off
+        if not np.any(cycle):
+            return 0.0
+        eigvals = np.linalg.eigvals(cycle)
+        return float(np.max(np.abs(eigvals)))
 
     def step(
         self,

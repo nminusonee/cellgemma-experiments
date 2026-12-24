@@ -220,6 +220,9 @@ def freeze(
     spatial_bundle=None,
     spatial_cache=None,
     use_edge_context=False,
+    omnipath_sig=None,
+    omnipath_grn=None,
+    ligand_induction_mode="none",
 ):
     if centroid and calibrated_npz:
         raise ValueError("Supply either centroid or calibrated_npz, not both")
@@ -227,6 +230,8 @@ def freeze(
         raise ValueError("Supply spatial_bundle and spatial_cache together")
     if use_edge_context and spatial_bundle is not None:
         raise ValueError("use_edge_context=True is not supported with spatial_bundle/spatial_cache (fail-closed)")
+    if bool(omnipath_sig) != bool(omnipath_grn):
+        raise ValueError("Supply both omnipath_sig and omnipath_grn together, or neither")
     has_prior = bool(centroid or calibrated_npz)
     if has_prior != bool(lr) or (contact and (not lr or study != "GSE359667")):
         raise ValueError("Supply centroid/calibrated_npz and LR together. Contact annotations require PDAC priors")
@@ -234,7 +239,10 @@ def freeze(
     genes, data = matrix(initial, STUDY_CONFIG[study]["units"],
                          [r["sample_id"] for r in rows if r["role"] == "initial"])
     if calibrated_npz:
-        priors = CytoSigPriors.from_npz(genes, calibrated_npz, lr)
+        priors = CytoSigPriors.from_npz(
+            genes, calibrated_npz, lr,
+            omnipath_sig_path=omnipath_sig, omnipath_grn_path=omnipath_grn,
+        )
     elif centroid:
         priors = CytoSigPriors.from_files(genes, centroid, lr)
     else:
@@ -273,6 +281,7 @@ def freeze(
         normalize_scale=normalize_scale,
         step_scale=resolved_scale,
         competition_power=resolved_comp_power,
+        ligand_induction_mode=ligand_induction_mode,
     )
     soluble = soluble_only(priors, contact) if contact else None
     forecasts = list(
@@ -298,7 +307,8 @@ def freeze(
     if any(not np.isfinite(a).all() for a in arrays.values()):
         raise ValueError("Nonfinite forecast")
     sources = dict(initial=initial, design=sheet, centroid=centroid, calibrated_npz=calibrated_npz,
-                   lr=lr, contact=contact, spatial_bundle=spatial_bundle, spatial_cache=spatial_cache,
+                   lr=lr, contact=contact, omnipath_sig=omnipath_sig, omnipath_grn=omnipath_grn,
+                   spatial_bundle=spatial_bundle, spatial_cache=spatial_cache,
                    harness=Path(__file__),
                    operator=ROOT.parent / "simulator/pairwise_cytosig.py",
                    spatial_operator=(ROOT.parent / "simulator/spatial_backbone.py") if spatial_bundle else None,
