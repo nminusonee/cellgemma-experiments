@@ -118,7 +118,7 @@ def require_clean_git() -> str:
 def read_mouse_meta() -> list[dict[str, str]]:
     with gzip.open(OUT / "GSE135382_metadata2.txt.gz", "rt", encoding="utf-8") as fh:
         lines = fh.read().splitlines()
-    hdr_idx = next(i for i, l in enumerate(lines) if l.startswith("Well_ID\t"))
+    hdr_idx = next(i for i, l in enumerate(lines) if l.startswith("well\tamplifaction_batch\t"))
     rows = [l.split("\t") for l in lines[hdr_idx + 1 :] if l.strip()]
     return [
         dict(well=r[0], plate=r[1], sort=r[4], cond=r[5], time=r[6], rep=r[7], n=r[11])
