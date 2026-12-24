@@ -430,9 +430,13 @@ def main() -> None:
     commit = require_clean_git()
     FROZEN_DIR.mkdir(exist_ok=True)
     print(f"Freezing Phase 22 Stage-A forecasts at commit {commit} ...", flush=True)
+    print("  Loading mouse mono plates from GSE135382_RAW.tar ...", flush=True)
     m_genes, m_pb, m_cells, m_drop, m_tar_sha = load_mouse_mono()
+    print(f"  Loaded mouse mono: {len(m_genes)} genes, {len(m_pb)} units, dropped={m_drop}", flush=True)
     freeze_mouse(commit, m_genes, m_pb, m_cells, m_drop, m_tar_sha)
+    print("  Loading human baseline libraries from GSE200084 ...", flush=True)
     h_genes, h_pb, h_cells, h_lib_sha = load_human_baseline()
+    print(f"  Loaded human baseline: {len(h_genes)} genes, {len(h_pb)} units", flush=True)
     freeze_human(commit, h_genes, h_pb, h_cells, h_lib_sha)
 
 
