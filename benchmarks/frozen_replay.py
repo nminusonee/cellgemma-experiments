@@ -222,6 +222,7 @@ def freeze(
     use_edge_context=False,
     omnipath_sig=None,
     omnipath_grn=None,
+    ligand_induction_npz=None,
     ligand_induction_mode="none",
 ):
     if centroid and calibrated_npz:
@@ -232,6 +233,8 @@ def freeze(
         raise ValueError("use_edge_context=True is not supported with spatial_bundle/spatial_cache (fail-closed)")
     if bool(omnipath_sig) != bool(omnipath_grn):
         raise ValueError("Supply both omnipath_sig and omnipath_grn together, or neither")
+    if ligand_induction_npz is not None and omnipath_sig is not None:
+        raise ValueError("Supply either (omnipath_sig, omnipath_grn) or ligand_induction_npz, not both")
     has_prior = bool(centroid or calibrated_npz)
     if has_prior != bool(lr) or (contact and (not lr or study != "GSE359667")):
         raise ValueError("Supply centroid/calibrated_npz and LR together. Contact annotations require PDAC priors")
@@ -242,6 +245,7 @@ def freeze(
         priors = CytoSigPriors.from_npz(
             genes, calibrated_npz, lr,
             omnipath_sig_path=omnipath_sig, omnipath_grn_path=omnipath_grn,
+            ligand_induction_npz_path=ligand_induction_npz,
         )
     elif centroid:
         priors = CytoSigPriors.from_files(genes, centroid, lr)
@@ -308,6 +312,7 @@ def freeze(
         raise ValueError("Nonfinite forecast")
     sources = dict(initial=initial, design=sheet, centroid=centroid, calibrated_npz=calibrated_npz,
                    lr=lr, contact=contact, omnipath_sig=omnipath_sig, omnipath_grn=omnipath_grn,
+                   ligand_induction_npz=ligand_induction_npz,
                    spatial_bundle=spatial_bundle, spatial_cache=spatial_cache,
                    harness=Path(__file__),
                    operator=ROOT.parent / "simulator/pairwise_cytosig.py",

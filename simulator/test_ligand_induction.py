@@ -188,6 +188,81 @@ class LigandInductionPhase22Test(unittest.TestCase):
             # TNFA had only ambiguous/complex edges -> zero column (no NaN)
             np.testing.assert_allclose(mat[:, 1], 0.0, atol=1e-12)
 
+    def test_phase23_modes_fail_closed_and_load_compact_npz(self) -> None:
+        p_no_mat = _make_toy_priors(with_omni=False)
+        for mode in ("cytokine_dict_ligands", "nichenet_v2_ligands"):
+            with self.assertRaises(ValueError):
+                PairwiseCytoSigOperator(p_no_mat, PairwiseCytoSigConfig(ligand_induction_mode=mode))
+
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            npz_p = d / "lig_ind.npz"
+            # Raw matrix with arbitrary scale -> loader must column-L2 match to median R_lig norm = 0.20
+            np.savez_compressed(
+                npz_p,
+                ligand_symbols=np.array(["IFNG", "TNF"], dtype=str),
+                cytokines=np.array(["IFNG", "TNFA"], dtype=str),
+                ligand_induction_matrix=np.array([[0.0, -2.0], [4.0, 0.0]], dtype=np.float64),
+            )
+            idx, mat = CytoSigPriors.load_ligand_induction_npz(
+                self.priors.genes,
+                self.priors.cytokines,
+                self.priors.cytokine_lr_edges,
+                self.priors.response_matrix,
+                npz_p,
+                gene_confidence=self.priors.gene_confidence,
+            )
+            np.testing.assert_array_equal(idx, np.array([0, 2], dtype=np.int64))
+            self.assertAlmostEqual(mat[1, 0], 0.20, places=6)
+            self.assertAlmostEqual(mat[0, 1], -0.20, places=6)
+
+            # Fail closed on all-zero matrix
+            bad_p = d / "zero.npz"
+            np.savez_compressed(
+                bad_p,
+                ligand_symbols=np.array(["IFNG", "TNF"], dtype=str),
+                cytokines=np.array(["IFNG", "TNFA"], dtype=str),
+                ligand_induction_matrix=np.zeros((2, 2), dtype=np.float64),
+            )
+            with self.assertRaises(ValueError):
+                CytoSigPriors.load_ligand_induction_npz(
+                    self.priors.genes,
+                    self.priors.cytokines,
+                    self.priors.cytokine_lr_edges,
+                    self.priors.response_matrix,
+                    bad_p,
+                )
+
+    def test_phase23_modes_feedback_context_and_permuted_sender(self) -> None:
+        ctx_zero = EdgeContext(soluble=np.zeros((2, 2)))
+        for mode in ("cytokine_dict_ligands", "nichenet_v2_ligands"):
+            cfg = PairwiseCytoSigConfig(
+                response_threshold=0.25,
+                dynamics_mode="equilibrium_etd",
+                step_scale=1.0,
+                ligand_induction_mode=mode,
+            )
+            op = PairwiseCytoSigOperator(self.priors, cfg)
+            op_perm = PermutedSender(self.priors, cfg)
+            # Non-ligand background genes stay strictly 0
+            msg_0 = op.pairwise_message(self.states0[0], self.states0[1])
+            self.assertEqual(msg_0[6], 0.0)
+            self.assertEqual(msg_0[7], 0.0)
+            # Reciprocal feedback restored
+            y2 = op.rollout(self.states0, self.adj_two, n_steps=4, dt=1.0, homeostatic_targets=self.states0)[0]
+            y1 = op.rollout(self.states0, self.adj_one, n_steps=4, dt=1.0, homeostatic_targets=self.states0)[0]
+            self.assertGreater(float(np.max(np.abs(y2 - y1))), 1e-4)
+            # EdgeContext soluble=0 silences it and yields rho=0
+            np.testing.assert_allclose(op.pairwise_message(self.states0[0], self.states0[1], soluble=0.0), 0.0, atol=1e-12)
+            rho = op.estimate_intercellular_loop_gain(self.states0, self.adj_two)
+            self.assertGreater(rho, 0.0)
+            self.assertLess(rho, 1.0)
+            self.assertEqual(op.estimate_intercellular_loop_gain(self.states0, self.adj_two, edge_context=ctx_zero), 0.0)
+            # PermutedSender parity
+            m_perm = op_perm.pairwise_message(self.states0[0], self.states0[1])
+            m_exp = op.pairwise_message(self.states0[0], self.states0[1][op_perm.order])
+            np.testing.assert_allclose(m_perm, m_exp, atol=1e-12)
+
 
 if __name__ == "__main__":
     unittest.main()

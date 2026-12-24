@@ -320,6 +320,78 @@ class CytoSigPriors:
             raise ValueError("Non-finite values in OmniPath ligand induction matrix")
         return lig_idx, mat
 
+    @staticmethod
+    def load_ligand_induction_npz(
+        genes: Sequence[str],
+        cytokines: Sequence[str],
+        cytokine_lr_edges: Sequence[Sequence[tuple[int, int]]],
+        response_matrix: np.ndarray,
+        npz_path: Path,
+        gene_confidence: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Load a pre-extracted compact (L, C) ligand-induction prior (.npz) and align to genes/cytokines.
+
+        Re-applies zero-fit column L2 scale-matching to the prior median L2 norm of
+        (gene_confidence * response_matrix) on canonical ligand rows for exact parity with 22b.
+        """
+        lig_idx = np.asarray(
+            sorted({l_i for edges in cytokine_lr_edges for l_i, _ in edges}),
+            dtype=np.int64,
+        )
+        if lig_idx.size == 0:
+            raise ValueError("Cannot load ligand induction prior: no canonical ligand genes in cytokine_lr_edges")
+
+        with np.load(npz_path, allow_pickle=False) as data:
+            for req in ("ligand_symbols", "cytokines", "ligand_induction_matrix"):
+                if req not in data:
+                    raise ValueError(f"Ligand induction bundle {npz_path} missing required key '{req}'")
+            src_ligs = [str(g).strip().upper() for g in data["ligand_symbols"]]
+            src_cytos = [str(c).strip() for c in data["cytokines"]]
+            src_mat = np.asarray(data["ligand_induction_matrix"], dtype=np.float64)
+
+        if src_mat.shape != (len(src_ligs), len(src_cytos)):
+            raise ValueError(
+                f"ligand_induction_matrix shape {src_mat.shape} does not match ({len(src_ligs)}, {len(src_cytos)})"
+            )
+        if not np.all(np.isfinite(src_mat)):
+            raise ValueError(f"Non-finite values in ligand_induction_matrix of {npz_path}")
+
+        src_lig_map = {sym: i for i, sym in enumerate(src_ligs)}
+        src_cyto_map = {c: j for j, c in enumerate(src_cytos)}
+        src_cyto_upper = {c.upper(): j for j, c in enumerate(src_cytos)}
+
+        mat = np.zeros((lig_idx.size, len(cytokines)), dtype=np.float64)
+        for c_i, c_name in enumerate(cytokines):
+            sc_j = src_cyto_map.get(c_name, src_cyto_upper.get(c_name.upper()))
+            if sc_j is None:
+                continue
+            for pos, gi in enumerate(lig_idx.tolist()):
+                g_sym = str(genes[gi]).strip().upper()
+                sl_i = src_lig_map.get(g_sym)
+                if sl_i is not None:
+                    mat[pos, c_i] = src_mat[sl_i, sc_j]
+
+        if not np.any(np.abs(mat) > 1e-12):
+            raise ValueError(f"Aligned ligand induction matrix from {npz_path} is all-zero (fail closed)")
+
+        resp_lig = np.asarray(response_matrix[lig_idx], dtype=np.float64)
+        if gene_confidence is not None:
+            resp_lig = resp_lig * np.asarray(gene_confidence[lig_idx], dtype=np.float64)[:, None]
+        resp_col_norms = np.linalg.norm(resp_lig, axis=0)
+        nz_resp = resp_col_norms[resp_col_norms > 1e-12]
+        target_norm = float(np.median(nz_resp)) if nz_resp.size > 0 else 1.0
+
+        for c_i in range(len(cytokines)):
+            nrm = float(np.linalg.norm(mat[:, c_i]))
+            if nrm > 1e-12:
+                mat[:, c_i] = mat[:, c_i] * (target_norm / nrm)
+            else:
+                mat[:, c_i] = 0.0
+
+        if not np.all(np.isfinite(mat)):
+            raise ValueError(f"Non-finite values after scaling ligand induction matrix from {npz_path}")
+        return lig_idx, mat
+
     @classmethod
     def from_npz(
         cls,
@@ -329,6 +401,7 @@ class CytoSigPriors:
         *,
         omnipath_sig_path: Path | None = None,
         omnipath_grn_path: Path | None = None,
+        ligand_induction_npz_path: Path | None = None,
     ) -> "CytoSigPriors":
         """Load a Modal-calibrated CytoSig+PROGENy+OmniPath bundle (.npz) with strict validation."""
         gene_tuple = tuple(genes)
@@ -559,6 +632,10 @@ class CytoSigPriors:
         cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
         if (omnipath_sig_path is None) != (omnipath_grn_path is None):
             raise ValueError("Supply both omnipath_sig_path and omnipath_grn_path together, or neither")
+        if ligand_induction_npz_path is not None and omnipath_sig_path is not None:
+            raise ValueError(
+                "Supply either (omnipath_sig_path, omnipath_grn_path) or ligand_induction_npz_path, not both"
+            )
         lig_ind_idx: np.ndarray | None = None
         lig_ind_mat: np.ndarray | None = None
         if omnipath_sig_path is not None and omnipath_grn_path is not None:
@@ -570,6 +647,15 @@ class CytoSigPriors:
                 omnipath_lr_path,
                 omnipath_sig_path,
                 omnipath_grn_path,
+                gene_confidence=conf,
+            )
+        elif ligand_induction_npz_path is not None:
+            lig_ind_idx, lig_ind_mat = cls.load_ligand_induction_npz(
+                gene_tuple,
+                cytokines,
+                cyto_edges,
+                resp,
+                ligand_induction_npz_path,
                 gene_confidence=conf,
             )
         return cls(
@@ -713,8 +799,8 @@ class PairwiseCytoSigConfig:
     integrator: str = "etd2"  # "etd1" or "etd2" (used when dynamics_mode == "equilibrium_etd")
     max_expression: float = 20.0
     competition_power: int = 1  # C-infinity integer Hill exponent (>= 1; e.g. 2 for smooth sharpening)
-    # Phase 22: Prior-driven canonical ligand-induction feedback mode (default "none" for 100% backward compatibility)
-    ligand_induction_mode: str = "none"  # "none", "unthresh_cytosig_ligands", "omnipath_grn_ligands", "cytosig_plus_omnipath_ligands"
+    # Phase 22-23: Prior-driven canonical ligand-induction feedback mode (default "none" for 100% backward compatibility)
+    ligand_induction_mode: str = "none"  # "none", "unthresh_cytosig_ligands", "omnipath_grn_ligands", "cytosig_plus_omnipath_ligands", "cytokine_dict_ligands", "nichenet_v2_ligands"
 
     def __post_init__(self) -> None:
         if self.edge_aggregation not in ("mean", "expressed_mean", "max"):
@@ -730,6 +816,8 @@ class PairwiseCytoSigConfig:
             "unthresh_cytosig_ligands",
             "omnipath_grn_ligands",
             "cytosig_plus_omnipath_ligands",
+            "cytokine_dict_ligands",
+            "nichenet_v2_ligands",
         ):
             raise ValueError(f"Unknown ligand_induction_mode: {self.ligand_induction_mode!r}")
         if not np.isfinite(self.step_scale) or self.step_scale < 0.0:
@@ -759,7 +847,12 @@ class PairwiseCytoSigOperator:
             dtype=np.int64,
         )
         mode = self.config.ligand_induction_mode
-        if mode in ("omnipath_grn_ligands", "cytosig_plus_omnipath_ligands"):
+        if mode in (
+            "omnipath_grn_ligands",
+            "cytosig_plus_omnipath_ligands",
+            "cytokine_dict_ligands",
+            "nichenet_v2_ligands",
+        ):
             idx = priors.ligand_induction_gene_idx
             mat = priors.ligand_induction_matrix
             if idx is None or mat is None or idx.size == 0 or mat.size == 0:
@@ -989,7 +1082,7 @@ class PairwiseCytoSigOperator:
                     lig_drive = lig_drive * conf[li]
                 drive = drive.copy()
                 drive[li] = lig_drive
-            elif lig_mode == "omnipath_grn_ligands":
+            elif lig_mode in ("omnipath_grn_ligands", "cytokine_dict_ligands", "nichenet_v2_ligands"):
                 li = self.priors.ligand_induction_gene_idx
                 mat = self.priors.ligand_induction_matrix
                 assert li is not None and mat is not None
@@ -1271,7 +1364,7 @@ class PairwiseCytoSigOperator:
                         drv = resp_lig @ w_all
                         if conf_lig is not None:
                             drv = drv * conf_lig
-                    elif lig_mode == "omnipath_grn_ligands":
+                    elif lig_mode in ("omnipath_grn_ligands", "cytokine_dict_ligands", "nichenet_v2_ligands"):
                         assert omni_mat is not None
                         od = omni_mat @ w_all
                         if conf_lig is not None:
