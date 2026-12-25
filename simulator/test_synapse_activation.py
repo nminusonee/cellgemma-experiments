@@ -1,6 +1,7 @@
 """Unit tests for Phase 25 cognate-synapse effector activation channel."""
 from __future__ import annotations
 
+from dataclasses import replace
 import unittest
 
 import numpy as np
@@ -143,6 +144,16 @@ class TestSynapseActivation(unittest.TestCase):
             op_on.pairwise_message(hsc, ico, contact=1.0, cognate=1.0),
             op_off.pairwise_message(hsc, ico, contact=1.0, cognate=1.0),
         )
+
+    def test_synapse_fires_with_juxtacrine_mask_and_zero_paracrine_sender(self) -> None:
+        """Cognate synapse must still fire when is_juxtacrine is set and sender has zero paracrine ligands."""
+        priors = replace(_make_priors(syn_scale=4.0), is_juxtacrine=np.array([False, True], dtype=bool))
+        op_on = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="cognate_tcell_ligands"))
+        tcell = np.array([5.0, 5.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 2.0])
+        # Minimal target probe: B2M=1, ICAM1=1, zero paracrine/juxtacrine CytoSig ligands
+        probe = np.array([0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        msg = op_on.pairwise_message(tcell, probe, contact=1.0, cognate=1.0)
+        self.assertGreater(msg[4], 0.5)  # IFNG induced
 
 
 if __name__ == "__main__":

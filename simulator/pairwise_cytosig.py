@@ -1054,8 +1054,6 @@ class PairwiseCytoSigOperator:
             j_scale = 1.0 if self.priors.juxtacrine_scale is None else float(self.priors.juxtacrine_scale)
             # Keep active_load unscaled by EdgeContext so basal_attenuation has zero asymmetry vs PermutedSender
             active_load = total_para + (total_juxt if j_scale > 0.0 else 0.0)
-            if total_para <= 0.0 and (total_juxt <= 0.0 or j_scale <= 0.0):
-                return np.zeros(len(self.priors.genes), dtype=np.float64), 0.0
             drive = np.zeros(len(self.priors.genes), dtype=np.float64)
             if total_para > 0.0 and para_mult > 0.0:
                 act_para_p = act_para if p == 1 else (act_para ** p)
