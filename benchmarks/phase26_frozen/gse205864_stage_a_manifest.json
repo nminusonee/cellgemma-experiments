@@ -1,0 +1,118 @@
+{
+  "phase": "26",
+  "study": "GSE205864",
+  "prereg_doc": "benchmarks/PHASE26_PREREG.md",
+  "raw_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE205nnn/GSE205864/suppl/GSE205864_Analyzed._2a.csv.gz",
+  "raw_sha256": "d040a07a5843de371fb747f2af923396f4a70ed2d856d4006be10d2610d1792a",
+  "stage_a_input_columns": {
+    "B16": [
+      "B16_rep1",
+      "B16_rep2"
+    ],
+    "CD8": [
+      "CD8_rep1",
+      "CD8_rep2",
+      "CD8_rep3",
+      "CD8_rep4"
+    ],
+    "DRG": [
+      "DRG_rep1",
+      "DRG_rep2",
+      "DRG_rep3",
+      "DRG_rep4"
+    ]
+  },
+  "n_genes": 21812,
+  "relaxation_rate": 2.0,
+  "steps": 4,
+  "perm_seeds": [
+    1729,
+    1730,
+    1731,
+    1732,
+    1733
+  ],
+  "calibration_params": {
+    "p26_canon": {
+      "c_syn": 4.0,
+      "gamma_syn": 3
+    },
+    "p26_ext_eff": {
+      "c_syn": 6.0,
+      "gamma_syn": 3
+    }
+  },
+  "gates": {
+    "B16": {
+      "g_eff_geom": 0.0,
+      "g_tgt_geom": 0.24848049746869807,
+      "tcr_ratios": {
+        "CD3D": 0.0,
+        "CD3E": 0.00976170895309352,
+        "CD3G": 0.03611090701791151,
+        "CD247": 0.007847097734812888
+      }
+    },
+    "CD8": {
+      "g_eff_geom": 0.939054697118368,
+      "g_tgt_geom": 0.951240782067924,
+      "tcr_ratios": {
+        "CD3D": 2.527314011925312,
+        "CD3E": 2.183284840136454,
+        "CD3G": 2.4690621033956424,
+        "CD247": 1.7687737984771583
+      }
+    },
+    "DRG": {
+      "g_eff_geom": 0.0,
+      "g_tgt_geom": 0.9565957731969633,
+      "tcr_ratios": {
+        "CD3D": 0.057962717623026815,
+        "CD3E": 0.021942624721212455,
+        "CD3G": 0.022045063609871057,
+        "CD247": 0.08909319482595941
+      }
+    }
+  },
+  "bundles": {
+    "p26_baseline": {
+      "npz": "gse205864_p26_baseline.npz",
+      "sha256": "a406a8b8259a896d6087d197f93370bb65c6fa4ecbf904201f9316b3c5931a06",
+      "n_arrays": 40,
+      "rhos": {
+        "B16_CD8": 0.0,
+        "DRG_CD8": 0.0,
+        "DRG_B16": 0.0,
+        "DRG_B16_CD8_3way": 0.0
+      },
+      "max_rho": 0.0,
+      "drg_b16_max_abs_diff_vs_baseline": 0.0
+    },
+    "p26_canon": {
+      "npz": "gse205864_p26_canon.npz",
+      "sha256": "81c31ee32f644d0aec3181abc4daa51f3d07688788f3e85f262825d9c7ca2115",
+      "n_arrays": 40,
+      "rhos": {
+        "B16_CD8": 0.0,
+        "DRG_CD8": 0.0,
+        "DRG_B16": 0.0,
+        "DRG_B16_CD8_3way": 0.0
+      },
+      "max_rho": 0.0,
+      "drg_b16_max_abs_diff_vs_baseline": 0.0
+    },
+    "p26_ext_eff": {
+      "npz": "gse205864_p26_ext_eff.npz",
+      "sha256": "bfb76e1e71f616dc6fca8221deca8f62531cb27cb491c321e8a18cd84a927606",
+      "n_arrays": 40,
+      "rhos": {
+        "B16_CD8": 0.0,
+        "DRG_CD8": 0.0,
+        "DRG_B16": 0.0,
+        "DRG_B16_CD8_3way": 0.0
+      },
+      "max_rho": 0.0,
+      "drg_b16_max_abs_diff_vs_baseline": 0.0
+    }
+  }
+}
