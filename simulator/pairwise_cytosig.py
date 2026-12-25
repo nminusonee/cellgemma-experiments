@@ -74,6 +74,14 @@ class CytoSigPriors:
     # ligand_induction_gene_idx: int64[L], ligand_induction_matrix: float64[L, C]
     ligand_induction_gene_idx: np.ndarray | None = None
     ligand_induction_matrix: np.ndarray | None = None
+    # Phase 25: Optional cognate-synapse effector activation prior (canonical ligands L only)
+    # synapse_gene_idx: int64[S], synapse_weights: float64[S] (unit-L2 normalized)
+    synapse_gene_idx: np.ndarray | None = None
+    synapse_weights: np.ndarray | None = None
+    synapse_scale: float = 0.0
+    synapse_cognate_power: int = 1
+    synapse_tcr_gene_idx: np.ndarray | None = None
+    synapse_tgt_gene_idx: np.ndarray | None = None
 
     @staticmethod
     def _load_lr_edges(
@@ -801,6 +809,8 @@ class PairwiseCytoSigConfig:
     competition_power: int = 1  # C-infinity integer Hill exponent (>= 1; e.g. 2 for smooth sharpening)
     # Phase 22-23: Prior-driven canonical ligand-induction feedback mode (default "none" for 100% backward compatibility)
     ligand_induction_mode: str = "none"  # "none", "unthresh_cytosig_ligands", "omnipath_grn_ligands", "cytosig_plus_omnipath_ligands", "cytokine_dict_ligands", "nichenet_v2_ligands"
+    # Phase 25: Cognate-synapse effector activation mode (default "none" for 100% backward compatibility)
+    synapse_activation_mode: str = "none"  # "none" or "cognate_tcell_ligands"
 
     def __post_init__(self) -> None:
         if self.edge_aggregation not in ("mean", "expressed_mean", "max"):
@@ -820,6 +830,8 @@ class PairwiseCytoSigConfig:
             "nichenet_v2_ligands",
         ):
             raise ValueError(f"Unknown ligand_induction_mode: {self.ligand_induction_mode!r}")
+        if self.synapse_activation_mode not in ("none", "cognate_tcell_ligands"):
+            raise ValueError(f"Unknown synapse_activation_mode: {self.synapse_activation_mode!r}")
         if not np.isfinite(self.step_scale) or self.step_scale < 0.0:
             raise ValueError(f"step_scale must be finite and >= 0, got {self.step_scale}")
         if not np.isfinite(self.hill_km) or self.hill_km <= 0.0:
@@ -864,6 +876,16 @@ class PairwiseCytoSigOperator:
                 raise ValueError(
                     f"Invalid ligand_induction_matrix shape {mat.shape} for {idx.size} ligands x {len(priors.cytokines)} cytokines"
                 )
+        if self.config.synapse_activation_mode == "cognate_tcell_ligands":
+            s_idx = priors.synapse_gene_idx
+            s_w = priors.synapse_weights
+            if s_idx is None or s_w is None or s_idx.size == 0 or s_w.size != s_idx.size:
+                raise ValueError(
+                    "synapse_activation_mode='cognate_tcell_ligands' requires non-empty "
+                    "priors.synapse_gene_idx and matching priors.synapse_weights (fail closed)"
+                )
+            if not np.all(np.isfinite(s_w)) or not np.isfinite(priors.synapse_scale) or priors.synapse_scale < 0.0:
+                raise ValueError("Invalid non-finite or negative synapse_weights / synapse_scale")
 
     @staticmethod
     def _smooth_geom_mean(a: float, b: float, eps: float) -> float:
@@ -1049,11 +1071,12 @@ class PairwiseCytoSigOperator:
             total_act = float(act.sum())
             active_load = total_act
             if total_act <= 0.0 or para_mult <= 0.0:
-                return np.zeros(len(self.priors.genes), dtype=np.float64), active_load
-            # Smooth C-infinity Hill competition (p >= 1 integer) + linear post-Hill EdgeContext scaling
-            act_p = act if p == 1 else (act ** p)
-            w_all = para_mult * (act_p / (km_p + float(act_p.sum())))
-            drive = self.priors.response_matrix @ w_all
+                drive = np.zeros(len(self.priors.genes), dtype=np.float64)
+            else:
+                # Smooth C-infinity Hill competition (p >= 1 integer) + linear post-Hill EdgeContext scaling
+                act_p = act if p == 1 else (act ** p)
+                w_all = para_mult * (act_p / (km_p + float(act_p.sum())))
+                drive = self.priors.response_matrix @ w_all
 
         if (
             self.priors.neural_weights is not None
@@ -1102,6 +1125,31 @@ class PairwiseCytoSigOperator:
                     omni_drive = omni_drive * conf[li]
                 drive = drive.copy()
                 drive[li] = 0.5 * cs_drive + 0.5 * omni_drive
+        # Phase 25: Cognate-synapse effector activation channel (canonical ligands L only,
+        # gated by contact * cognate^gamma * dose * g_eff(receiver) * g_tgt(sender)).
+        if self.config.synapse_activation_mode == "cognate_tcell_ligands":
+            s_scale = float(self.priors.synapse_scale)
+            syn_mult = s_scale * float(contact) * (float(cognate) ** int(self.priors.synapse_cognate_power)) * float(dose)
+            if syn_mult > 0.0:
+                tcr_idx = self.priors.synapse_tcr_gene_idx
+                tgt_idx = self.priors.synapse_tgt_gene_idx
+                s_idx = self.priors.synapse_gene_idx
+                s_w = self.priors.synapse_weights
+                assert s_idx is not None and s_w is not None
+                if tcr_idx is not None and tcr_idx.size > 0 and tgt_idx is not None and tgt_idx.size > 0:
+                    s_rec = max(float(np.sqrt(np.mean(np.maximum(receiver, 0.0) ** 2))), 1e-6) if self.config.normalize_scale else 1.0
+                    s_snd = max(float(np.sqrt(np.mean(np.maximum(sender, 0.0) ** 2))), 1e-6) if self.config.normalize_scale else 1.0
+                    e_tcr = float(np.mean(np.maximum(receiver[tcr_idx], 0.0)) / s_rec)
+                    e_tgt = float(np.mean(np.maximum(sender[tgt_idx], 0.0)) / s_snd)
+                    g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
+                    g_tgt = (e_tgt * e_tgt) / (0.25 + e_tgt * e_tgt)
+                    eff_mult = syn_mult * g_eff * g_tgt
+                    if eff_mult > 0.0:
+                        s_drive = eff_mult * s_w
+                        if self.priors.gene_confidence is not None:
+                            s_drive = s_drive * self.priors.gene_confidence[s_idx]
+                        drive = drive.copy()
+                        drive[s_idx] = drive[s_idx] + s_drive
         if self.config.expressed_only:
             drive = np.where(receiver > 0.0, drive, 0.0)
         return drive, active_load
