@@ -20,7 +20,6 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / "benchmarks"
@@ -97,14 +96,13 @@ def load_stage_a_baseline_pseudobulk(meta_path: Path, counts_path: Path) -> tupl
     gene_sums: dict[str, np.ndarray] = {}
     gene_order: list[str] = []
 
-    with gzip.open(counts_path, "rt", encoding="utf-8") as fh:
-        hdr_line = fh.readline().rstrip("\r\n")
-        delim = "\t" if "\t" in hdr_line else (" " if " " in hdr_line else ",")
-        hdr_tokens = [tok.strip().strip('"') for tok in hdr_line.split(delim) if tok.strip() != ""]
+    with gzip.open(counts_path, "rb") as fh:
+        hdr_line = fh.readline().rstrip(b"\r\n")
+        delim_b = b"\t" if b"\t" in hdr_line else (b" " if b" " in hdr_line else b",")
+        hdr_tokens = [tok.strip().strip(b'"').decode("utf-8") for tok in hdr_line.split(delim_b) if tok.strip()]
 
-        # Peek first data line to detect whether header has a leading gene-column name
-        first_line = fh.readline().rstrip("\r\n")
-        first_parts = first_line.split(delim)
+        first_line = fh.readline().rstrip(b"\r\n")
+        first_parts = first_line.split(delim_b)
         if len(first_parts) == len(hdr_tokens) + 1:
             barcodes = hdr_tokens
         elif len(first_parts) == len(hdr_tokens):
@@ -116,15 +114,13 @@ def load_stage_a_baseline_pseudobulk(meta_path: Path, counts_path: Path) -> tupl
         if len(set(barcodes)) != len(barcodes):
             raise ValueError(f"Duplicate barcodes detected in {counts_path.name}")
 
-        # Build compact index arrays strictly for 0d baseline columns
-        valid_col_idx: list[int] = []
-        valid_unit_ids: list[int] = []
+        # Build per-unit column index lists strictly for 0d baseline columns (+1 offset for gene col 0)
+        unit_cols: list[list[int]] = [[] for _ in range(n_units)]
         cell_counts = {u: 0 for u in unit_names}
         for col_j, bc in enumerate(barcodes):
             u = bc_to_unit.get(bc)
             if u is not None:
-                valid_col_idx.append(col_j)
-                valid_unit_ids.append(unit_to_id[u])
+                unit_cols[unit_to_id[u]].append(col_j + 1)
                 cell_counts[u] += 1
 
         for u, cnt in cell_counts.items():
@@ -132,40 +128,40 @@ def load_stage_a_baseline_pseudobulk(meta_path: Path, counts_path: Path) -> tupl
                 raise ValueError(f"Stage-A baseline unit {u} has only {cnt} < {MIN_CELLS} cells")
 
         n_bc = len(barcodes)
-        print(f"  Streaming 0d columns ({len(valid_col_idx)} / {n_bc} total cells) across {n_units} baseline units ...", flush=True)
+        n_kept = sum(cell_counts.values())
+        print(f"  Streaming 0d columns ({n_kept} / {n_bc} total cells) across {n_units} baseline units ...", flush=True)
 
-    # Use chunked C-engine pandas.read_csv with usecols so non-0d columns are skipped in C
-    # without ever being parsed as numbers; sum each chunk via BLAS matmul.
-    usecols = [0] + [j + 1 for j in valid_col_idx]
-    # Indicator matrix M[k, u] = 1 iff k-th kept column belongs to unit u
-    ind_mat = np.zeros((len(valid_col_idx), n_units), dtype=np.float64)
-    ind_mat[np.arange(len(valid_col_idx)), valid_unit_ids] = 1.0
+        zero_b = b"0"
 
-    n_rows = 0
-    reader = pd.read_csv(
-        counts_path,
-        sep=delim,
-        header=None,
-        skiprows=1,
-        usecols=usecols,
-        chunksize=250,
-        engine="c",
-    )
-    for chunk in reader:
-        g_syms = chunk.iloc[:, 0].astype(str).str.strip().str.strip('"').str.upper().tolist()
-        vals = chunk.iloc[:, 1:].to_numpy(dtype=np.float64, copy=False)
-        sums_chunk = vals @ ind_mat  # [chunk_rows, n_units]
-        for r_i, g_sym in enumerate(g_syms):
+        def _process_parts(parts: list[bytes]) -> None:
+            if len(parts) != n_bc + 1:
+                raise ValueError(f"Row has {len(parts)} cols, expected {n_bc + 1}")
+            g_sym = parts[0].strip().strip(b'"').decode("utf-8").upper()
             if not g_sym:
-                continue
+                return
+            row_sums = np.empty(n_units, dtype=np.float64)
+            for uid, cols in enumerate(unit_cols):
+                s = 0
+                for j in cols:
+                    v = parts[j]
+                    if v != zero_b:
+                        s += int(v)
+                row_sums[uid] = float(s)
             if g_sym not in gene_sums:
                 gene_order.append(g_sym)
-                gene_sums[g_sym] = sums_chunk[r_i].copy()
+                gene_sums[g_sym] = row_sums
             else:
-                gene_sums[g_sym] += sums_chunk[r_i]
-        n_rows += len(g_syms)
-        if n_rows % 5000 < len(g_syms):
-            print(f"    parsed {n_rows} gene rows ...", flush=True)
+                gene_sums[g_sym] += row_sums
+
+        _process_parts(first_parts)
+        n_rows = 1
+        for raw_line in fh:
+            if not raw_line.strip():
+                continue
+            _process_parts(raw_line.rstrip(b"\r\n").split(delim_b))
+            n_rows += 1
+            if n_rows % 2000 == 0:
+                print(f"    parsed {n_rows} gene rows ...", flush=True)
 
     print(f"  Finished streaming {n_rows} rows -> {len(gene_order)} unique uppercased genes.", flush=True)
     raw_mat = np.stack([gene_sums[g] for g in gene_order], axis=1)  # [n_units, G]
