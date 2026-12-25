@@ -5,3 +5,4 @@ __pycache__/
 benchmarks/data/
 benchmarks/phase24_frozen/*.npz
 
+benchmarks/phase25_frozen/*.npz
