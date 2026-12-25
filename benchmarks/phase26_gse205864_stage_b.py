@@ -114,7 +114,7 @@ def load_outcomes_aligned(csv_gz: Path, genes: list[str]) -> dict[str, list[tupl
             if g not in g2i:
                 continue
             vals = np.array(
-                [float(row[i]) if row[i] not in ("", "NA", "NaN") else 0.0 for i in col_indices],
+                [float(row[i].strip()) if row[i].strip() not in ("", "NA", "NaN") else 0.0 for i in col_indices],
                 dtype=np.float64,
             )
             gene_acc.setdefault(g, []).append(vals)
