@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -291,10 +292,10 @@ def part_b_benchmark_gate(best_k: int | None, data_dir: Path, g264_dir: Path, pr
 
 
 def main() -> None:
-    data_dir = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\c95a9a8d-be65-436d-98fc-45123318f621\scratch\data")
-    g264_dir = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\8418114a-3827-4202-8bff-9a701d0fa3cf\scratch\GSE264276")
-    priors_dir = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\c95a9a8d-be65-436d-98fc-45123318f621\scratch\priors")
-    p16_dir = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\phase16_artifacts")
+    data_dir = Path(os.environ.get("CELL_REPLAY_DATA_DIR", str(REPO_ROOT / "benchmarks/data/benchmarks")))
+    g264_dir = Path(os.environ.get("CELL_REPLAY_GSE264276_DIR", str(data_dir / "GSE264276")))
+    priors_dir = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(REPO_ROOT / "benchmarks/data/priors")))
+    p16_dir = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(REPO_ROOT / "benchmarks/data/phase16_artifacts")))
 
     best_k, part_a = part_a_external_selection(priors_dir, p16_dir)
     part_b = part_b_benchmark_gate(best_k, data_dir, g264_dir, priors_dir, p16_dir)

@@ -4,7 +4,7 @@ Reads only plates whose metadata says Mono-culture (enforced). Co-culture/transw
 never opened here. See benchmarks/PHASE21_PREREG.md (v2). Zero-GPU.
 """
 from __future__ import annotations
-import gzip, hashlib, io, json, subprocess, sys, tarfile
+import gzip, hashlib, io, json, os, subprocess, sys, tarfile
 from collections import defaultdict
 from dataclasses import replace
 from pathlib import Path
@@ -22,8 +22,8 @@ TAU_H = 12.0      # pre-registered: mouse tau = GSE264477 HOURS entry (no tuning
 STEPS = 4
 MIN_CELLS = 50
 SOLUBLE_TRANSWELL = 0.4125   # Phase 20.3 constant
-P16 = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\phase16_artifacts\neural_response_phase16_mouse.npz")
-LR = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\c95a9a8d-be65-436d-98fc-45123318f621\scratch\priors\omnipath_lr_mouse.tsv")
+P16 = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts"))) / "neural_response_phase16_mouse.npz"
+LR = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors"))) / "omnipath_lr_mouse.tsv"
 PARTNER = {"CD11c+": "DC", "TCRb+": "T"}
 FROZEN = ROOT / "phase21_frozen"
 

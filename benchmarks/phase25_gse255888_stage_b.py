@@ -49,7 +49,9 @@ def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
     return r if np.isfinite(r) else None
 
 
-def load_outcome_pseudobulks(csv_path: Path, experiment: str = "CARB", tps: tuple[str, ...] = TARGET_TPS) -> tuple[list[str], dict[tuple[str, str], np.ndarray], dict[tuple[str, str], int]]:
+def load_outcome_pseudobulks(
+    csv_path: Path, experiment: str = "CARB", tps: tuple[str, ...] = TARGET_TPS, scale_factor: float = 1e6
+) -> tuple[list[str], dict[tuple[str, str], np.ndarray], dict[tuple[str, str], int]]:
     tp_set = set(tps)
     with gzip.open(csv_path, "rt", encoding="utf-8", errors="replace") as f:
         header = [h.strip().strip('"') for h in f.readline().rstrip("\r\n").split(",")]
@@ -86,7 +88,7 @@ def load_outcome_pseudobulks(csv_path: Path, experiment: str = "CARB", tps: tupl
     for side in ("MEC1", "CART"):
         for tp in tps:
             tot = float(sums[(side, tp)].sum())
-            pb[(side, tp)] = np.log1p(sums[(side, tp)] / max(tot, 1.0) * 1e4)
+            pb[(side, tp)] = np.log1p(sums[(side, tp)] / max(tot, 1.0) * scale_factor)
     return genes, pb, counts
 
 
@@ -106,9 +108,10 @@ def main() -> None:
         bundles[arm] = (meta, data)
         print(f"  Verified {arm:24s}: {actual[:12]}.. OK", flush=True)
 
-    # 2. Load post-baseline outcome pseudobulks (single-shot reveal)
-    print(f"\nLoading CARB outcome rows ({', '.join(TARGET_TPS)}) ...", flush=True)
-    genes, pb, counts = load_outcome_pseudobulks(CSV_PATH, experiment="CARB", tps=TARGET_TPS)
+    # 2. Load post-baseline outcome pseudobulks using exact scale_factor recorded in frozen Stage-A metadata
+    scale_factor = float(bundles[ARMS[0]][0].get("scale_factor", 1e4))
+    print(f"\nLoading CARB outcome rows ({', '.join(TARGET_TPS)}, scale={scale_factor:.0e}) ...", flush=True)
+    genes, pb, counts = load_outcome_pseudobulks(CSV_PATH, experiment="CARB", tps=TARGET_TPS, scale_factor=scale_factor)
     gene_to_idx = {g: i for i, g in enumerate(genes)}
     for tp in TARGET_TPS:
         print(
@@ -137,6 +140,7 @@ def main() -> None:
         unit_rows = []
         wins_2_gt_1 = 0
         wins_2_lt_u = 0
+        wins_2_lt_cb = 0
         margins = []
         sp2_list = []
         sp1_list = []
@@ -173,6 +177,10 @@ def main() -> None:
             maeu = float(np.mean(np.abs(du[top500] - d_obs[top500])))
             if mae2 < maeu:
                 wins_2_lt_u += 1
+            ycb = data.get(k + "|cb_only")
+            maecb = float(np.mean(np.abs((ycb - own)[top500] - d_obs[top500]))) if ycb is not None else None
+            if maecb is not None and mae2 < maecb:
+                wins_2_lt_cb += 1
 
             unit_rows.append(
                 {
@@ -185,6 +193,7 @@ def main() -> None:
                     "max_abs_2_minus_1": max_diff,
                     "top500_mae_two_way": mae2,
                     "top500_mae_uncoupled": maeu,
+                    "top500_mae_cb_only": maecb,
                 }
             )
 
@@ -240,6 +249,7 @@ def main() -> None:
                 "med_margin_2_minus_1": med_margin,
                 "max_abs_2_minus_1": float(max(max_diffs)) if max_diffs else 0.0,
                 "wins_2_lt_uncoupled_top500": wins_2_lt_u,
+                "wins_2_lt_cb_only_top500": wins_2_lt_cb,
                 "cart_ifng_pos_pred": ifng_pos_pred,
                 "cart_ifng_pos_obs": ifng_pos_obs,
                 "n_cart_units": len(elig_cart),
@@ -256,12 +266,12 @@ def main() -> None:
 
     print("\n=== SECONDARY CAR-T OBSERVED vs PREDICTED EFFECTOR DELTAS (T1 -> T2..T5) ===", flush=True)
     for g in ("IFNG", "TNF", "CSF2", "IL2", "GZMB"):
-        obs_ds = [r["genes"][g]["obs_delta"] for r in report["arms"]["p25b_synapse_plus_fix2"]["cart_effectors"]]
-        p25b_ds = [r["genes"][g]["pred_two_way_delta"] for r in report["arms"]["p25b_synapse_plus_fix2"]["cart_effectors"]]
-        print(
-            f"  {g:5s} | obs={[round(x, 3) for x in obs_ds]} | p25b_pred={[round(x, 3) for x in p25b_ds]}",
-            flush=True,
-        )
+        obs_ds = [round(r["genes"][g]["obs_delta"], 3) for r in report["arms"]["p25_baseline"]["cart_effectors"]]
+        arm_parts = []
+        for arm in ("p25a_synapse_only", "p25b_synapse_plus_fix2", "p25c_synapse_plus_fix1b"):
+            ds = [round(r["genes"][g]["pred_two_way_delta"], 3) for r in report["arms"][arm]["cart_effectors"]]
+            arm_parts.append(f"{arm.split('_')[0]}={ds}")
+        print(f"  {g:5s} | obs={obs_ds} | " + " | ".join(arm_parts), flush=True)
 
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")

@@ -114,13 +114,19 @@ def main() -> None:
     ap.add_argument("--lr-human-tsv", type=Path, required=True)
     ap.add_argument("--p16-mouse-npz", type=Path, required=True)
     ap.add_argument("--lr-mouse-tsv", type=Path, required=True)
+    ap.add_argument("--c-syn", type=float, default=None, help="Override c_syn (default: manifest best_mean_dmae)")
+    ap.add_argument("--gamma-syn", type=int, default=None, help="Override gamma_syn (default: manifest best_mean_dmae)")
+    ap.add_argument("--data-dir", type=Path, default=None, help="Optional dir with GSE264477/GSE168405/GSE359667 for Hard Gate 25A-1")
+    ap.add_argument("--gse264276-dir", type=Path, default=None, help="Optional dir with GSE264276 for Hard Gate 25A-1")
     args = ap.parse_args()
 
     manifest = json.loads((P25_PRIORS_DIR / "phase25_priors_manifest.json").read_text(encoding="utf-8"))
-    best_cal = manifest["gse223987_calibration"]["best_mean_dmae"]
-    c_syn = float(best_cal["c_syn"])
-    gamma_syn = int(best_cal["gamma_syn"])
-    print(f"Loaded Phase 25 external calibration: c_syn={c_syn}, gamma_syn={gamma_syn}", flush=True)
+    cal_block = manifest["gse223987_calibration"]
+    best_cal = cal_block["best_mean_dmae"]
+    c_syn = float(args.c_syn) if args.c_syn is not None else float(best_cal["c_syn"])
+    gamma_syn = int(args.gamma_syn) if args.gamma_syn is not None else int(best_cal["gamma_syn"])
+    cal_valid = bool(cal_block.get("calibration_valid", False))
+    print(f"Loaded Phase 25 parameters: c_syn={c_syn}, gamma_syn={gamma_syn} (gse223987_calibration_valid={cal_valid})", flush=True)
 
     meta0, arr0 = _verify_and_load_bundle("baseline")
     genes = meta0["genes"]
@@ -153,13 +159,22 @@ def main() -> None:
     one = np.array([[0.0, 1.0], [0.0, 0.0]], dtype=np.float64)
     zero = np.zeros((2, 2), dtype=np.float64)
 
-    report = {"c_syn": c_syn, "gamma_syn": gamma_syn, "arms": {}}
+    report = {
+        "c_syn": c_syn,
+        "gamma_syn": gamma_syn,
+        "gse223987_calibration_valid": cal_valid,
+        "act_mask_mode": "exact_rollout_union",
+        "gate_mode": "geometric_mean",
+        "arms": {},
+    }
 
     for arm_name, lig_mode, lig_h, lig_m, syn_mode in arms:
         op_h = build_op(genes, args.p16_human_npz, args.lr_human_tsv, lig_mode, lig_h, syn_mode, syn_h, c_syn, gamma_syn)
         unit_scores = {}
         t_ifng_ds, t_csf2_ds, t_il2_ds = [], [], []
         max_rho = 0.0
+        beta_h = float(op_h.priors.basal_attenuation or 0.0)
+        decay_3d = 1.0 - float(np.exp(-HOURS_3D / TAU_HOURS))
 
         for pat in PATIENTS:
             own_neo = arr0[f"Neoplastic|{pat}|2173|3d|own"]
@@ -169,7 +184,7 @@ def main() -> None:
                 swap_t = arr0[f"Tcell|{pat}|CD19|3d|own"] if is_cog else arr0[f"Tcell|{pat}|2173|3d|own"]
                 ctx = EdgeContext(contact=ones, soluble=ones, cognate=ones * (1.0 if is_cog else COGNATE_NONCOGNATE))
 
-                def _roll(s_vec: np.ndarray, adj: np.ndarray) -> np.ndarray:
+                def _roll(s_vec: np.ndarray, adj: np.ndarray, ret_traj: bool = False) -> np.ndarray:
                     return op_h.rollout(
                         np.stack([own_neo, s_vec]),
                         adj,
@@ -177,29 +192,36 @@ def main() -> None:
                         dt=HOURS_3D / TAU_HOURS,
                         homeostatic_targets=np.stack([own_neo, s_vec]),
                         relaxation_rate=1.0,
+                        return_trajectory=ret_traj,
                         edge_context=ctx,
                     )
 
-                end2 = _roll(own_t, two)
-                end1 = _roll(own_t, one)
+                tr2 = _roll(own_t, two, ret_traj=True)
+                tr1 = _roll(own_t, one, ret_traj=True)
+                end2 = tr2[-1]
+                end1 = tr1[-1]
                 ends = _roll(swap_t, two)
                 endu = _roll(own_t, zero)
+                cb_only_neo = own_neo * (1.0 - beta_h * 0.999 * decay_3d)
 
                 k = f"Neoplastic|{pat}|{ca}|3d"
                 obs_d = obs_logp[k] - own_neo
                 rho = float(op_h.estimate_intercellular_loop_gain(np.stack([own_neo, own_t]), two, edge_context=ctx))
                 max_rho = max(max_rho, rho)
 
-                # Exact |agg| > 0 mask at t=0
-                agg2 = op_h.aggregate_messages(np.stack([own_neo, own_t]), two, edge_context=ctx)[0]
-                agg1 = op_h.aggregate_messages(np.stack([own_neo, own_t]), one, edge_context=ctx)[0]
-                act_mask = g_mask & ((np.abs(agg2) > 0.0) | (np.abs(agg1) > 0.0))
+                # Exact rollout-union |agg| > 0 mask across all STEPS rollout states
+                act_u = np.zeros(len(genes), dtype=bool)
+                for s_k in range(STEPS):
+                    act_u |= np.abs(op_h.aggregate_messages(tr2[s_k], two, edge_context=ctx)[0]) > 0.0
+                    act_u |= np.abs(op_h.aggregate_messages(tr1[s_k], one, edge_context=ctx)[0]) > 0.0
+                act_mask = g_mask & act_u
 
                 preds = {
                     "two_way": end2[0] - own_neo,
                     "one_way": end1[0] - own_neo,
                     "partner_swap": ends[0] - own_neo,
                     "uncoupled": endu[0] - own_neo,
+                    "cb_only": cb_only_neo - own_neo,
                 }
                 unit_scores[k] = {
                     "n_act": int(act_mask.sum()),
@@ -225,6 +247,7 @@ def main() -> None:
         swap_full = sum(1 for k in cog_keys if _sp(k, "full_G", "two_way") > _sp(k, "full_G", "partner_swap"))
         swap_act = sum(1 for k in cog_keys if _sp(k, "active_resp", "two_way") > _sp(k, "active_resp", "partner_swap"))
         top500_unc = sum(1 for k in cog_keys if unit_scores[k]["top500"]["two_way"]["mae"] < unit_scores[k]["top500"]["uncoupled"]["mae"])
+        top500_cb = sum(1 for k in cog_keys if unit_scores[k]["top500"]["two_way"]["mae"] < unit_scores[k]["top500"]["cb_only"]["mae"])
         did_wins = 0
         for pat in PATIENTS:
             c_adv = float(np.mean([_sp(f"Neoplastic|{pat}|{ca}|3d", "active_resp", "two_way") - _sp(f"Neoplastic|{pat}|{ca}|3d", "active_resp", "one_way") for ca in ("2173", "806")]))
@@ -258,6 +281,7 @@ def main() -> None:
             "swap_act_units": f"{swap_act}/10",
             "swap_full_units": f"{swap_full}/10",
             "top500_lt_unc": f"{top500_unc}/10",
+            "top500_lt_cb_only": f"{top500_cb}/10",
             "mean_sp_act": float(np.mean([_sp(k, "active_resp", "two_way") for k in cog_keys])),
             "mean_sp_top500": float(np.mean([_sp(k, "top500", "two_way") for k in cog_keys])),
         }
@@ -266,12 +290,88 @@ def main() -> None:
             f"\n[{arm_name}]\n"
             f"  T-cell 3d pred_2w: IFNG={summary['tcell_mean_IFNG_2w']:+.4f} ({summary['tcell_pos_IFNG']}) | "
             f"CSF2={summary['tcell_mean_CSF2_2w']:+.4f} | IL2={summary['tcell_mean_IL2_2w']:+.4f}\n"
-            f"  Neoplastic (exact |agg|>0): 2>1={summary['act_2gt1_units']} (med={med_m:+.5f}) | "
+            f"  Neoplastic (exact rollout-union |agg|>0): 2>1={summary['act_2gt1_units']} (med={med_m:+.5f}) | "
             f"DiD={summary['did_patients']} | swap(act={summary['swap_act_units']}, full={summary['swap_full_units']}) | "
-            f"top500<unc={summary['top500_lt_unc']} | sp_act={summary['mean_sp_act']:.4f} | sp_t500={summary['mean_sp_top500']:.4f}\n"
+            f"top500<unc={summary['top500_lt_unc']} (<cb={summary['top500_lt_cb_only']}) | sp_act={summary['mean_sp_act']:.4f} | sp_t500={summary['mean_sp_top500']:.4f}\n"
             f"  Contractivity: GSE185214 max_rho={max_rho:.4f} | GSE135382 rho={rho_135}",
             flush=True,
         )
+
+    # Hard Gate 25A-1: 4-study non-regression check when benchmark paths are supplied
+    if args.data_dir is not None:
+        from benchmarks.diagnostics import score_profile
+        from benchmarks.frozen_replay import HOURS, design, matrix
+        from benchmarks.run_cytosig_replay import STUDY_CONFIG
+
+        g25a1: dict = {}
+        study_specs = [
+            ("GSE264477", "mouse", args.data_dir / "GSE264477/initial.tsv", ROOT / "GSE264477.samples.tsv", args.data_dir / "GSE264477/outcome.tsv"),
+            ("GSE168405", "human", args.data_dir / "GSE168405/initial.tsv", args.data_dir / "GSE168405/samples.tsv", args.data_dir / "GSE168405/outcome.tsv"),
+            ("GSE359667", "mouse", args.data_dir / "GSE359667/initial.tsv", args.data_dir / "GSE359667/samples.tsv", args.data_dir / "GSE359667/outcome.tsv"),
+        ]
+        if args.gse264276_dir is not None:
+            study_specs.append(("GSE264276", "mouse", args.gse264276_dir / "initial.tsv", args.gse264276_dir / "samples.tsv", args.gse264276_dir / "outcome.tsv"))
+        print("\n=== HARD GATE 25A-1 (4-STUDY NON-T-CELL NON-REGRESSION & GSE264477 DELTAS) ===", flush=True)
+        for study, sp, init_p, sheet_p, out_p in study_specs:
+            rows = design(study, sheet_p)
+            pops = STUDY_CONFIG[study]["populations"]
+            in_rows = [r for r in rows if r["role"] == "initial"]
+            out_rows = [r for r in rows if r["role"] == "outcome" and int(r["time_hours"]) == HOURS[study]]
+            st_genes, din = matrix(init_p, STUDY_CONFIG[study]["units"], [r["sample_id"] for r in in_rows])
+            _, dout = matrix(out_p, STUDY_CONFIG[study]["units"], [r["sample_id"] for r in rows if r["role"] == "outcome"])
+            p16_p = args.p16_human_npz if sp == "human" else args.p16_mouse_npz
+            lr_p = args.lr_human_tsv if sp == "human" else args.lr_mouse_tsv
+            syn_p = syn_h if sp == "human" else syn_m
+            profiles = {}
+            for r in out_rows:
+                for pop in pops:
+                    key = (r["arm"], r["patient"], pop)
+                    if key in profiles:
+                        continue
+                    src = [i for i in in_rows if i["population"] == pop and i["arm"] in (r["arm"], "shared")]
+                    pool = [din[i["sample_id"]] for i in src]
+                    start = [din[i["sample_id"]] for i in src if i["patient"] == r["patient"]]
+                    profiles[key] = (np.mean(start, axis=0), np.median(pool, axis=0))
+            st_res = {}
+            for arm_name, lig_mode, lig_h, lig_m, syn_mode in arms:
+                if syn_mode != "cognate_tcell_ligands":
+                    continue
+                lig_p = lig_h if sp == "human" else lig_m
+                op_syn = build_op(st_genes, p16_p, lr_p, lig_mode, lig_p, "cognate_tcell_ligands", syn_p, c_syn, gamma_syn)
+                op_nosyn = build_op(st_genes, p16_p, lr_p, lig_mode, lig_p, "none", syn_p, c_syn, gamma_syn)
+                max_diff = 0.0
+                grp_d = {}
+                groups: dict[tuple[str, str], list[dict]] = {}
+                for r in out_rows:
+                    groups.setdefault((r["population"], r["arm"]), []).append(r)
+                for (pop, arm), g_rows in sorted(groups.items()):
+                    partner = pops[1 - pops.index(pop)]
+                    m_syn, m_nosyn, t_syn, t_nosyn = [], [], [], []
+                    for r in g_rows:
+                        own, ctr = profiles[(arm, r["patient"], pop)]
+                        o_own, o_ctr = profiles[(arm, r["patient"], partner)]
+                        c_v = 0.0 if arm == "transwell" else 1.0
+                        s_v = 0.4125 if arm == "transwell" else 1.0
+                        g_v = 0.300 if (study == "GSE264477" and arm == "WT") else 1.0
+                        ctx = EdgeContext(contact=np.full((2, 2), c_v), soluble=np.full((2, 2), s_v), cognate=np.full((2, 2), g_v))
+                        p_s = op_syn.rollout(np.stack([own, o_own]), two, n_steps=STEPS, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr]), relaxation_rate=1.0, edge_context=ctx)[0]
+                        p_n = op_nosyn.rollout(np.stack([own, o_own]), two, n_steps=STEPS, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr]), relaxation_rate=1.0, edge_context=ctx)[0]
+                        max_diff = max(max_diff, float(np.max(np.abs(p_s - p_n))))
+                        sc_s = score_profile(p_s, dout[r["sample_id"]], own)
+                        sc_n = score_profile(p_n, dout[r["sample_id"]], own)
+                        m_syn.append(sc_s["full_mae"])
+                        m_nosyn.append(sc_n["full_mae"])
+                        t_syn.append(sc_s["topk_mae"])
+                        t_nosyn.append(sc_n["topk_mae"])
+                    grp_d[f"{pop}/{arm}"] = {
+                        "full_mae_delta_vs_nosyn": float(np.mean(m_syn) - np.mean(m_nosyn)),
+                        "top500_mae_delta_vs_nosyn": float(np.mean(t_syn) - np.mean(t_nosyn)),
+                    }
+                st_res[arm_name] = {"max_abs_diff_vs_nosyn": max_diff, "groups": grp_d}
+            g25a1[study] = st_res
+            non_t_max = max(v["max_abs_diff_vs_nosyn"] for v in st_res.values())
+            print(f"  {study:10s}: max_abs_diff_vs_nosyn={non_t_max:.3e} | p25a groups={ {k: round(v['top500_mae_delta_vs_nosyn'], 5) for k, v in st_res['p25a_synapse_only']['groups'].items()} }", flush=True)
+        report["hard_gate_25a1"] = g25a1
 
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")

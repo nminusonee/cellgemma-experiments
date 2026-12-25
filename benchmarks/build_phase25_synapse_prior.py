@@ -147,7 +147,21 @@ def build_canonical_vector(
     nz_norms = col_norms[col_norms > 0.0]
     s_R = float(np.median(nz_norms)) if nz_norms.size > 0 else 1.0
 
-    raw_u = np.array([max(0.0, median_delta.get(gu, 0.0)) for gu in lig_upper], dtype=np.float64)
+    # Map canonical ligand symbols (including HGNC<->MGI aliases like FASLG/FASL via CYTOSIG_LIGAND_ALIASES)
+    alias_lookup: dict[str, tuple[str, ...]] = {"FASL": ("FASLG", "FASL")}
+    for c_name, syms in CYTOSIG_LIGAND_ALIASES.items():
+        for s in syms:
+            alias_lookup.setdefault(s.upper(), tuple(x.upper() for x in syms))
+
+    def _lookup_delta(gu: str) -> float:
+        if gu in median_delta:
+            return float(median_delta[gu])
+        for alt in alias_lookup.get(gu, ()):
+            if alt in median_delta:
+                return float(median_delta[alt])
+        return 0.0
+
+    raw_u = np.array([max(0.0, _lookup_delta(gu)) for gu in lig_upper], dtype=np.float64)
     norm_u = float(np.linalg.norm(raw_u))
     if norm_u <= 0.0:
         raise ValueError(f"Zero positive effector induction in GSE160311 on {species} canonical ligands")
@@ -212,37 +226,40 @@ def calibrate_on_gse223987(p16_human: Path, lr_human: Path, syn_human_npz: Path,
     drv0, _ = op0._pairwise_message_and_activity(x_mrc5, x_tcell, contact=1.0, soluble=1.0, cognate=1.0)
     resp_mask = np.abs(drv0) > 0.0
 
-    # Check receiver/sender competence gates on GSE223987 T cell and MRC-5
-    def _gate(vec: np.ndarray, markers: tuple[str, ...], K: float = 0.5) -> float:
+    # Check receiver/sender competence gates using exact geometric mean (matching PairwiseCytoSigOperator)
+    def _gate_geom(vec: np.ndarray, markers: tuple[str, ...], K: float = 0.5) -> float:
+        present = [m for m in markers if m in g2i]
+        if len(present) < 2:
+            return 0.0
         s = max(float(np.sqrt(np.mean(np.maximum(vec, 0.0) ** 2))), 1e-6)
-        e = float(np.mean([max(float(vec[g2i[m]]), 0.0) / s for m in markers if m in g2i]))
+        vals = np.array([max(float(vec[g2i[m]]), 0.0) / s for m in present], dtype=np.float64)
+        e = 0.0 if np.any(vals <= 0.0) else float(np.exp(np.mean(np.log(vals))))
         return (e * e) / (K * K + e * e)
 
-    g_eff_t = _gate(x_tcell, ("CD3D", "CD3E", "CD3G", "CD247"))
-    g_tgt_m = _gate(x_mrc5, ("B2M", "ICAM1"))
+    g_eff_t = _gate_geom(x_tcell, ("CD3D", "CD3E", "CD3G", "CD247"))
+    g_tgt_m = _gate_geom(x_mrc5, ("B2M", "ICAM1"))
     print(f"\n=== GSE223987 CALIBRATION (n_resp={int(resp_mask.sum())}, s_R={s_R:.4f}, w_IFNG={w_ifng:.4f}) ===", flush=True)
-    print(f"  Competence gates: g_eff(Tcell)={g_eff_t:.4f}, g_tgt(MRC5)={g_tgt_m:.4f}", flush=True)
+    print(f"  Strict geometric-mean competence gates: g_eff(Tcell)={g_eff_t:.6f}, g_tgt(MRC5)={g_tgt_m:.6f}", flush=True)
 
-    # Check IFNG raw per-step drive & equilibrium delta across c_syn grid
+    # Check IFNG raw per-step drive & equilibrium delta across c_syn grid using exact PairwiseCytoSigOperator (etd2)
     arms_cog = (("noPeptide", 0.300), ("1ng", 0.500), ("10ng", 0.750), ("100ng", 1.000))
     states = np.stack([x_mrc5, x_tcell])
     adj = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.float64)
 
-    # Precompute ligand indices matching syn_genes
+    # Precompute ligand indices matching syn_genes + TCR/target marker indices
     syn_idx = np.array([g2i[g] for g in syn_genes if g in g2i], dtype=np.int64)
     syn_wv = np.array([syn_w[i] for i, g in enumerate(syn_genes) if g in g2i], dtype=np.float64)
+    tcr_idx = np.array([g2i[m] for m in ("CD3D", "CD3E", "CD3G", "CD247") if m in g2i], dtype=np.int64)
+    tgt_idx = np.array([g2i[m] for m in ("B2M", "ICAM1") if m in g2i], dtype=np.int64)
 
-    # Baseline (c_syn = 0) MAEs
+    # Baseline (c_syn = 0) MAEs using exact etd2
     base_maes = {}
     for a_name, cog_val in arms_cog:
         y_true = expr[arm == a_name].mean(axis=0)
         ctx = EdgeContext(contact=np.ones((2, 2)), soluble=np.ones((2, 2)), cognate=np.full((2, 2), cog_val))
         end = op0.rollout(states, adj, n_steps=4, dt=1.0, homeostatic_targets=states, relaxation_rate=1.0, edge_context=ctx)
         base_maes[a_name] = float(np.mean(np.abs(end[0][resp_mask] - y_true[resp_mask])))
-    print(f"  c_syn=0.0 baseline MAEs: " + ", ".join(f"{k}={v:.5f}" for k, v in base_maes.items()), flush=True)
-
-    alpha = float(priors.alpha_cal if priors.alpha_cal is not None else 1.0)
-    decay_eff = 1.0 - float(np.exp(-1.0))
+    print(f"  c_syn=0.0 baseline MAEs (etd2): " + ", ".join(f"{k}={v:.5f}" for k, v in base_maes.items()), flush=True)
 
     print(f"\n{'c_syn':>5} | {'gamma':>5} | {'s_syn':>7} | {'IFNG_drv':>8} | {'IFNG_eq_d':>9} | {'MAE_noPep':>9} | {'MAE_100ng':>9} | {'mean_dMAE':>9} | {'100-noPep':>9}", flush=True)
     print("-" * 92, flush=True)
@@ -250,25 +267,27 @@ def calibrate_on_gse223987(p16_human: Path, lr_human: Path, syn_human_npz: Path,
     for c_syn in (0.5, 1.0, 2.0, 4.0):
         s_syn = c_syn * s_R
         for gamma_syn in (1, 2, 3):
+            priors_syn = replace(
+                priors,
+                basal_attenuation=0.017,
+                synapse_gene_idx=syn_idx,
+                synapse_weights=syn_wv,
+                synapse_scale=s_syn,
+                synapse_cognate_power=gamma_syn,
+                synapse_tcr_gene_idx=tcr_idx,
+                synapse_tgt_gene_idx=tgt_idx,
+            )
+            op_syn = PairwiseCytoSigOperator(
+                priors_syn, replace(cfg0, synapse_activation_mode="cognate_tcell_ligands")
+            )
             maes = {}
             ifng_eq_d = 0.0
             for a_name, cog_val in arms_cog:
                 y_true = expr[arm == a_name].mean(axis=0)
                 ctx = EdgeContext(contact=np.ones((2, 2)), soluble=np.ones((2, 2)), cognate=np.full((2, 2), cog_val))
-                # Rollout with inline synapse source on T-cell (node 1) for fast calibration check
-                cur = states.copy()
-                sub_dt = 1.0 / 4.0
-                e_d = float(np.exp(-sub_dt))
-                for _ in range(4):
-                    agg, loads = op0._aggregate_messages_and_loads(cur, adj, edge_context=ctx)
-                    # Add synapse drive to T cell (receiver=1, sender=0)
-                    g_e = _gate(cur[1], ("CD3D", "CD3E", "CD3G", "CD247"))
-                    g_t = _gate(cur[0], ("B2M", "ICAM1"))
-                    mult = s_syn * (cog_val ** gamma_syn) * g_e * g_t
-                    agg[1, syn_idx] += mult * syn_wv
-                    beta = 0.017
-                    x_star = np.clip((1.0 - beta * loads[:, None]) * states + alpha * agg, 0.0, op0.config.max_expression)
-                    cur = x_star + e_d * (cur - x_star)
+                cur = op_syn.rollout(
+                    states, adj, n_steps=4, dt=1.0, homeostatic_targets=states, relaxation_rate=1.0, edge_context=ctx
+                )
                 maes[a_name] = float(np.mean(np.abs(cur[0][resp_mask] - y_true[resp_mask])))
                 if a_name == "100ng" and ifng_i is not None:
                     ifng_eq_d = float(cur[1, ifng_i] - states[1, ifng_i])
@@ -295,12 +314,19 @@ def calibrate_on_gse223987(p16_human: Path, lr_human: Path, syn_human_npz: Path,
 
     best = min(rows, key=lambda r: r["mean_dmae_vs_base"])
     best_100 = min(rows, key=lambda r: r["maes"]["100ng"])
-    print(f"\nBest mean_dMAE: c_syn={best['c_syn']}, gamma={best['gamma_syn']} (mean_dMAE={best['mean_dmae_vs_base']:+.5f}, 100ng_dMAE={best['dmae_100ng_vs_base']:+.5f}, IFNG_eq_d={best['ifng_eq_delta_100ng']:+.4f})", flush=True)
-    print(f"Best 100ng MAE: c_syn={best_100['c_syn']}, gamma={best_100['gamma_syn']} (100ng_dMAE={best_100['dmae_100ng_vs_base']:+.5f}, IFNG_eq_d={best_100['ifng_eq_delta_100ng']:+.4f})", flush=True)
+    # Fail-closed guard (PHASE25_PREREG.md §3): require real T-cell gate firing (g_eff >= 0.50) AND strict 100ng MAE improvement
+    cal_valid = bool(g_eff_t >= 0.50 and best["dmae_100ng_vs_base"] < -1e-9)
+    c_syn_accepted = float(best["c_syn"]) if cal_valid else 0.0
+    print(f"\nCalibration valid (fail-closed): {cal_valid} (g_eff_geom={g_eff_t:.6f}, c_syn_accepted={c_syn_accepted})", flush=True)
+    print(f"Best mean_dMAE: c_syn={best['c_syn']}, gamma={best['gamma_syn']} (mean_dMAE={best['mean_dmae_vs_base']:+.5f}, 100ng_dMAE={best['dmae_100ng_vs_base']:+.5f}, IFNG_eq_d={best['ifng_eq_delta_100ng']:+.4f})", flush=True)
     return {
-        "g_eff_tcell": g_eff_t,
-        "g_tgt_mrc5": g_tgt_m,
+        "gate_mode": "geometric_mean",
+        "integrator": "etd2",
+        "g_eff_tcell_geom": g_eff_t,
+        "g_tgt_mrc5_geom": g_tgt_m,
         "w_ifng": w_ifng,
+        "calibration_valid": cal_valid,
+        "c_syn_accepted": c_syn_accepted,
         "base_maes": base_maes,
         "grid": rows,
         "best_mean_dmae": best,

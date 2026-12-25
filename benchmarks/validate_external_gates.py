@@ -97,7 +97,7 @@ def validate_bundle(
                                 base_t[:, bi] = np.log1p(np.maximum([float(v) for v in parts[1:]], 0.0))
                         obs = base_t[nt3_dll4].mean(axis=0) - base_t[nt3_ctrl].mean(axis=0)
                         drive_lin = 0.5 * resp[:, dll4_i] * conf
-                        drive_lin = alpha_cal * drive_lin * (drive_lin ** 2) / (drive_lin ** 2 + 0.25 ** 2)
+                        drive_lin = alpha_cal * np.sign(drive_lin) * np.maximum(np.abs(drive_lin) - 0.25, 0.0)
                         base_mae = float(np.mean(np.abs(obs - drive_lin)))
                         report["gate_c_dll4_base_mae"] = base_mae
                         report["gate_c_non_interference"] = juxt_wa_max <= 1e-12

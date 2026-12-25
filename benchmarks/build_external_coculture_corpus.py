@@ -55,12 +55,12 @@ DEFAULT_OUT_DIR = REPO_ROOT / "benchmarks" / "data" / "external_coculture_phase1
 DEFAULT_MODAL_VOLUME = "cell-replay-phase18-data"
 DEFAULT_MODAL_PROFILE = "ananimm052"
 
-# Known local read-only caches for GSE228094 and GSE129486 (used if present, else fetched from GEO)
+# Optional read-only local caches via environment variables (used if present, else fetched from GEO)
 KNOWN_GSE228094_CACHE = Path(
-    r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\GSE228094"
+    os.environ.get("CELL_REPLAY_GSE228094_CACHE", str(DEFAULT_OUT_DIR / "cache" / "GSE228094"))
 )
 KNOWN_GSE129486_CACHE = Path(
-    r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\c95a9a8d-be65-436d-98fc-45123318f621\scratch\calibration\GSE129486"
+    os.environ.get("CELL_REPLAY_GSE129486_CACHE", str(DEFAULT_OUT_DIR / "cache" / "GSE129486"))
 )
 
 

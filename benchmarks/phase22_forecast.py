@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -44,10 +45,10 @@ STEPS = 4
 SOLUBLE_TRANSWELL = 0.4125
 FROZEN_DIR = ROOT / "phase22_frozen"
 
-BASE_BRAIN = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain")
-P16_M = BASE_BRAIN / r"d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\phase16_artifacts\neural_response_phase16_mouse.npz"
-P16_H = BASE_BRAIN / r"d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\phase16_artifacts\neural_response_phase16_human.npz"
-PRIORS_DIR = BASE_BRAIN / r"c95a9a8d-be65-436d-98fc-45123318f621\scratch\priors"
+P16_DIR = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts")))
+PRIORS_DIR = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors")))
+P16_M = P16_DIR / "neural_response_phase16_mouse.npz"
+P16_H = P16_DIR / "neural_response_phase16_human.npz"
 LR_M, SIG_M, GRN_M = PRIORS_DIR / "omnipath_lr_mouse.tsv", PRIORS_DIR / "omnipath_sig_mouse.tsv", PRIORS_DIR / "omnipath_grn_mouse.tsv"
 LR_H, SIG_H, GRN_H = PRIORS_DIR / "omnipath_lr_human.tsv", PRIORS_DIR / "omnipath_sig_human.tsv", PRIORS_DIR / "omnipath_grn_human.tsv"
 

@@ -116,8 +116,9 @@ def load_xlsx_matrix(p: Path, keep_cols: set[str] | None = None) -> tuple[list[s
                     if ci < len(cells):
                         vv = cells[ci].find(ns_v)
                         if vv is not None and vv.text not in ("", "NA"):
-                            # Convert log2(RPKM+1) to natural log1p(RPKM) = ln(2) * max(x, 0)
-                            vals[k] = np.log(2.0) * max(float(vv.text), 0.0)
+                            # GSE307755 wide matrix stores log2(RPKM + eps) with ~78% negative values;
+                            # convert accurately to natural log1p(RPKM) = ln(1 + 2^x).
+                            vals[k] = float(np.log1p(2.0 ** float(vv.text)))
                         else:
                             vals[k] = 0.0
                     else:
@@ -143,15 +144,29 @@ def _metrics(p: np.ndarray, o: np.ndarray, mask: np.ndarray) -> dict:
     return {"n": int(pv.size), "spearman": sp, "mae": mae}
 
 
+def _synapse_g_eff(op: PairwiseCytoSigOperator, vec: np.ndarray) -> float:
+    s_v = max(float(np.sqrt(np.mean(np.maximum(vec, 0.0) ** 2))), 1e-6) if op.config.normalize_scale else 1.0
+    tcr_idx = op.priors.synapse_tcr_gene_idx
+    if tcr_idx is None or tcr_idx.size < 2:
+        return 0.0
+    tv = np.maximum(vec[tcr_idx], 0.0) / s_v
+    e_t = 0.0 if np.any(tv <= 0.0) else float(np.exp(np.mean(np.log(tv))))
+    return (e_t * e_t) / (0.25 + e_t * e_t)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--p16-human-npz", type=Path, required=True)
     ap.add_argument("--lr-human-tsv", type=Path, required=True)
+    ap.add_argument("--c-syn", type=float, default=None, help="Override c_syn (default: manifest best_mean_dmae)")
+    ap.add_argument("--gamma-syn", type=int, default=None, help="Override gamma_syn (default: manifest best_mean_dmae)")
+    ap.add_argument("--diagnostic-only", action="store_true", help="Do not overwrite historical phase25_frozen/*.npz/.sha256")
     args = ap.parse_args()
 
     manifest = json.loads((P25_PRIORS_DIR / "phase25_priors_manifest.json").read_text(encoding="utf-8"))
     best_cal = manifest["gse223987_calibration"]["best_mean_dmae"]
-    c_syn, gamma_syn = float(best_cal["c_syn"]), int(best_cal["gamma_syn"])
+    c_syn = float(args.c_syn) if args.c_syn is not None else float(best_cal["c_syn"])
+    gamma_syn = int(args.gamma_syn) if args.gamma_syn is not None else int(best_cal["gamma_syn"])
 
     # Stage A: read ONLY d0 baseline columns
     d0_cols = {r["hep_d0"] for r in REPLICATES} | {r["imac_d0"] for r in REPLICATES}
@@ -195,55 +210,85 @@ def main() -> None:
 
         out: dict[str, np.ndarray] = {}
         max_rho = 0.0
+        max_g_eff_non_t = 0.0
         n_ident = 0
         for r in REPLICATES:
             rep = r["rep"]
             x_h = d0_expr[r["hep_d0"]]
             x_m = d0_expr[r["imac_d0"]]
             states0 = np.stack([x_h, x_m])
+            if syn_mode == "cognate_tcell_ligands":
+                max_g_eff_non_t = max(max_g_eff_non_t, _synapse_g_eff(op, x_h), _synapse_g_eff(op, x_m))
             rho = float(op.estimate_intercellular_loop_gain(states0, two, edge_context=ctx_dir))
             max_rho = max(max_rho, rho)
 
-            def _roll(st: np.ndarray, adj: np.ndarray, dt_h: float, ctx: EdgeContext) -> np.ndarray:
-                return op.rollout(st, adj, n_steps=STEPS, dt=dt_h / TAU_HOURS, homeostatic_targets=st, relaxation_rate=1.0, edge_context=ctx)
+            def _roll_traj(st: np.ndarray, adj: np.ndarray, dt_h: float, ctx: EdgeContext) -> np.ndarray:
+                return op.rollout(st, adj, n_steps=STEPS, dt=dt_h / TAU_HOURS, homeostatic_targets=st, relaxation_rate=1.0, return_trajectory=True, edge_context=ctx)
 
-            e2_3 = _roll(states0, two, HOURS_3D, ctx_dir)
-            e1_3_h = _roll(states0, one, HOURS_3D, ctx_dir)[0]
-            e1_3_m = _roll(np.stack([x_m, x_h]), one, HOURS_3D, ctx_dir)[0]
-            eu_3 = _roll(states0, zero, HOURS_3D, ctx_dir)
+            tr2_3 = _roll_traj(states0, two, HOURS_3D, ctx_dir)
+            tr1_3_h = _roll_traj(states0, one, HOURS_3D, ctx_dir)
+            tr1_3_m = _roll_traj(np.stack([x_m, x_h]), one, HOURS_3D, ctx_dir)
+            e2_3 = tr2_3[-1]
+            e1_3_h = tr1_3_h[-1, 0]
+            e1_3_m = tr1_3_m[-1, 0]
+            eu_3 = _roll_traj(states0, zero, HOURS_3D, ctx_dir)[-1]
+            decay_3 = 1.0 - float(np.exp(-HOURS_3D / TAU_HOURS))
+            beta = float(priors.basal_attenuation or 0.0)
+            cb_3 = states0 * (1.0 - beta * 0.999 * decay_3)
 
-            agg2_0 = op.aggregate_messages(states0, two, edge_context=ctx_dir)
-            agg1_h = op.aggregate_messages(states0, one, edge_context=ctx_dir)[0]
-            agg1_m = op.aggregate_messages(np.stack([x_m, x_h]), one, edge_context=ctx_dir)[0]
+            # True rollout-union active-responder mask across all rollout steps
+            agg2_union = np.zeros_like(states0, dtype=bool)
+            agg1_h_u = np.zeros(states0.shape[1], dtype=bool)
+            agg1_m_u = np.zeros(states0.shape[1], dtype=bool)
+            for s_k in range(STEPS):
+                agg2_union |= np.abs(op.aggregate_messages(tr2_3[s_k], two, edge_context=ctx_dir)) > 0.0
+                agg1_h_u |= np.abs(op.aggregate_messages(tr1_3_h[s_k], one, edge_context=ctx_dir)[0]) > 0.0
+                agg1_m_u |= np.abs(op.aggregate_messages(tr1_3_m[s_k], one, edge_context=ctx_dir)[0]) > 0.0
 
-            for side, i, a1, y1, y2, yu in (
-                ("hep", 0, agg1_h, e1_3_h, e2_3[0], eu_3[0]),
-                ("imac", 1, agg1_m, e1_3_m, e2_3[1], eu_3[1]),
+            for side, i, a1u, y1, y2, yu, ycb in (
+                ("hep", 0, agg1_h_u, e1_3_h, e2_3[0], eu_3[0], cb_3[0]),
+                ("imac", 1, agg1_m_u, e1_3_m, e2_3[1], eu_3[1], cb_3[1]),
             ):
                 k = f"{side}|rep{rep}|d3"
+                mask = agg2_union[i] | a1u
                 out[k + "|own"] = states0[i]
                 out[k + "|two_way"] = y2
                 out[k + "|one_way"] = y1
                 out[k + "|uncoupled"] = yu
-                out[k + "|act_mask"] = (np.abs(agg2_0[i]) > 0.0) | (np.abs(a1) > 0.0)
-                if int(out[k + "|act_mask"].sum()) >= 10:
+                out[k + "|cb_only"] = ycb
+                out[k + "|act_mask"] = mask
+                diff = np.abs(y2 - y1)
+                act_diff = diff[mask]
+                rel_med = float(np.median(act_diff) / max(float(np.median(np.abs(y1[mask] - states0[i][mask]))), 1e-12)) if act_diff.size else 0.0
+                if int(mask.sum()) >= 10 and (rel_med >= 1e-3 or float(diff.max()) >= 1e-2):
                     n_ident += 1
 
             # d7 direct vs soluble-only on imac
-            e2_7_dir = _roll(states0, two, HOURS_7D, ctx_dir)[1]
-            e2_7_sol = _roll(states0, two, HOURS_7D, ctx_sol)[1]
+            e2_7_dir = _roll_traj(states0, two, HOURS_7D, ctx_dir)[-1, 1]
+            e2_7_sol = _roll_traj(states0, two, HOURS_7D, ctx_sol)[-1, 1]
             out[f"imac|rep{rep}|d7|own"] = x_m
             out[f"imac|rep{rep}|d7|direct"] = e2_7_dir
             out[f"imac|rep{rep}|d7|soluble"] = e2_7_sol
 
-        meta = {"study": "GSE307755", "arm": arm_name, "max_rho": max_rho, "n_ident_d3": n_ident, "c_syn": c_syn, "gamma_syn": gamma_syn}
-        npz_p = FROZEN_DIR / f"GSE307755_{arm_name}.npz"
-        with npz_p.open("wb") as fh:
-            np.savez_compressed(fh, metadata=json.dumps(meta), **out)
-        h = sha256(npz_p)
-        (FROZEN_DIR / f"GSE307755_{arm_name}.sha256").write_text(h + "\n", encoding="utf-8", newline="\n")
+        meta = {
+            "study": "GSE307755",
+            "arm": arm_name,
+            "max_rho": max_rho,
+            "max_g_eff_non_t": max_g_eff_non_t,
+            "n_ident_d3": n_ident,
+            "c_syn": c_syn,
+            "gamma_syn": gamma_syn,
+        }
+        if not args.diagnostic_only:
+            npz_p = FROZEN_DIR / f"GSE307755_{arm_name}.npz"
+            with npz_p.open("xb") as fh:
+                np.savez_compressed(fh, metadata=json.dumps(meta), **out)
+            h = sha256(npz_p)
+            (FROZEN_DIR / f"GSE307755_{arm_name}.sha256").write_text(h + "\n", encoding="utf-8", newline="\n")
+        else:
+            h = "diagnostic"
         frozen_data[arm_name] = (meta, out)
-        print(f"  [Stage A {arm_name:24s}] sha={h[:12]}.. | ident={n_ident}/12 | max_rho={max_rho:.4f}", flush=True)
+        print(f"  [Stage A {arm_name:24s}] sha={h[:12]}.. | g_eff_nonT={max_g_eff_non_t:.6f} | ident={n_ident}/12 | max_rho={max_rho:.4f}", flush=True)
 
     # Stage B: load outcome columns & score single-shot
     print("\nStage B: Loading d3 & d7 outcome columns (single-shot reveal) ...", flush=True)
@@ -268,10 +313,16 @@ def main() -> None:
     g_mask = (in_resp | in_lr) & ((expr_stack > 0.0).mean(axis=0) >= 0.10)
     print(f"  |G| = {int(g_mask.sum())} / {len(genes)}", flush=True)
 
-    report = {"study": "GSE307755", "n_genes_G": int(g_mask.sum()), "arms": {}}
+    report = {
+        "study": "GSE307755",
+        "status": "RETRACTED_PROSPECTIVE_POST_FIX_DIAGNOSTIC",
+        "transform": "log1p(2**log2_rpkm)",
+        "n_genes_G": int(g_mask.sum()),
+        "arms": {},
+    }
     for arm_name, _, _, _ in arms:
         meta, arr = frozen_data[arm_name]
-        w_2v1, margins, w_unc, w_cm = 0, [], 0, 0
+        w_2v1, margins, w_unc, w_cb, w_cm = 0, [], 0, 0, 0
         n_cm_tot = 0
         sp_acts = []
         for r in REPLICATES:
@@ -289,13 +340,16 @@ def main() -> None:
                     if d > 0.0:
                         w_2v1 += 1
                     sp_acts.append(m2["spearman"])
-                # top500 MAE vs uncoupled
+                # top500 MAE vs uncoupled AND vs matched cb_only (basal_attenuation control)
                 og = obs_d[g_mask]
                 idx = np.argsort(-np.abs(og))[:500]
                 mae2 = float(np.mean(np.abs((arr[k + "|two_way"] - own)[g_mask][idx] - og[idx])))
                 maeu = float(np.mean(np.abs((arr[k + "|uncoupled"] - own)[g_mask][idx] - og[idx])))
+                maecb = float(np.mean(np.abs((arr[k + "|cb_only"] - own)[g_mask][idx] - og[idx])))
                 if mae2 < maeu:
                     w_unc += 1
+                if mae2 < maecb:
+                    w_cb += 1
             if r["imac_co_d7"] is not None:
                 n_cm_tot += 1
                 kd = f"imac|rep{rep}|d7"
@@ -310,26 +364,29 @@ def main() -> None:
         if n_id < 10:
             verdict = "INCONCLUSIVE"
         else:
-            c1 = meta["max_rho"] < 1.0 and n_id >= 10
+            c1 = meta["max_rho"] < 1.0 and n_id >= 10 and meta["max_g_eff_non_t"] < 1e-3
             c2 = w_2v1 >= 8 and med_m > 0.0
             c3 = w_unc >= 10
             c4 = w_cm >= 4
-            verdict = "GO (prospective)" if (c1 and c2 and c3 and c4) else "NO-GO"
+            verdict = "NO-GO" if not (c1 and c2 and c3 and c4) else "GO (diagnostic_post_retraction)"
 
         res = {
             "verdict": verdict,
             "max_rho": meta["max_rho"],
+            "max_g_eff_non_t": meta["max_g_eff_non_t"],
             "ident_d3": f"{n_id}/12",
             "act_2gt1_d3": f"{w_2v1}/12",
             "med_act_2_minus_1": med_m,
             "top500_lt_unc_d3": f"{w_unc}/12",
+            "top500_lt_cb_only_d3": f"{w_cb}/12",
             "dir_lt_sol_imac_d7": f"{w_cm}/{n_cm_tot}",
             "mean_sp_act_d3": float(np.mean(sp_acts)) if sp_acts else None,
         }
         report["arms"][arm_name] = res
         print(
             f"[{arm_name:24s}] {verdict:<16s} | ident={res['ident_d3']} | rho={res['max_rho']:.4f} | "
-            f"2>1={res['act_2gt1_d3']} (med={med_m:+.5f}) | t500<unc={res['top500_lt_unc_d3']} | "
+            f"g_eff_nonT={res['max_g_eff_non_t']:.5f} | 2>1={res['act_2gt1_d3']} (med={med_m:+.5f}) | "
+            f"t500<unc={res['top500_lt_unc_d3']} (<cb={res['top500_lt_cb_only_d3']}) | "
             f"dir<sol(d7)={res['dir_lt_sol_imac_d7']} | sp_act={res['mean_sp_act_d3']:.4f}",
             flush=True,
         )

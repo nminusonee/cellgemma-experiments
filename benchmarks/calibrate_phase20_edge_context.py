@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -200,8 +201,8 @@ def calibrate_transwell_ratio(ctx_dir: Path, p16_dir: Path) -> dict:
 
 def main() -> None:
     ctx_dir = REPO_ROOT / "benchmarks/data/phase20_context"
-    priors_dir = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\c95a9a8d-be65-436d-98fc-45123318f621\scratch\priors")
-    p16_dir = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\phase16_artifacts")
+    priors_dir = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(REPO_ROOT / "benchmarks/data/priors")))
+    p16_dir = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(REPO_ROOT / "benchmarks/data/phase16_artifacts")))
 
     cog = calibrate_cognate_gse223987(ctx_dir, priors_dir, p16_dir)
     tw = calibrate_transwell_ratio(ctx_dir, p16_dir)

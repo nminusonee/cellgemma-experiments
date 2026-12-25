@@ -12,7 +12,12 @@ The current benchmarks cover baseline predictions, synthetic tests, and a zero-s
 
 ### Current benchmark status
 
-**Phase 13 exploratory prospective evaluation of `GSE264276` and Phase 14a neural-residual pipeline validation are complete (`development_follow_up == False`).** Using the locked Phase 12 mouse bundle (`cytosig_phase12_mouse.npz`, `e07ea524...`, `--dynamics-mode equilibrium_etd --normalize-scale`), forecasts for `GSE264276` (mouse primary `HSC` + `ICO` 3D Matrigel direct co-culture, Day 7 / `168h`, `35,624` genes) were frozen (`FROZEN_BUNDLE_SHA256 = 8ff96bd7...`) and scored in [benchmarks/reports/GSE264276.json](benchmarks/reports/GSE264276.json) (see [docs/PREREGISTRATION_GSE264276.md](docs/PREREGISTRATION_GSE264276.md)). `candidate` scored `0/2` full-gate wins (`2/2` vs `independent`/`pooled`, `1/2` vs `scale99` on `HSC`, `1/2` vs `sender_permutation` on `ICO`), with the `direct` `(own + partner)/2` mixture control beating `independent` by `-0.0548` (`-0.0536` vs `candidate`) on FACS-sorted `tdTomato-` `HSC` (confirming the pre-registered FACS separation caveat). Across all 4 studies (`12` primary groups), Phase 12 `etd2` holds **`8/12` vs `scale99`**, `6/12` vs `sender_permutation`, `11/12` vs `independent`, and `3/12` full-gate wins (`development_follow_up == False`). Phase 14a added pure-NumPy receiver-state-conditioned neural residual support to `simulator/pairwise_cytosig.py` and verified Tahoe-100M encoder pretraining on Modal `T4` (fail-closed `neural_scale = 0.0` pending real paired cytokine perturbation corpora in Phase 14b).
+**Phases 0–25 complete; audit & cleanup pass complete (`0` valid `GO (prospective)` verdicts across all tested benchmarks).**
+
+- **4-study frozen-replay development benchmarks (`GSE264477`, `GSE168405`, `GSE359667`, `GSE264276`):** `development_follow_up == False` on all 4 studies (`archive_match == True` on archived controls). 1st-order `PairwiseCytoSigOperator` shows genuine zero-shot directional signal on activated immune axes (`GSE264477` melanoma OVA, `GSE185214` GBO + CAR-T `9/10` / `5/5` patients vs non-cognate `CD19` `partner_swap` and `10/10` `top500` vs matched `basal_attenuation`), whereas >99% of full-panel MAE gains over `independent`/`scale99` come from uniform compositional shrinkage (`basal_attenuation = 0.017`, effectively `0.9893 * x_0`).
+- **Prospective reciprocal-feedback holdouts (`GSE135382`, `GSE200084`, `GSE185214`, `GSE307755`, `GSE255888`):** None has passed a clean prospective `GO` gate yet (`GSE307755`'s initial `GO` was retracted due to an arithmetic-mean `CD3D` hepatocyte leak and a `log2(RPKM)` transform bug; `GSE255888` `p25c`'s apparent `4/4` `2>1` win was driven by `fix1b` degrading its own `one_way` baseline). Strict geometric-mean lineage/synapse gating (`CD3D/E/G/247`, `B2M/ICAM1`) is now enforced in `simulator/pairwise_cytosig.py` (`69/69` simulator unit tests pass).
+- **Retired leads:** Pretrained `SpatialFormer` (`alpha=0, head_scale=0`), Phase 14–16 neural residuals, and `fix1b` NicheNet v2 ligand induction (non-contractive `rho = 1.76 > 1.0` on `GSE307755`; suppresses IFNγ ISGs on `GSE185214`/`GSE255888`).
+- **Active path forward (Phase 26):** Properly re-calibrate the geometric-mean-gated cognate effector-synapse channel (`p25a_synapse_only`, without `fix1b`) on a sorted external T-cell co-culture where `g_eff_geom >= 0.50` (replacing the invalidated `GSE223987` calibration where `g_eff_geom == 0.0`). See [ROADMAP.md](ROADMAP.md) and [USEFULFINDS.md](USEFULFINDS.md) for the full audit trail.
 
 Use the [frozen replay protocol](benchmarks/PROTOCOL.md#frozen-replay) for new
 experiments. The [reports directory](benchmarks/reports/) contains archived control
@@ -92,8 +97,8 @@ python -B benchmarks/compare_replay.py
 Run the local unit tests from the repository root:
 
 ```sh
-python -B -m unittest discover -s benchmarks  # 26/27 pass on Windows (test_isolated_freeze requires Linux sh)
-python -B -m unittest discover -s simulator   # requires Node.js to test the embedded JS
+python -B -m unittest discover -s benchmarks  # 30/31 pass on Windows (test_isolated_freeze requires Linux sh)
+python -B -m unittest discover -s simulator   # 69/69 pass (requires Node.js for test_lab.py)
 ```
 
 ## Earlier CellGemma Stress-Test & Diagnostics

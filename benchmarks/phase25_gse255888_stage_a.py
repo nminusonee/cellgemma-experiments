@@ -39,13 +39,21 @@ FROZEN_DIR = ROOT / "phase25_frozen"
 
 TAU_HOURS = 96.0
 STEPS = 4
-# DIISCO MEC1 + CAR-T time-series spans 24h across T1..T5 (6h per interval)
-TARGET_TPS: tuple[tuple[str, float], ...] = (
+# DIISCO MEC1 + CAR-T spans 24h across 10 timepoints T0..T9 (~2.667h per interval).
+# Use --legacy-6h only to reproduce the historical Phase 25.5 frozen bundle.
+TARGET_TPS_DIISCO: tuple[tuple[str, float], ...] = (
+    ("T2", 24.0 / 9.0),
+    ("T3", 48.0 / 9.0),
+    ("T4", 72.0 / 9.0),
+    ("T5", 96.0 / 9.0),
+)
+TARGET_TPS_LEGACY_6H: tuple[tuple[str, float], ...] = (
     ("T2", 6.0),
     ("T3", 12.0),
     ("T4", 18.0),
     ("T5", 24.0),
 )
+TARGET_TPS = TARGET_TPS_DIISCO
 T_MARKERS = ("CD3D", "CD3E", "CD3G", "CD247")
 B_MARKERS = ("CD19", "MS4A1", "CD79A")
 
@@ -58,8 +66,10 @@ def sha256_file(p: Path) -> str:
     return h.hexdigest()
 
 
-def load_baseline_pseudobulks(csv_path: Path, experiment: str = "CARB", baseline_tp: str = "T1") -> tuple[list[str], dict[str, np.ndarray], dict[str, int]]:
-    """Stream-parse ONLY (experiment, baseline_tp) rows and aggregate pure MEC1 & CART log1p(CP10K)."""
+def load_baseline_pseudobulks(
+    csv_path: Path, experiment: str = "CARB", baseline_tp: str = "T1", scale_factor: float = 1e6
+) -> tuple[list[str], dict[str, np.ndarray], dict[str, int]]:
+    """Stream-parse ONLY (experiment, baseline_tp) rows and aggregate pure MEC1 & CART log1p(CPM)."""
     with gzip.open(csv_path, "rt", encoding="utf-8", errors="replace") as f:
         header = [h.strip().strip('"') for h in f.readline().rstrip("\r\n").split(",")]
         assert header[-4:] == ["metacluster", "cluster_number", "time", "experiment"], f"Unexpected tail cols: {header[-4:]}"
@@ -95,7 +105,7 @@ def load_baseline_pseudobulks(csv_path: Path, experiment: str = "CARB", baseline
     for side in ("MEC1", "CART"):
         tot = float(sums[side].sum())
         assert tot > 0.0, f"Zero UMI total for {side}"
-        pb[side] = np.log1p(sums[side] / tot * 1e4)
+        pb[side] = np.log1p(sums[side] / tot * scale_factor)
     return genes, pb, counts
 
 
@@ -120,14 +130,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--p16-human-npz", type=Path, required=True)
     ap.add_argument("--lr-human-tsv", type=Path, required=True)
+    ap.add_argument("--legacy-cp10k", action="store_true", help="Use log1p(CP10K) instead of log1p(CPM)")
+    ap.add_argument("--legacy-6h", action="store_true", help="Use legacy 6h intervals instead of DIISCO 24/9h intervals")
     args = ap.parse_args()
+
+    scale_factor = 1e4 if args.legacy_cp10k else 1e6
+    target_tps = TARGET_TPS_LEGACY_6H if args.legacy_6h else TARGET_TPS_DIISCO
 
     manifest = json.loads((P25_PRIORS_DIR / "phase25_priors_manifest.json").read_text(encoding="utf-8"))
     best_cal = manifest["gse223987_calibration"]["best_mean_dmae"]
     c_syn, gamma_syn = float(best_cal["c_syn"]), int(best_cal["gamma_syn"])
 
-    print(f"Stage A: Loading ONLY CARB T1 baseline rows from {CSV_PATH.name} ...", flush=True)
-    genes, pb, cell_counts = load_baseline_pseudobulks(CSV_PATH, experiment="CARB", baseline_tp="T1")
+    print(f"Stage A: Loading ONLY CARB T1 baseline rows from {CSV_PATH.name} (scale={scale_factor:.0e}) ...", flush=True)
+    genes, pb, cell_counts = load_baseline_pseudobulks(CSV_PATH, experiment="CARB", baseline_tp="T1", scale_factor=scale_factor)
     print(f"  Loaded {len(genes)} genes | cell counts: {cell_counts}", flush=True)
     assert cell_counts["MEC1"] >= 50, f"MEC1 baseline n={cell_counts['MEC1']} < 50"
     assert cell_counts["CART"] >= 50, f"CART baseline n={cell_counts['CART']} < 50"
@@ -176,31 +191,47 @@ def main() -> None:
             assert g_eff_cart >= 0.50, f"ANTI-LEAK FAIL ({arm_name}): g_eff(CART)={g_eff_cart:.6f} < 0.50"
 
         rho = float(op.estimate_intercellular_loop_gain(states0, two, edge_context=ctx_dir))
-        agg2_0 = op.aggregate_messages(states0, two, edge_context=ctx_dir)
-        agg1_mec1 = op.aggregate_messages(states0, one, edge_context=ctx_dir)[0]
-        agg1_cart = op.aggregate_messages(np.stack([x_cart, x_mec1]), one, edge_context=ctx_dir)[0]
+        beta = float(priors.basal_attenuation or 0.0)
 
         out: dict[str, np.ndarray] = {"genes": np.asarray(genes, dtype=str)}
         n_ident_mec1 = 0
-        for tp, dt_h in TARGET_TPS:
-            def _roll(st: np.ndarray, adj: np.ndarray) -> np.ndarray:
-                return op.rollout(st, adj, n_steps=STEPS, dt=dt_h / TAU_HOURS, homeostatic_targets=st, relaxation_rate=1.0, edge_context=ctx_dir)
+        for tp, dt_h in target_tps:
+            def _roll_traj(st: np.ndarray, adj: np.ndarray) -> np.ndarray:
+                return op.rollout(
+                    st, adj, n_steps=STEPS, dt=dt_h / TAU_HOURS, homeostatic_targets=st,
+                    relaxation_rate=1.0, return_trajectory=True, edge_context=ctx_dir,
+                )
 
-            e2 = _roll(states0, two)
-            e1_mec1 = _roll(states0, one)[0]
-            e1_cart = _roll(np.stack([x_cart, x_mec1]), one)[0]
-            eu = _roll(states0, zero)
+            tr2 = _roll_traj(states0, two)
+            tr1_mec1 = _roll_traj(states0, one)
+            tr1_cart = _roll_traj(np.stack([x_cart, x_mec1]), one)
+            e2 = tr2[-1]
+            e1_mec1 = tr1_mec1[-1, 0]
+            e1_cart = tr1_cart[-1, 0]
+            eu = _roll_traj(states0, zero)[-1]
+            decay = 1.0 - float(np.exp(-dt_h / TAU_HOURS))
+            cb_only = states0 * (1.0 - beta * 0.999 * decay)
 
-            for side, i, a1, y1, y2, yu in (
-                ("MEC1", 0, agg1_mec1, e1_mec1, e2[0], eu[0]),
-                ("CART", 1, agg1_cart, e1_cart, e2[1], eu[1]),
+            # True rollout-union active-responder mask across all STEPS rollout states
+            a2_u = np.zeros_like(states0, dtype=bool)
+            a1_m_u = np.zeros(states0.shape[1], dtype=bool)
+            a1_c_u = np.zeros(states0.shape[1], dtype=bool)
+            for s_k in range(STEPS):
+                a2_u |= np.abs(op.aggregate_messages(tr2[s_k], two, edge_context=ctx_dir)) > 0.0
+                a1_m_u |= np.abs(op.aggregate_messages(tr1_mec1[s_k], one, edge_context=ctx_dir)[0]) > 0.0
+                a1_c_u |= np.abs(op.aggregate_messages(tr1_cart[s_k], one, edge_context=ctx_dir)[0]) > 0.0
+
+            for side, i, a1u, y1, y2, yu, ycb in (
+                ("MEC1", 0, a1_m_u, e1_mec1, e2[0], eu[0], cb_only[0]),
+                ("CART", 1, a1_c_u, e1_cart, e2[1], eu[1], cb_only[1]),
             ):
                 k = f"CARB|{side}|{tp}"
-                mask = (np.abs(agg2_0[i]) > 0.0) | (np.abs(a1) > 0.0)
+                mask = a2_u[i] | a1u
                 out[k + "|own"] = states0[i]
                 out[k + "|two_way"] = y2
                 out[k + "|one_way"] = y1
                 out[k + "|uncoupled"] = yu
+                out[k + "|cb_only"] = ycb
                 out[k + "|act_mask"] = mask
                 if side == "MEC1":
                     diff = np.abs(y2 - y1)
@@ -213,6 +244,8 @@ def main() -> None:
             "study": "GSE255888",
             "experiment": "CARB",
             "baseline_tp": "T1",
+            "scale_factor": scale_factor,
+            "act_mask_mode": "exact_rollout_union",
             "arm": arm_name,
             "c_syn": c_syn,
             "gamma_syn": gamma_syn,
@@ -223,7 +256,7 @@ def main() -> None:
             "g_tgt_cart": g_tgt_cart,
             "max_rho": rho,
             "n_ident_mec1": n_ident_mec1,
-            "n_primary_units": len(TARGET_TPS),
+            "n_primary_units": len(target_tps),
         }
         npz_p = FROZEN_DIR / f"GSE255888_{arm_name}.npz"
         with npz_p.open("xb") as fh:

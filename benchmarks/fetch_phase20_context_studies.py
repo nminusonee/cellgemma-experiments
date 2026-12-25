@@ -44,7 +44,7 @@ FORBIDDEN_STUDIES: frozenset[str] = frozenset(
 )
 DEFAULT_OUT_DIR = REPO_ROOT / "benchmarks" / "data" / "phase20_context"
 DEFAULT_ENS_TO_SYM = Path(
-    r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain\d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\GSE228094\ens_to_sym.json"
+    os.environ.get("CELL_REPLAY_ENS_TO_SYM", str(DEFAULT_OUT_DIR / "ens_to_sym.json"))
 )
 
 STUDY_URLS: dict[str, dict[str, str]] = {

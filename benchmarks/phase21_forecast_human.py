@@ -3,7 +3,7 @@
 See benchmarks/PHASE21_PREREG.md (v2). Zero-GPU.
 """
 from __future__ import annotations
-import gzip, json, subprocess, sys
+import gzip, json, os, subprocess, sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -20,9 +20,8 @@ from simulator.pairwise_cytosig import (CytoSigPriors, EdgeContext, PairwiseCyto
 TAU_H = 96.0    # pre-registered: human tau = GSE168405 HOURS entry (no tuning)
 STEPS = 4
 MIN_CELLS = 50
-BASE = Path(r"C:\Users\G. Valatka\.gemini\antigravity-cli\brain")
-P16 = BASE / r"d3f7d042-98b4-44f4-95fe-6c433923ec51\scratch\phase16_artifacts\neural_response_phase16_human.npz"
-LR = BASE / r"c95a9a8d-be65-436d-98fc-45123318f621\scratch\priors\omnipath_lr_human.tsv"
+P16 = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts"))) / "neural_response_phase16_human.npz"
+LR = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors"))) / "omnipath_lr_human.tsv"
 ISLET_M = ["INS", "GCG", "SST", "CHGA", "PDX1"]
 IMMUNE_M = ["PTPRC", "CD3E", "LYZ", "MS4A1", "NKG7"]
 # (gsm, kind, label)
