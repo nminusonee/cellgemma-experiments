@@ -71,9 +71,11 @@
   - **`p25c_synapse_plus_fix1b`:** `IFNG +3.0780 (4/4)`, **`2>1=7/10`** (**`med=+0.03101`**), **`swap_act=8/10`**, **`swap_full=9/10`**, `top500<unc=10/10`.
   - *Loop-gain fix verified (`04460fe`):* Moved `base_msg = _eval_lig_only(states[j])` inside `estimate_intercellular_loop_gain` so finite differences differentiate the exact same function (`test_loop_gain_invariant_to_synapse_source` passes to `1e-12`, `6/6` tests OK).
 
-### 10. FIRST `GO (prospective)` — Untouched `GSE307755` (Human Hepatocyte + iPSC-Macrophage, `d0 -> d3 -> d7`)
-- **Single-shot prospective evaluation (`benchmarks/PHASE25_PREREG_GSE307755.md`, `benchmarks/run_phase25_gse307755.py`, `6` biological replicates, `|G|=13,463`):**
-  - `p25_baseline`: **`NO-GO`** (`rho=0.0000`, `2>1=3/12`, `med=+0.00000`, `t500<unc=12/12`, `dir<sol=0/5`, `sp_act=0.0248`).
-  - `p25a_synapse_only`: **`NO-GO`** (`rho=0.0000`, `2>1=5/12`, `med=+0.00000`, `t500<unc=12/12`, `dir<sol=2/5`, `sp_act=0.0561`).
-  - **`p25b_synapse_plus_fix2` (`fix2_23a_22b_sign_agree` + `cognate_tcell_ligands`):** **`GO (prospective)`** — **`ident=12/12`**, strictly contractive **`max_rho=0.8576 < 1.0`**, **`2>1=10/12`** (**`med=+0.02078`**), **`t500<unc=12/12`**, **`dir<sol(d7)=4/5`**, highest **`sp_act=0.0892`** (`3.6x` baseline).
-  - `p25c_synapse_plus_fix1b`: **`NO-GO`** (non-contractive **`max_rho=1.7602 > 1.0`**, `2>1=9/12`, `med=+0.00285`, `dir<sol=3/5`, `sp_act=0.0376`).
+### 10. `GSE307755` Prospective Reveal, `CD3D` Hepatocyte Leak Retraction & Permanent Anti-Leak Rule
+- **Retracted `GO (prospective)` on `GSE307755` (Human Hepatocyte + iPSC-Macrophage, `d0 -> d3 -> d7`, `6` replicates, `|G|=13,463`):**
+  - The initial `p25b_synapse_plus_fix2` `GO (prospective)` verdict (`45137b1`) was **invalidated by an off-lineage gate leak**: `GSE307755` hepatocytes (`hep`) express `CD3D = 1.637` (`CD3E = CD3G = CD247 = 0.000`), and the original arithmetic-mean `e_tcr` gave `g_eff(hep) = 0.400` (max `0.566`), firing a spurious T-cell `IFNG`/`CSF2`/`IL2` burst out of hepatocytes (`max|p25a - baseline| = 1.86`).
+  - **True leak-free `GSE307755` result (pure `fix2`, `synapse_activation_mode="none"`):** **`NO-GO`** — `max_rho = 0.8576 < 1.0`, **`2>1 = 11/12`** (**`med = +0.01023`**, even stronger than leaked `10/12`), **`t500 < unc = 12/12`**, **`sp_act = 0.0396`**, failing `dir < sol (imac d7) = 0/5` (the previous `4/5` came from the hepatocyte `CD3D` leak).
+- **Permanent Anti-Leak Rule (NEVER repeat this failure mode):**
+  1. **Strict geometric mean for all multi-subunit lineage/synapse gates:** Never use an arithmetic mean across lineage markers (`CD3D/E/G/247` or `B2M/ICAM1`). `pairwise_cytosig.py` now enforces the **geometric mean** (`e = 0.0` whenever *any* subunit is `<= 0.0`, requiring `>= 2` markers present), verified by `test_single_cd3_subunit_does_not_leak` and `test_single_target_marker_does_not_leak` (`69/69` simulator tests OK).
+  2. **Cross-study zero-leak verification:** Geometric-mean `g_eff` is now `0.000000` on `GSE307755` (`hep` & `imac`), `GSE168405` (`6/6`), `GSE359667` (`6/6`), `GSE264477` melanoma (`4/4`), `GSE185214` `Neoplastic` (`5/5`), and `<= 4e-6` on `GSE264276` (`6/6`), while firing strongly on real T cells (`GSE185214` `0.977`, `GSE264477` `CD8` `0.880`).
+  3. **Mandatory Stage-A non-target leak assertion:** Every future prospective Stage-A freeze script MUST assert `g_eff(non_T_cell) < 1e-3` (and `max|synapse_only - baseline| < 1e-3` on non-T-cell-only arms) fail-closed **before** writing any frozen bundle or opening Stage B.

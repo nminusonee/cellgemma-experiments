@@ -105,6 +105,30 @@ class TestSynapseActivation(unittest.TestCase):
         self.assertAlmostEqual(rho_off, rho_on, places=12)
         self.assertLess(rho_on, 1.0)
 
+    def test_single_cd3_subunit_does_not_leak(self) -> None:
+        """Off-lineage expression of a single CD3 subunit (e.g. CD3D-only in hepatocytes) must give 0."""
+        priors = _make_priors(syn_scale=4.0)
+        op_off = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="none"))
+        op_on = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="cognate_tcell_ligands"))
+        hep = np.array([5.0, 0.0, 4.0, 4.0, 0.0, 1.0, 0.0, 1.0, 0.0, 2.0])  # CD3D=5, CD3E=0
+        imac = np.array([0.0, 0.0, 5.0, 5.0, 0.0, 5.0, 0.0, 5.0, 0.0, 2.0])
+        np.testing.assert_array_equal(
+            op_on.pairwise_message(hep, imac, contact=1.0, cognate=1.0),
+            op_off.pairwise_message(hep, imac, contact=1.0, cognate=1.0),
+        )
+
+    def test_single_target_marker_does_not_leak(self) -> None:
+        """Sender expressing only one of B2M/ICAM1 must not trigger synapse burst."""
+        priors = _make_priors(syn_scale=4.0)
+        op_off = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="none"))
+        op_on = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="cognate_tcell_ligands"))
+        tcell = np.array([5.0, 5.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 2.0])
+        partial_tgt = np.array([0.0, 0.0, 5.0, 0.0, 0.0, 5.0, 0.0, 5.0, 0.0, 2.0])  # B2M=5, ICAM1=0
+        np.testing.assert_array_equal(
+            op_on.pairwise_message(tcell, partial_tgt, contact=1.0, cognate=1.0),
+            op_off.pairwise_message(tcell, partial_tgt, contact=1.0, cognate=1.0),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

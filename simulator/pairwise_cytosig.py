@@ -1136,11 +1136,15 @@ class PairwiseCytoSigOperator:
                 s_idx = self.priors.synapse_gene_idx
                 s_w = self.priors.synapse_weights
                 assert s_idx is not None and s_w is not None
-                if tcr_idx is not None and tcr_idx.size > 0 and tgt_idx is not None and tgt_idx.size > 0:
+                if tcr_idx is not None and tcr_idx.size >= 2 and tgt_idx is not None and tgt_idx.size >= 2:
                     s_rec = max(float(np.sqrt(np.mean(np.maximum(receiver, 0.0) ** 2))), 1e-6) if self.config.normalize_scale else 1.0
                     s_snd = max(float(np.sqrt(np.mean(np.maximum(sender, 0.0) ** 2))), 1e-6) if self.config.normalize_scale else 1.0
-                    e_tcr = float(np.mean(np.maximum(receiver[tcr_idx], 0.0)) / s_rec)
-                    e_tgt = float(np.mean(np.maximum(sender[tgt_idx], 0.0)) / s_snd)
+                    # Strict geometric mean across all TCR/CD3 complex subunits & target synapse markers:
+                    # prevents single-subunit off-lineage expression (e.g. CD3D-only in hepatocytes) from leaking.
+                    tcr_vals = np.maximum(receiver[tcr_idx], 0.0) / s_rec
+                    tgt_vals = np.maximum(sender[tgt_idx], 0.0) / s_snd
+                    e_tcr = 0.0 if np.any(tcr_vals <= 0.0) else float(np.exp(np.mean(np.log(tcr_vals))))
+                    e_tgt = 0.0 if np.any(tgt_vals <= 0.0) else float(np.exp(np.mean(np.log(tgt_vals))))
                     g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
                     g_tgt = (e_tgt * e_tgt) / (0.25 + e_tgt * e_tgt)
                     eff_mult = syn_mult * g_eff * g_tgt
