@@ -3,4 +3,5 @@ __pycache__/
 *.pyo
 .DS_Store
 benchmarks/data/
+benchmarks/phase24_frozen/*.npz
 
