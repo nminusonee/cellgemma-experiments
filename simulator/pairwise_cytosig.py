@@ -1349,7 +1349,6 @@ class PairwiseCytoSigOperator:
                 if edge_context is not None:
                     c, s, g, d = edge_context.factors(i, j)
                     kw = dict(contact=c, soluble=s, cognate=g, dose=d)
-                base_msg = self.pairwise_message(states[i], states[j], **kw)[lig_idx]
                 row_slice = slice(i * n_lig, (i + 1) * n_lig)
                 col_offset = j * n_lig
                 s_buf = states[j].copy()
@@ -1430,6 +1429,7 @@ class PairwiseCytoSigOperator:
                         drv = np.where(expr_mask_lig, drv, 0.0)
                     return drv
 
+                base_msg = _eval_lig_only(states[j])
                 for k, gi in enumerate(lig_idx.tolist()):
                     x_val = float(states[j, gi])
                     if x_val > eps and x_val + eps <= self.config.max_expression:

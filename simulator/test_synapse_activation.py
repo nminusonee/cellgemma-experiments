@@ -91,6 +91,20 @@ class TestSynapseActivation(unittest.TestCase):
         s_b = np.stack([tcell, t2, t1])
         np.testing.assert_allclose(op.aggregate_messages(s_a, adj, ctx)[0], op.aggregate_messages(s_b, adj, ctx)[0])
 
+    def test_loop_gain_invariant_to_synapse_source(self) -> None:
+        priors = _make_priors(syn_scale=4.0)
+        op_off = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="none"))
+        op_on = PairwiseCytoSigOperator(priors, PairwiseCytoSigConfig(synapse_activation_mode="cognate_tcell_ligands"))
+        tcell = np.array([5.0, 5.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 2.0])
+        tumor = np.array([0.0, 0.0, 5.0, 5.0, 0.0, 5.0, 0.0, 5.0, 0.0, 2.0])
+        states = np.stack([tcell, tumor])
+        adj = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.float64)
+        ctx = EdgeContext(contact=np.ones((2, 2)), soluble=np.ones((2, 2)), cognate=np.ones((2, 2)))
+        rho_off = op_off.estimate_intercellular_loop_gain(states, adj, edge_context=ctx)
+        rho_on = op_on.estimate_intercellular_loop_gain(states, adj, edge_context=ctx)
+        self.assertAlmostEqual(rho_off, rho_on, places=12)
+        self.assertLess(rho_on, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()
