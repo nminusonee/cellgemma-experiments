@@ -116,7 +116,7 @@ def _synapse_gates(op: PairwiseCytoSigOperator, vec: np.ndarray) -> tuple[float,
     tgt_idx = op.priors.synapse_tgt_gene_idx
     g_eff, g_tgt = 0.0, 0.0
     if tcr_idx is not None and tcr_idx.size >= 2:
-        tv = np.maximum(vec[tcr_idx], 0.0) / s_v
+        tv = np.maximum(np.maximum(vec[tcr_idx], 0.0) / s_v - 0.25, 0.0)
         e_t = 0.0 if np.any(tv <= 0.0) else float(np.exp(np.mean(np.log(tv))))
         g_eff = (e_t * e_t) / (0.25 + e_t * e_t)
     if tgt_idx is not None and tgt_idx.size >= 2:

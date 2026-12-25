@@ -149,7 +149,7 @@ def _synapse_g_eff(op: PairwiseCytoSigOperator, vec: np.ndarray) -> float:
     tcr_idx = op.priors.synapse_tcr_gene_idx
     if tcr_idx is None or tcr_idx.size < 2:
         return 0.0
-    tv = np.maximum(vec[tcr_idx], 0.0) / s_v
+    tv = np.maximum(np.maximum(vec[tcr_idx], 0.0) / s_v - 0.25, 0.0)
     e_t = 0.0 if np.any(tv <= 0.0) else float(np.exp(np.mean(np.log(tv))))
     return (e_t * e_t) / (0.25 + e_t * e_t)
 

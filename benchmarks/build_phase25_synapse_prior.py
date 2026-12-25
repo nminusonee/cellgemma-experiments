@@ -226,18 +226,18 @@ def calibrate_on_gse223987(p16_human: Path, lr_human: Path, syn_human_npz: Path,
     drv0, _ = op0._pairwise_message_and_activity(x_mrc5, x_tcell, contact=1.0, soluble=1.0, cognate=1.0)
     resp_mask = np.abs(drv0) > 0.0
 
-    # Check receiver/sender competence gates using exact geometric mean (matching PairwiseCytoSigOperator)
-    def _gate_geom(vec: np.ndarray, markers: tuple[str, ...], K: float = 0.5) -> float:
+    # Check receiver/sender competence gates using exact geometric mean + 0.25 TCR subunit floor (matching PairwiseCytoSigOperator)
+    def _gate_geom(vec: np.ndarray, markers: tuple[str, ...], K: float = 0.5, floor: float = 0.0) -> float:
         present = [m for m in markers if m in g2i]
         if len(present) < 2:
             return 0.0
         s = max(float(np.sqrt(np.mean(np.maximum(vec, 0.0) ** 2))), 1e-6)
-        vals = np.array([max(float(vec[g2i[m]]), 0.0) / s for m in present], dtype=np.float64)
+        vals = np.array([max(max(float(vec[g2i[m]]), 0.0) / s - floor, 0.0) for m in present], dtype=np.float64)
         e = 0.0 if np.any(vals <= 0.0) else float(np.exp(np.mean(np.log(vals))))
         return (e * e) / (K * K + e * e)
 
-    g_eff_t = _gate_geom(x_tcell, ("CD3D", "CD3E", "CD3G", "CD247"))
-    g_tgt_m = _gate_geom(x_mrc5, ("B2M", "ICAM1"))
+    g_eff_t = _gate_geom(x_tcell, ("CD3D", "CD3E", "CD3G", "CD247"), floor=0.25)
+    g_tgt_m = _gate_geom(x_mrc5, ("B2M", "ICAM1"), floor=0.0)
     print(f"\n=== GSE223987 CALIBRATION (n_resp={int(resp_mask.sum())}, s_R={s_R:.4f}, w_IFNG={w_ifng:.4f}) ===", flush=True)
     print(f"  Strict geometric-mean competence gates: g_eff(Tcell)={g_eff_t:.6f}, g_tgt(MRC5)={g_tgt_m:.6f}", flush=True)
 

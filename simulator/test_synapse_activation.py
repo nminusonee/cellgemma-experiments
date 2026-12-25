@@ -129,6 +129,21 @@ class TestSynapseActivation(unittest.TestCase):
             op_off.pairwise_message(tcell, partial_tgt, contact=1.0, cognate=1.0),
         )
 
+    def test_trace_bulk_cd3_background_does_not_leak(self) -> None:
+        """Non-T-cell bulk RNA-seq with trace positive CD3* reads below 0.25*RMS must give exact 0."""
+        priors = _make_priors(syn_scale=4.0)
+        cfg_off = PairwiseCytoSigConfig(normalize_scale=True, synapse_activation_mode="none")
+        cfg_on = PairwiseCytoSigConfig(normalize_scale=True, synapse_activation_mode="cognate_tcell_ligands")
+        op_off = PairwiseCytoSigOperator(priors, cfg_off)
+        op_on = PairwiseCytoSigOperator(priors, cfg_on)
+        # Non-T liver cell with CD3D=0.8 (above floor) and trace CD3E=0.05 (< 0.25*RMS)
+        hsc = np.array([0.8, 0.05, 4.0, 3.0, 0.0, 1.0, 0.0, 1.0, 0.0, 5.0])
+        ico = np.array([0.0, 0.0, 4.0, 3.0, 0.0, 5.0, 0.0, 5.0, 0.0, 5.0])
+        np.testing.assert_array_equal(
+            op_on.pairwise_message(hsc, ico, contact=1.0, cognate=1.0),
+            op_off.pairwise_message(hsc, ico, contact=1.0, cognate=1.0),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
