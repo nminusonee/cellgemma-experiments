@@ -32,7 +32,13 @@ from benchmarks.lab_utility import (
     score_q2,
     score_q3b_ddx,
 )
-from benchmarks.phase28_gse215803_stage_a import HORIZONS, PERM_SEEDS, STATES, counts_to_log1p_cpm
+from benchmarks.phase28_gse215803_stage_a import (
+    HORIZONS,
+    PERM_SEEDS,
+    STATES,
+    counts_to_log1p_cpm,
+    parse_gse215803_selected_cols,
+)
 from benchmarks.stage_io import (
     atomic_write_text,
     parse_delimited_sum_duplicates,
@@ -66,13 +72,8 @@ def load_outcomes_aligned(
     if set(sel_cols) & stage_a_cols:
         raise RuntimeError("FAIL-CLOSED: Stage-B columns overlap Stage-A inputs!")
 
-    raw_genes, raw_mat = parse_delimited_sum_duplicates(
-        csv_gz, gene_col_name=gcol, selected_cols=sel_cols, delimiter=sep
-    )
-    keep = [i for i, g in enumerate(raw_genes) if not g.startswith("__")]
-    if len(keep) < len(raw_genes):
-        raw_genes = [raw_genes[i] for i in keep]
-        raw_mat = raw_mat[:, keep]
+    raw_genes, raw_mat, mapped_frac = parse_gse215803_selected_cols(csv_gz, sel_cols, sep, str(gcol))
+    print(f"GSE215803 Stage-B mapped {len(raw_genes)} MGI symbols (mapped count fraction={mapped_frac:.4f})", flush=True)
     log_cpm = counts_to_log1p_cpm(raw_mat)
     rg2i = {g.upper(): i for i, g in enumerate(raw_genes)}
     aligned = np.zeros((log_cpm.shape[0], len(genes)), dtype=np.float64)

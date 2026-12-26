@@ -112,6 +112,45 @@ def inspect_header_and_select_0h(csv_gz: Path) -> tuple[str, str | None, dict[st
     return sep, gene_col_name, matched
 
 
+def parse_gse215803_selected_cols(
+    csv_gz: Path, selected_cols: list[str], sep: str, gcol: str
+) -> tuple[list[str], np.ndarray, float]:
+    """Read ONLY whitelisted columns from GSE215803 CSV, skipping unannotated empty/NA symbols."""
+    with gzip.open(csv_gz, "rt", encoding="utf-8", errors="replace", newline="") as fh:
+        reader = csv.reader(fh, delimiter=sep)
+        header = [h.strip() for h in next(reader)]
+        g_idx = header.index(gcol)
+        col_idxs = [header.index(c) for c in selected_cols]
+        max_i = max(max(col_idxs), g_idx)
+        acc: dict[str, np.ndarray] = {}
+        tot_counts = 0.0
+        mapped_counts = 0.0
+        for row in reader:
+            if len(row) <= max_i:
+                continue
+            vals = np.array([float(row[ci]) for ci in col_idxs], dtype=np.float64)
+            if not np.all(np.isfinite(vals)):
+                raise ValueError(f"Non-finite counts in {csv_gz}")
+            s = float(np.sum(np.maximum(vals, 0.0)))
+            sym = row[g_idx].strip().upper()
+            if sym.startswith("__"):
+                continue
+            tot_counts += s
+            if not sym or sym in ("NA", "NAN", "-"):
+                continue
+            mapped_counts += s
+            if sym in acc:
+                acc[sym] = acc[sym] + vals
+            else:
+                acc[sym] = vals
+    genes = sorted(acc.keys())
+    mat = np.stack([acc[g] for g in genes], axis=1)  # [N_cols, G]
+    frac = mapped_counts / max(tot_counts, 1.0)
+    if frac < 0.90:
+        raise ValueError(f"FAIL-CLOSED: mapped symbol count fraction {frac:.4f} < 0.90")
+    return genes, mat, frac
+
+
 def counts_to_log1p_cpm(mat: np.ndarray) -> np.ndarray:
     """Convert raw counts [N, G] to log1p(CPM) per sample."""
     m = np.maximum(np.asarray(mat, dtype=np.float64), 0.0)
@@ -138,14 +177,8 @@ def main() -> None:
 
     sep, gcol, col_groups = inspect_header_and_select_0h(raw_path)
     sel_cols = col_groups["epi"] + col_groups["mes"]
-    genes, raw_mat = parse_delimited_sum_duplicates(
-        raw_path, gene_col_name=gcol, selected_cols=sel_cols, delimiter=sep
-    )
-    # Filter out HTSeq summary rows (__no_feature, __ambiguous, etc.)
-    keep = [i for i, g in enumerate(genes) if not g.startswith("__")]
-    if len(keep) < len(genes):
-        genes = [genes[i] for i in keep]
-        raw_mat = raw_mat[:, keep]
+    genes, raw_mat, mapped_frac = parse_gse215803_selected_cols(raw_path, sel_cols, sep, str(gcol))
+    print(f"GSE215803 Stage-A mapped {len(genes)} MGI symbols (mapped count fraction={mapped_frac:.4f})", flush=True)
     log_cpm = counts_to_log1p_cpm(raw_mat)
     g2i = {g.upper(): i for i, g in enumerate(genes)}
 
