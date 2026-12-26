@@ -1,0 +1,149 @@
+{
+  "phase": "27",
+  "study": "GSE255002",
+  "prereg_doc": "benchmarks/PHASE27_PREREG.md",
+  "raw_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE255nnn/GSE255002/suppl/GSE255002_Appelbaum_DARIC33_JCI_TPM.csv.gz",
+  "raw_sha256": "de661f955d70984f75dc40bfb542c8cb2e43b9059073422535583e174715d62d",
+  "soft_metadata_sha256": "489103916613ac68e2ad668eae6f13d54da039b98eaf1a81764fd5072f1df5d4",
+  "provenance": {
+    "git_commit": "da57ff97523844e39c12d330c85ae35ecec3cbb8",
+    "git_dirty": false,
+    "code_sha256": "1d1b91d64e992c1e7bae8337c7599a08b254441463146befe9d3a56060cfea31",
+    "prior_sha256": {
+      "neural_response_phase16_human.npz": "9b1ed42b9ddc2a1597a43e228996318a69b11ecca40dd6f612bed76a5af99d30",
+      "omnipath_lr_human.tsv": "2cb27253570178f7d90e61dd5eb424cf755d21f93e61f1f0513cc98307732eaa",
+      "phase27_calibration_manifest.json": "a35fb9d55907ff0341dc8d6b49ae053fcadd30772f9194847d5afbac6d0ee002",
+      "p27_ext_eff_human.npz": "c0fffed1da66d09c88d93a82d240780eb6c83fb4ba9bb6e19380d998dd8b5dd8",
+      "p27_tcr_intracellular_human.npz": "ef4e99d457cae11cad17a7b6437fab0a19b13c151bd008bc6eb08ac2a8b4eacb"
+    },
+    "tx2gene_sha256": "44aaad47ec2bfb584b030f1e6bf049b03b48c1df855d61379f655548f2c19620"
+  },
+  "gene_col_name": "Gene",
+  "stage_a_input_columns": {
+    "D732_UTD_CD4_rapa": "E11",
+    "D732_UTD_CD4_media": "E1",
+    "D732_UTD_CD8_rapa": "B11",
+    "D732_UTD_CD8_media": "E8",
+    "D732_DARIC33_CD4_rapa": "B2",
+    "D732_DARIC33_CD4_media": "B7",
+    "D732_DARIC33_CD8_rapa": "C5",
+    "D732_DARIC33_CD8_media": "E6",
+    "D932_UTD_CD4_rapa": "E7",
+    "D932_UTD_CD4_media": "F7",
+    "D932_UTD_CD8_rapa": "B3",
+    "D932_UTD_CD8_media": "E5",
+    "D932_DARIC33_CD4_rapa": "F1",
+    "D932_DARIC33_CD4_media": "D3",
+    "D932_DARIC33_CD8_rapa": "C6",
+    "D932_DARIC33_CD8_media": "D6",
+    "D1173_UTD_CD4_rapa": "F4",
+    "D1173_UTD_CD4_media": "A12",
+    "D1173_UTD_CD8_rapa": "C11",
+    "D1173_UTD_CD8_media": "D1",
+    "D1173_DARIC33_CD4_rapa": "C9",
+    "D1173_DARIC33_CD4_media": "F3",
+    "D1173_DARIC33_CD8_rapa": "B8",
+    "D1173_DARIC33_CD8_media": "E2",
+    "D2172_UTD_CD4_rapa": "F2",
+    "D2172_UTD_CD4_media": "D2",
+    "D2172_UTD_CD8_rapa": "D8",
+    "D2172_UTD_CD8_media": "C3",
+    "D2172_DARIC33_CD4_rapa": "B5",
+    "D2172_DARIC33_CD4_media": "C2",
+    "D2172_DARIC33_CD8_rapa": "A3",
+    "D2172_DARIC33_CD8_media": "E4"
+  },
+  "n_genes": 42059,
+  "steps": 4,
+  "relaxation_rate_24h": 1.0,
+  "relaxation_rate_168h": 7.0,
+  "cognate_noncognate": 0.3,
+  "perm_seeds": [
+    1729,
+    1730,
+    1731,
+    1732,
+    1733
+  ],
+  "calibration_params": {
+    "p27_ext_eff": {
+      "c_syn": 4.0,
+      "gamma_syn": 3
+    },
+    "p27_tcr_intracellular": {
+      "c_syn": 10.0,
+      "gamma_syn": 3
+    },
+    "tgt_floor": 0.25,
+    "tcr_floor": 0.25,
+    "synapse_use_gene_confidence": false
+  },
+  "gates": {
+    "min_donor_g_eff_geom": 0.9706691063525134,
+    "donor_gates": {
+      "D732": {
+        "g_eff_geom": 0.9706691063525134,
+        "subunit_rms_ratios": {
+          "CD3D": 3.388427357410668,
+          "CD3E": 3.516785350453288,
+          "CD3G": 2.745506490186006,
+          "CD247": 2.925349087203068
+        }
+      },
+      "D932": {
+        "g_eff_geom": 0.9719428028858043,
+        "subunit_rms_ratios": {
+          "CD3D": 3.3517021911879445,
+          "CD3E": 3.5823769584322016,
+          "CD3G": 2.798595911739798,
+          "CD247": 3.0971979700697747
+        }
+      },
+      "D1173": {
+        "g_eff_geom": 0.9712401231004058,
+        "subunit_rms_ratios": {
+          "CD3D": 3.317773570504166,
+          "CD3E": 3.515164555742583,
+          "CD3G": 2.78791223708377,
+          "CD247": 3.0538464584997094
+        }
+      },
+      "D2172": {
+        "g_eff_geom": 0.9712032670419084,
+        "subunit_rms_ratios": {
+          "CD3D": 3.446706190317643,
+          "CD3E": 3.5379636405278276,
+          "CD3G": 2.780596533942754,
+          "CD247": 2.9227676819185024
+        }
+      }
+    },
+    "min_unit_g_eff_geom": 0.9685398375112778
+  },
+  "bundles": {
+    "p27_baseline": {
+      "npz": "gse255002_p27_baseline.npz",
+      "sha256": "9ce10e8683efc133d8f5d4d3c6d72bf96901179a070d5670d33964980e3f7153",
+      "n_arrays": 299,
+      "max_rho_off": 0.0,
+      "max_real_eig_total": 0.0,
+      "contractive": true
+    },
+    "p27_ext_eff": {
+      "npz": "gse255002_p27_ext_eff.npz",
+      "sha256": "c30191b1b46ebf145547986526eaf615ce650c55e35a4debc2a1b1c61bf38a02",
+      "n_arrays": 299,
+      "max_rho_off": 0.0,
+      "max_real_eig_total": 1.204083721439074e-11,
+      "contractive": true
+    },
+    "p27_tcr_intracellular": {
+      "npz": "gse255002_p27_tcr_intracellular.npz",
+      "sha256": "8bd9ee1467f6cd763ee04a903b21ef338d7b71ebb4142d084b9a3e8989dedf8b",
+      "n_arrays": 299,
+      "max_rho_off": 0.0,
+      "max_real_eig_total": 2.1389237314378413e-06,
+      "contractive": true
+    }
+  }
+}
