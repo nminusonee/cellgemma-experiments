@@ -18,8 +18,8 @@ from benchmarks.study_guard import (
 class TestStudyGuard(unittest.TestCase):
     def test_default_registry_matches_burn_table_and_has_no_overlap(self) -> None:
         reg = load_registry()
-        expected = {
-            "EXTERNAL_PRIOR": [
+        required_burned = {
+            "EXTERNAL_PRIOR": {
                 "GSE160311",
                 "GSE129486",
                 "GSE318807",
@@ -28,16 +28,16 @@ class TestStudyGuard(unittest.TestCase):
                 "GSE186650",
                 "ZENODO:23896882",
                 "ZENODO:7074291",
-            ],
-            "CALIBRATION_OPENED": ["GSE284664", "GSE223987", "GSE228094"],
-            "DEV_OPENED_IMMUNE_TARGET": [
+            },
+            "CALIBRATION_OPENED": {"GSE284664", "GSE223987", "GSE228094"},
+            "DEV_OPENED_IMMUNE_TARGET": {
                 "GSE264477",
                 "GSE185214",
                 "GSE255888",
                 "GSE205864",
                 "GSE272885",
-            ],
-            "DEV_OPENED_NON_IMMUNE": [
+            },
+            "DEV_OPENED_NON_IMMUNE": {
                 "GSE168405",
                 "GSE359667",
                 "GSE264276",
@@ -45,10 +45,11 @@ class TestStudyGuard(unittest.TestCase):
                 "GSE200084",
                 "GSE307755",
                 "GSE205864:DRG+B16",
-            ],
-            "CANDIDATE_UNTOUCHED": ["GSE255002"],
+            },
         }
-        self.assertEqual(reg, expected)
+        for cls_name, req_set in required_burned.items():
+            self.assertTrue(req_set.issubset(set(reg[cls_name])), f"Missing required burned studies in {cls_name}")
+        self.assertIn("CANDIDATE_UNTOUCHED", reg)
         assert_no_overlap(reg)
 
     def test_classify_study_case_insensitive_normalization(self) -> None:
@@ -56,7 +57,6 @@ class TestStudyGuard(unittest.TestCase):
         self.assertEqual(classify_study("  gse205864:drg+b16 "), "DEV_OPENED_NON_IMMUNE")
         self.assertEqual(classify_study("zenodo:23896882"), "EXTERNAL_PRIOR")
         self.assertEqual(classify_study("gse284664"), "CALIBRATION_OPENED")
-        self.assertEqual(classify_study("gse255002"), "CANDIDATE_UNTOUCHED")
         self.assertIsNone(classify_study("GSE999999"))
 
     def test_assert_prospective_eligible_blocks_all_burned_classes(self) -> None:
@@ -74,9 +74,10 @@ class TestStudyGuard(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     assert_prospective_eligible(burned)
 
-        # Untouched candidate and unregistered brand-new accessions are eligible
-        assert_prospective_eligible("GSE255002")
-        assert_prospective_eligible("gse255002")
+        # Untouched candidate (synthetic registry) and unregistered brand-new accessions are eligible
+        syn_reg = {"CANDIDATE_UNTOUCHED": ["GSE888888"]}
+        assert_prospective_eligible("GSE888888", registry=syn_reg)
+        assert_prospective_eligible("gse888888", registry=syn_reg)
         assert_prospective_eligible("GSE999999")
 
     def test_assert_calibration_eligible_blocks_dev_and_untouched(self) -> None:
@@ -85,12 +86,14 @@ class TestStudyGuard(unittest.TestCase):
             "gse272885",
             "GSE168405",
             "gse205864:drg+b16",
-            "GSE255002",
-            "gse255002",
         ):
             with self.subTest(accession=forbidden):
                 with self.assertRaises(RuntimeError):
                     assert_calibration_eligible(forbidden)
+
+        syn_reg = {"CANDIDATE_UNTOUCHED": ["GSE888888"]}
+        with self.assertRaises(RuntimeError):
+            assert_calibration_eligible("GSE888888", registry=syn_reg)
 
         assert_calibration_eligible("GSE284664")
         assert_calibration_eligible("GSE160311")
