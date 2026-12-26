@@ -1,0 +1,154 @@
+{
+  "phase": "28",
+  "accession": "GSE215803",
+  "species": "mouse",
+  "raw_file": "GSE215803_htseq.counts.csv.gz",
+  "raw_sha256": "ad023a758714e295013434ff53266980716efbbc671cba47c399130bf94aa79f",
+  "sep": ",",
+  "gene_col_name": "symbol",
+  "stage_a_cols": [
+    "epi-ctrl-01",
+    "epi-ctrl-02",
+    "epi-ctrl-03",
+    "mes-ctrl-01",
+    "mes-ctrl-02",
+    "mes-ctrl-03"
+  ],
+  "n_genes": 53817,
+  "horizons": [
+    6,
+    24
+  ],
+  "states": [
+    "epi",
+    "mes"
+  ],
+  "perm_seeds": [
+    1729,
+    1730,
+    1731,
+    1732,
+    1733
+  ],
+  "gating": {
+    "epi": {
+      "g_eff_tumor": 0.0,
+      "g_tgt_tumor": 0.9589117701327751,
+      "g_tgt_perm_mean": 0.0,
+      "mhc_i_ratios": {
+        "B2M": 2.8660952290170445,
+        "H2-K1": 2.723929882656794,
+        "H2-D1": 3.0993466979135205,
+        "TAPBP": 2.0959342234345018
+      }
+    },
+    "mes": {
+      "g_eff_tumor": 0.0,
+      "g_tgt_tumor": 0.9545723159832965,
+      "g_tgt_perm_mean": 0.0,
+      "mhc_i_ratios": {
+        "B2M": 3.2251550491841794,
+        "H2-K1": 2.258312697063812,
+        "H2-D1": 2.876913124902858,
+        "TAPBP": 2.008206359930158
+      }
+    }
+  },
+  "t_probe_g_eff": 0.9999813385016033,
+  "stability": {
+    "p28_baseline": {
+      "epi|6h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      },
+      "epi|24h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      },
+      "mes|6h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      },
+      "mes|24h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      }
+    },
+    "p27_tcr_intracellular": {
+      "epi|6h": {
+        "max_rho_off": 0.06441726169394657,
+        "max_real_eig_total": 0.1965003750998279,
+        "contractive": true
+      },
+      "epi|24h": {
+        "max_rho_off": 0.06441726169394657,
+        "max_real_eig_total": 0.14297485227176632,
+        "contractive": true
+      },
+      "mes|6h": {
+        "max_rho_off": 0.0010406353298499313,
+        "max_real_eig_total": 0.3763587660913264,
+        "contractive": true
+      },
+      "mes|24h": {
+        "max_rho_off": 0.00026035339470733583,
+        "max_real_eig_total": 0.25680350555960757,
+        "contractive": true
+      }
+    },
+    "p28_twoway": {
+      "epi|6h": {
+        "max_rho_off": 0.08964781920770938,
+        "max_real_eig_total": 0.09706617038623666,
+        "contractive": true
+      },
+      "epi|24h": {
+        "max_rho_off": 0.08964781920770938,
+        "max_real_eig_total": 0.036691145268253136,
+        "contractive": true
+      },
+      "mes|6h": {
+        "max_rho_off": 0.04131018373193032,
+        "max_real_eig_total": 0.09375855203112898,
+        "contractive": true
+      },
+      "mes|24h": {
+        "max_rho_off": 0.024204808123599132,
+        "max_real_eig_total": 0.05211147889961354,
+        "contractive": true
+      }
+    }
+  },
+  "bundles": {
+    "p28_baseline": {
+      "npz": "gse215803_p28_baseline.npz",
+      "sha256": "39f9962b781a523e2eb17f0eeb342842d4a649b9874714f1afdeed677aa045b2"
+    },
+    "p27_tcr_intracellular": {
+      "npz": "gse215803_p27_tcr_intracellular.npz",
+      "sha256": "3243de98d48249efea47c05435e7a90279b6ac7a55441687b6c42f8a4c18d7e0"
+    },
+    "p28_twoway": {
+      "npz": "gse215803_p28_twoway.npz",
+      "sha256": "1dbf3930c30a223dccb15db13f44ae59506d089fb837381df37ed34d906ee87d"
+    }
+  },
+  "provenance": {
+    "git_commit": "df87f5896f7228a4d50ac10c2eee6c5557354c99",
+    "git_dirty": false,
+    "code_sha256": "ed4f7528643aaad6d7e89ee98aa90f539584646f8a633f1c33f5121124b30e45",
+    "prior_sha256": {
+      "neural_response_phase16_mouse.npz": "63e3c946476474313d066610069a07f562f71f532e15c5c2435fac81ec2003cd",
+      "omnipath_lr_mouse.tsv": "3467267f233c06e557a47d9e7051b261b8fe74bd2e8de07c3f5fdb5c75e6fd5c",
+      "p27_tcr_intracellular_mouse.npz": "b69dcf633c2ba8dc23fb12b4eb3d13ae8c0234603d71927ca0cfb04f84fdda0a",
+      "p28_fast_lig_mouse.npz": "f74baa19442eadf64077afe766c6ea0efa209345dad296d7dff4c6e5805d6b0c",
+      "p28_intra_mouse.npz": "84709c0cebf19c54fac51aceeed6c8cabc91c2e5bffe3b9a0e2aa016bf68eeec",
+      "phase28_calibration_manifest.json": "3c6ae16a3e95a3c23f983de53b080aefcd3696c5decbce7c06bb0d2fd0371dd3"
+    },
+    "tx2gene_sha256": null
+  }
+}
