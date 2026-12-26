@@ -19,7 +19,9 @@
     "GSE185214",
     "GSE255888",
     "GSE205864",
-    "GSE272885"
+    "GSE272885",
+    "GSE255002",
+    "GSE137824"
   ],
   "DEV_OPENED_NON_IMMUNE": [
     "GSE168405",
@@ -30,8 +32,5 @@
     "GSE307755",
     "GSE205864:DRG+B16"
   ],
-  "CANDIDATE_UNTOUCHED": [
-    "GSE255002",
-    "GSE137824"
-  ]
+  "CANDIDATE_UNTOUCHED": []
 }

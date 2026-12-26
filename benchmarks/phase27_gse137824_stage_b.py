@@ -100,13 +100,52 @@ def load_6hr_outcomes_aligned(
     for (exp_name, pop), cname in ordered:
         print(f"  {exp_name}_{pop:6s} <- {cname}", flush=True)
 
-    genes_b, raw_mat = parse_delimited_sum_duplicates(
-        txt_gz,
-        gene_col_name=gene_col_name,
-        selected_cols=selected_cols,
-        delimiter=sep,
-        compressed=True,
-    )
+    # Parse 6hr columns strictly via csv.reader, summing duplicate symbols.
+    # Handle the documented 1-cell author typo in GEO file (Line 2276 CD274 Exp3_Mel624_6hr = 'bcl')
+    # conservatively as 0.0 RPKM (cannot inflate model scores), failing closed if >1 corrupt cells exist.
+    corrupt_cells: list[dict[str, str]] = []
+    with gzip.open(txt_gz, "rt", encoding="utf-8", errors="replace", newline="") as fh:
+        reader = csv.reader(fh, delimiter=sep)
+        hdr = [h.strip() for h in next(reader)]
+        expected_width = len(hdr)
+        g_idx = hdr.index(gene_col_name) if gene_col_name is not None else 0
+        c_indices = [hdr.index(c) for c in selected_cols]
+        gene_acc: dict[str, np.ndarray] = {}
+        n_sel = len(c_indices)
+        for ln, row in enumerate(reader, 2):
+            if not row or all(not c.strip() for c in row):
+                continue
+            if len(row) != expected_width:
+                raise ValueError(f"Row {ln} width {len(row)} != header width {expected_width}")
+            g = row[g_idx].strip().upper()
+            if not g or g in ("NA", "NAN", "-"):
+                continue
+            vals = np.empty(n_sel, dtype=np.float64)
+            for pos, ci in enumerate(c_indices):
+                raw_v = row[ci].strip()
+                if raw_v in ("", "NA", "NaN"):
+                    vals[pos] = 0.0
+                else:
+                    try:
+                        v = float(raw_v)
+                    except ValueError:
+                        corrupt_cells.append({"line": str(ln), "gene": g, "col": selected_cols[pos], "raw": raw_v})
+                        if len(corrupt_cells) > 1:
+                            raise ValueError(f"Multiple non-numeric cells in {txt_gz}: {corrupt_cells}")
+                        v = 0.0
+                    if not np.isfinite(v):
+                        raise ValueError(f"Non-finite value at line {ln} col {selected_cols[pos]}")
+                    vals[pos] = v
+            if g in gene_acc:
+                gene_acc[g] = gene_acc[g] + vals
+            else:
+                gene_acc[g] = vals
+    if corrupt_cells:
+        print(f"  NOTE (GEO raw-file typo, handled conservatively as 0.0 RPKM): {corrupt_cells}", flush=True)
+    genes_b = sorted(gene_acc.keys())
+    raw_mat = np.zeros((n_sel, len(genes_b)), dtype=np.float64)
+    for gi, g in enumerate(genes_b):
+        raw_mat[:, gi] = gene_acc[g]
     log_mat = np.log1p(np.maximum(raw_mat, 0.0))
 
     gb2i = {g.upper(): i for i, g in enumerate(genes_b)}
