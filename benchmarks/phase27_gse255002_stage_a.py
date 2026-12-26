@@ -66,6 +66,9 @@ GSE255002_URL = (
     "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE255nnn/GSE255002/suppl/"
     "GSE255002_Appelbaum_DARIC33_JCI_TPM.csv.gz"
 )
+GSE255002_SOFT_URL = (
+    "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE255002&targ=gsm&form=text&view=brief"
+)
 RAW_DIR = REPO / "benchmarks" / "data" / "phase27_holdouts" / "raw"
 BUNDLE_DIR = REPO / "benchmarks" / "data" / "phase27_frozen"
 MANIFEST_DIR = REPO / "benchmarks" / "phase27_frozen"
@@ -171,8 +174,44 @@ def _locate_gene_col_from_header(header: list[str]) -> str | None:
     return None
 
 
-def inspect_header_and_select_baseline(csv_gz: Path) -> tuple[str | None, list[tuple[str, str]]]:
-    """Inspect ONLY the CSV header row and unambiguously match all 32 Unstimulated 24h columns."""
+def fetch_and_parse_well_map() -> tuple[Path, str, dict[str, str]]:
+    """Fetch official GEO GSM SOFT metadata (zero expression data) and map plate well -> Sample_title."""
+    soft_path, soft_sha = fetch_with_retry(
+        GSE255002_SOFT_URL,
+        RAW_DIR / "GSE255002_gsm_metadata.soft",
+    )
+    well_to_title: dict[str, str] = {}
+    cur_title: str | None = None
+    cur_well: str | None = None
+
+    def _flush() -> None:
+        nonlocal cur_title, cur_well
+        if cur_title and cur_well:
+            if cur_well in well_to_title and well_to_title[cur_well] != cur_title:
+                raise ValueError(f"Duplicate well {cur_well} in GEO metadata")
+            well_to_title[cur_well] = cur_title
+        cur_title = None
+        cur_well = None
+
+    for line in soft_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("^SAMPLE"):
+            _flush()
+        elif line.startswith("!Sample_title = "):
+            cur_title = line.split(" = ", 1)[1].strip()
+        elif line.startswith("!Sample_description = "):
+            val = line.split(" = ", 1)[1].strip()
+            if re.match(r"^[A-F](?:[1-9]|1[0-2])$", val):
+                cur_well = val
+    _flush()
+    if len(well_to_title) < 70:
+        raise ValueError(f"Expected 70 plate wells in GSE255002 GEO SOFT metadata, parsed {len(well_to_title)}")
+    return soft_path, soft_sha, well_to_title
+
+
+def inspect_header_and_select_baseline(
+    csv_gz: Path, well_to_title: dict[str, str] | None = None
+) -> tuple[str | None, list[tuple[str, str]]]:
+    """Inspect ONLY the CSV header row (plus GEO well->title map) to match the 32 Unstimulated 24h cols."""
     with gzip.open(csv_gz, "rt", encoding="utf-8", errors="replace", newline="") as fh:
         reader = csv.reader(fh)
         raw_header = next(reader, None)
@@ -189,10 +228,11 @@ def inspect_header_and_select_baseline(csv_gz: Path) -> tuple[str | None, list[t
     for col in header:
         if gene_col_name is not None and col == gene_col_name:
             continue
-        if _has_forbidden_coculture_token(col):
+        label = well_to_title.get(col, col) if well_to_title is not None else col
+        if _has_forbidden_coculture_token(label):
             rejected_cols.append(col)
             continue
-        key = _classify_baseline_column(col)
+        key = _classify_baseline_column(label)
         if key is not None:
             by_unit.setdefault(key, []).append(col)
 
@@ -291,7 +331,8 @@ def main() -> None:
     csv_gz, raw_sha = fetch_with_retry(GSE255002_URL, raw_dest)
     print(f"Fetched {csv_gz.name} sha256={raw_sha} bytes={csv_gz.stat().st_size}", flush=True)
 
-    gene_col_name, ordered_pairs = inspect_header_and_select_baseline(csv_gz)
+    _, soft_sha, well_to_title = fetch_and_parse_well_map()
+    gene_col_name, ordered_pairs = inspect_header_and_select_baseline(csv_gz, well_to_title=well_to_title)
     selected_cols = [col for _, col in ordered_pairs]
     genes, raw_mat = parse_delimited_sum_duplicates(
         csv_gz,
@@ -394,6 +435,7 @@ def main() -> None:
         "prereg_doc": "benchmarks/PHASE27_PREREG.md",
         "raw_url": GSE255002_URL,
         "raw_sha256": raw_sha,
+        "soft_metadata_sha256": soft_sha,
         "provenance": provenance,
         "gene_col_name": gene_col_name,
         "stage_a_input_columns": {ukey: col for ukey, col in ordered_pairs},

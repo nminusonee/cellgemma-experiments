@@ -68,7 +68,8 @@ def load_6hr_outcomes_aligned(
         cl = col.lower()
         if re.search(r"0[._-]?hr", cl):
             continue
-        m = re.match(r"^(Exp[123])[._-]+(Mel624|Tcell)[._-]+6[._-]?hr$", col, flags=re.IGNORECASE)
+        # Note: author's TSV header names Exp1 Mel624 6h column 'Exp1_Mel624_5_hr_star.genome.sorted'
+        m = re.match(r"^(Exp[123])[._-]+(Mel624|Tcell)[._-]+(?:5|6)[._-]?hr(?:$|[^0-9])", col, flags=re.IGNORECASE)
         if m:
             exp_canon = f"Exp{m.group(1)[3:]}"
             pop_canon = "Mel624" if m.group(2).lower() == "mel624" else "Tcell"

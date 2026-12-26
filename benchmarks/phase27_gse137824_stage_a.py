@@ -86,6 +86,7 @@ GENE_HEADER_CANDIDATES = frozenset(
         "",
         "gene",
         "gene_symbol",
+        "gene symbol",
         "genesymbol",
         "gene_name",
         "symbol",
@@ -132,10 +133,10 @@ def inspect_header_and_select_0hr(txt_gz: Path) -> tuple[str, str | None, list[t
         if gene_col_name is not None and col == gene_col_name:
             continue
         cl = col.lower()
-        if re.search(r"6[._-]?hr", cl):
+        if re.search(r"(?:5|6)[._-]?hr", cl):
             rejected_cols.append(col)
             continue
-        m = re.match(r"^(Exp[123])[._-]+(Mel624|Tcell)[._-]+0[._-]?hr$", col, flags=re.IGNORECASE)
+        m = re.match(r"^(Exp[123])[._-]+(Mel624|Tcell)[._-]+0[._-]?hr(?:$|[^0-9])", col, flags=re.IGNORECASE)
         if m:
             exp_canon = f"Exp{m.group(1)[3:]}"
             pop_canon = "Mel624" if m.group(2).lower() == "mel624" else "Tcell"

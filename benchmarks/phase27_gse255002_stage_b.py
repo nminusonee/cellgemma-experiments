@@ -42,6 +42,7 @@ from benchmarks.phase27_gse255002_stage_a import (
     DONORS,
     DRUGS,
     LINEAGES,
+    fetch_and_parse_well_map,
     make_unit_key,
 )
 from benchmarks.stage_io import (
@@ -105,6 +106,7 @@ def load_outcomes_aligned(
     genes: list[str],
     gene_col_name: str | None,
     stage_a_cols: set[str],
+    well_to_title: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], np.ndarray]:
     """Load ONLY the 38 co-culture outcome columns aligned to Stage-A gene order (log1p TPM)."""
     with gzip.open(csv_gz, "rt", encoding="utf-8", errors="replace", newline="") as fh:
@@ -117,7 +119,8 @@ def load_outcomes_aligned(
     for col in header:
         if gene_col_name is not None and col == gene_col_name:
             continue
-        cls = _classify_outcome_column(col)
+        label = well_to_title.get(col, col) if well_to_title is not None else col
+        cls = _classify_outcome_column(label)
         if cls is not None:
             by_key.setdefault(cls, []).append(col)
 
@@ -207,7 +210,10 @@ def main() -> None:
     stage_a_cols = set(manifest["stage_a_input_columns"].values())
 
     # 2. Load ONLY the 38 co-culture outcome columns aligned to Stage-A gene order
-    outcomes = load_outcomes_aligned(RAW_CSV, genes, gene_col_name, stage_a_cols)
+    _, soft_sha, well_to_title = fetch_and_parse_well_map()
+    if "soft_metadata_sha256" in manifest and soft_sha != manifest["soft_metadata_sha256"]:
+        raise RuntimeError("GSE255002 GEO SOFT metadata SHA-256 mismatch vs Stage-A manifest!")
+    outcomes = load_outcomes_aligned(RAW_CSV, genes, gene_col_name, stage_a_cols, well_to_title=well_to_title)
 
     reveal: dict[str, Any] = {
         "phase": "27",
