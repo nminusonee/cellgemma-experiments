@@ -701,7 +701,12 @@ class CytoSigPriors:
 
             autocrine_mode_val: str | None = None
             if "autocrine_mode" in data:
-                am_str = str(np.asarray(data["autocrine_mode"]).reshape(-1)[0].item()).strip()
+                am_arr = np.asarray(data["autocrine_mode"]).reshape(-1)
+                if am_arr.size != 1:
+                    raise ValueError(
+                        f"autocrine_mode in {npz_path} must be scalar (size 1), got size {am_arr.size}"
+                    )
+                am_str = str(am_arr[0].item()).strip()
                 if am_str not in ("legacy_post_sat", "excess_first", "delta_occ"):
                     raise ValueError(f"Invalid autocrine_mode={am_str!r} in {npz_path}")
                 autocrine_mode_val = am_str
@@ -2362,6 +2367,10 @@ class PairwiseCytoSigOperator:
                     sub.update(int(x) for x in self.priors.checkpoint_lig_gene_idx.tolist())
             if float(self.priors.synapse_adh_scale) > 0.0 and self.priors.synapse_adh_gene_idx is not None:
                 sub.update(int(x) for x in self.priors.synapse_adh_gene_idx.tolist())
+        if self.priors.neural_weights is not None and float(self.priors.neural_scale) > 0.0:
+            st_idx = self.priors.neural_weights.get("state_gene_idx")
+            if st_idx is not None:
+                sub.update(int(x) for x in np.asarray(st_idx).tolist() if int(x) >= 0)
         return np.asarray(sorted(sub), dtype=np.int64)
 
     def analyze_coupled_stability(

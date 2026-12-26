@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import http.client
 import os
 import time
 import urllib.error
@@ -80,13 +81,16 @@ def fetch_idempotent(
     timeout: int = 90,
 ) -> tuple[Path, str]:
     """Idempotently download a prior artifact with retry/backoff, SHA-256 verification, and atomic replace."""
+    if max_retries < 1:
+        raise ValueError(f"max_retries must be >= 1, got {max_retries}")
+    if timeout <= 0:
+        raise ValueError(f"timeout must be > 0, got {timeout}")
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         digest = sha256_file(dest)
         if expected_sha256 is None or digest.lower() == expected_sha256.strip().lower():
             return dest, digest
-        dest.unlink()
 
     last_err: Exception | None = None
     for attempt in range(max_retries):
@@ -103,7 +107,13 @@ def fetch_idempotent(
                 )
             os.replace(part, dest)
             return dest, digest
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+        except (
+            urllib.error.URLError,
+            http.client.HTTPException,
+            TimeoutError,
+            OSError,
+            ValueError,
+        ) as exc:
             last_err = exc
             if attempt + 1 < max_retries and not isinstance(exc, ValueError):
                 time.sleep(2.0 ** attempt)

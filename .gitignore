@@ -2,7 +2,16 @@ __pycache__/
 *.pyc
 *.pyo
 .DS_Store
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+.modal.toml
+*.pem
+*.key
+.venv/
+venv/
 benchmarks/data/
 benchmarks/phase24_frozen/*.npz
-
 benchmarks/phase25_frozen/*.npz

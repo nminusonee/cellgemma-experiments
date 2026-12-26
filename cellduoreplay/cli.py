@@ -92,8 +92,8 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> Path:
 
 def _open_text_maybe_gz(path: Path):
     if path.suffix.lower() == ".gz":
-        return gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="")
-    return path.open("r", encoding="utf-8", errors="replace", newline="")
+        return gzip.open(path, "rt", encoding="utf-8-sig", errors="replace", newline="")
+    return path.open("r", encoding="utf-8-sig", errors="replace", newline="")
 
 
 def _detect_delimiter(path: Path) -> str:
@@ -187,16 +187,21 @@ def _geom_gate(
     marker_genes: Sequence[str],
     *,
     floor: float = 0.25,
-    scale: float = 1.0,
+    scale: float = 0.5,
+    min_present: int = 1,
 ) -> float:
     idx = [g2i[g] for g in marker_genes if g in g2i]
-    if not idx:
+    if len(idx) < int(min_present):
         return 0.0
-    vals = np.maximum(x[idx] - float(floor), 0.0)
+    pos = np.maximum(x, 0.0)
+    s_rms = max(float(np.sqrt(np.mean(pos * pos))) if pos.size else 0.0, 1e-6)
+    vals = np.maximum(pos[idx] / s_rms - float(floor), 0.0)
     if float(np.min(vals)) <= 0.0:
         return 0.0
     gm = float(np.exp(np.mean(np.log(vals))))
-    return float(gm / (gm + float(scale)))
+    gm2 = gm * gm
+    km2 = float(scale) * float(scale)
+    return float(gm2 / (km2 + gm2))
 
 
 def _rank_genes(
@@ -411,10 +416,12 @@ def run_triage(
     alt_checkpoint_blockade: float | None = None,
 ) -> dict[str, Any]:
     """Run paired two-way / one-way / cb_only triage using a single-file v1 bundle."""
-    if hours <= 0.0:
-        raise ValueError(f"hours must be > 0, got {hours}")
+    if not np.isfinite(hours) or hours <= 0.0:
+        raise ValueError(f"hours must be finite and > 0, got {hours}")
     if steps < 1:
         raise ValueError(f"steps must be >= 1, got {steps}")
+    if top_k < 1:
+        raise ValueError(f"top_k must be >= 1, got {top_k}")
     if not (0.0 <= cognate <= 1.0):
         raise ValueError(f"cognate must be in [0, 1], got {cognate}")
     if not (0.0 <= checkpoint_blockade <= 1.0):
