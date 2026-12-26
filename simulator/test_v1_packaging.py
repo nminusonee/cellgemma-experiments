@@ -320,6 +320,143 @@ class TestV1Packaging(unittest.TestCase):
                         expected_sha256="0" * 64,
                     )
 
+    def test_phase28_twoway_bundle_cli_flags_and_scope_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = _write_synthetic_v1_sources(root)
+            fast_npz = root / "p28_fast_synth.npz"
+            np.savez_compressed(
+                fast_npz,
+                genes=np.asarray(["IFNG", "TNF"], dtype=str),
+                weights=np.asarray([0.8, 0.6], dtype=np.float64),
+                s_R=np.asarray(1.5, dtype=np.float64),
+            )
+            bundle = root / "cellreplay_v1_human_p28.npz"
+            meta = build_v1_bundle(
+                species="human",
+                p16_npz=src["p16_npz"],
+                omnipath_lr_tsv=src["lr_tsv"],
+                synapse_npz=src["syn_npz"],
+                synapse_fast_npz=fast_npz,
+                progeny_tsv=src["progeny_tsv"],
+                out_path=bundle,
+                c_syn=8.0,
+                c_fast=3.0,
+                fast_rate_mult=6.0,
+                gamma_syn=3,
+                checkpoint_scale=2.0,
+                adhesion_scale=0.25,
+                autocrine_mode="delta_occ",
+            )
+            self.assertEqual(meta["autocrine_mode"], "delta_occ")
+            self.assertEqual(meta["n_fast_synapse_genes"], 2)
+            self.assertAlmostEqual(meta["fast_rate_mult"], 6.0)
+            self.assertAlmostEqual(meta["adhesion_scale"], 0.25)
+
+            genes = list(src["genes"]) + ["PDCD1", "CD274", "PDCD1LG2", "ICAM1"] + [
+                f"BG{i}" for i in range(60)
+            ]
+            eff_prof = {
+                g: (
+                    3.0
+                    if g in ("CD3D", "CD3E", "CD3G", "CD247", "IFNGR1", "TNFRSF1A", "PDCD1")
+                    else (0.1 if not g.startswith("BG") else 0.0)
+                )
+                for g in genes
+            }
+            tgt_prof = {
+                g: (
+                    3.5
+                    if g in ("B2M", "HLA-A", "HLA-B", "HLA-C", "TAPBP", "IFNGR1", "TNFRSF1A", "CD274", "ICAM1")
+                    else (0.1 if not g.startswith("BG") else 0.0)
+                )
+                for g in genes
+            }
+
+            # Acute 6h run: zero scope warnings, strong Q4 target feedback, checkpoint blockade contrast
+            rep_6h = run_triage(
+                bundle_path=bundle,
+                effector_profile=eff_prof,
+                target_profile=tgt_prof,
+                hours=6.0,
+                checkpoint_blockade=1.0,
+                alt_checkpoint_blockade=0.0,
+            )
+            self.assertEqual(rep_6h["warnings"], [])
+            self.assertEqual(rep_6h["config"]["autocrine_mode"], "delta_occ")
+            self.assertGreater(rep_6h["target"]["q4_feedback_max_abs"], 1e-4)
+            self.assertGreater(rep_6h["target"]["q4_feedback_genes"]["n_nonzero_up"], 0)
+            self.assertIn("q3_contrast", rep_6h)
+            q3_eff_top = {r["gene"]: r["delta"] for r in rep_6h["q3_contrast"]["effector_ddx_genes"]["top_up"]}
+            self.assertIn("IFNG", q3_eff_top)
+            self.assertGreater(q3_eff_top["IFNG"], 0.0)
+
+            # Chronic 168h run: must emit scope warning and contract under target_replenished=False
+            eff_csv = root / "eff_p28.csv"
+            tgt_csv = root / "tgt_p28.csv"
+            eff_csv.write_text(
+                "gene,expr\n" + "\n".join(f"{g},{v}" for g, v in eff_prof.items()) + "\n",
+                encoding="utf-8",
+            )
+            tgt_csv.write_text(
+                "gene,expr\n" + "\n".join(f"{g},{v}" for g, v in tgt_prof.items()) + "\n",
+                encoding="utf-8",
+            )
+            out_rep = root / "triage_168h_rep.json"
+            out_clr = root / "triage_168h_clr.json"
+            self.assertEqual(
+                cli_main(
+                    [
+                        "triage",
+                        "--bundle",
+                        str(bundle),
+                        "--effector-csv",
+                        str(eff_csv),
+                        "--target-csv",
+                        str(tgt_csv),
+                        "--hours",
+                        "168",
+                        "--checkpoint-blockade",
+                        "1.0",
+                        "--target-replenished",
+                        "--out-json",
+                        str(out_rep),
+                    ]
+                ),
+                0,
+            )
+            self.assertEqual(
+                cli_main(
+                    [
+                        "triage",
+                        "--bundle",
+                        str(bundle),
+                        "--effector-csv",
+                        str(eff_csv),
+                        "--target-csv",
+                        str(tgt_csv),
+                        "--hours",
+                        "168",
+                        "--checkpoint-blockade",
+                        "1.0",
+                        "--no-target-replenished",
+                        "--out-json",
+                        str(out_clr),
+                    ]
+                ),
+                0,
+            )
+            j_rep = json.loads(out_rep.read_text(encoding="utf-8"))
+            j_clr = json.loads(out_clr.read_text(encoding="utf-8"))
+            self.assertEqual(len(j_rep["warnings"]), 1)
+            self.assertEqual(len(j_clr["warnings"]), 1)
+            self.assertIn("6h-72h", j_clr["warnings"][0])
+            self.assertTrue(j_rep["config"]["target_replenished"])
+            self.assertFalse(j_clr["config"]["target_replenished"])
+            ifng_rep = {r["gene"]: r["delta"] for r in j_rep["effector"]["q1_genes"]["top_up"]}["IFNG"]
+            ifng_clr = {r["gene"]: r["delta"] for r in j_clr["effector"]["q1_genes"]["top_up"]}.get("IFNG", 0.0)
+            self.assertLess(ifng_clr, ifng_rep)
+
 
 if __name__ == "__main__":
     unittest.main()

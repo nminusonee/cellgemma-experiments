@@ -24,6 +24,10 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 from cellreplay.bundle import (
+    ADHESION_TARGET_GENES,
+    CHECKPOINT_LIG_GENES,
+    CHECKPOINT_REC_GENES,
+    DEFAULT_AUTOCRINE_MODE,
     DEFAULT_TCR_FLOOR,
     DEFAULT_TGT_FLOOR,
     MHC_I_TARGET_GENES,
@@ -39,6 +43,7 @@ from simulator.pairwise_cytosig import EdgeContext
 
 ZERO_SNAP_EPS: float = 1e-6
 TAU_HOURS: float = 24.0
+ACUTE_SCOPE_MAX_HOURS: float = 72.0
 
 TCELL_EFFECTOR_GENES: tuple[str, ...] = (
     "IFNG",
@@ -287,6 +292,8 @@ def _run_pair(
     rate: float,
     steps: int,
     cognate: float,
+    checkpoint_blockade: float = 0.0,
+    target_replenished: bool = True,
 ) -> dict[str, Any]:
     states = np.stack([x_eff, x_tgt], axis=0)
     adj_two = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.float64)
@@ -297,16 +304,21 @@ def _run_pair(
         contact=ones2,
         soluble=ones2,
         cognate=np.array([[0.0, cognate], [cognate, 0.0]], dtype=np.float64),
+        checkpoint_blockade=np.array(
+            [[0.0, checkpoint_blockade], [checkpoint_blockade, 0.0]], dtype=np.float64
+        ),
     )
     ec_one_eff = EdgeContext(
         contact=ones2,
         soluble=ones2,
         cognate=np.array([[0.0, cognate], [0.0, 0.0]], dtype=np.float64),
+        checkpoint_blockade=np.array([[0.0, checkpoint_blockade], [0.0, 0.0]], dtype=np.float64),
     )
     ec_one_tgt = EdgeContext(
         contact=ones2,
         soluble=ones2,
         cognate=np.array([[0.0, 0.0], [cognate, 0.0]], dtype=np.float64),
+        checkpoint_blockade=np.array([[0.0, 0.0], [checkpoint_blockade, 0.0]], dtype=np.float64),
     )
 
     pred_two = op_model.rollout(
@@ -317,6 +329,7 @@ def _run_pair(
         homeostatic_targets=states,
         relaxation_rate=rate,
         edge_context=ec_two,
+        target_replenished=target_replenished,
     )
     pred_one_eff = op_model.rollout(
         states,
@@ -326,6 +339,7 @@ def _run_pair(
         homeostatic_targets=states,
         relaxation_rate=rate,
         edge_context=ec_one_eff,
+        target_replenished=target_replenished,
     )[0]
     pred_one_tgt = op_model.rollout(
         states,
@@ -335,6 +349,7 @@ def _run_pair(
         homeostatic_targets=states,
         relaxation_rate=rate,
         edge_context=ec_one_tgt,
+        target_replenished=target_replenished,
     )[1]
     pred_cb = op_cb.rollout(
         states,
@@ -386,11 +401,14 @@ def run_triage(
     hours: float = 24.0,
     steps: int = 4,
     cognate: float = 1.0,
+    checkpoint_blockade: float = 0.0,
+    target_replenished: bool = True,
     top_k: int = 20,
     enable_synapse: bool = True,
     allow_partial_tcr: bool = False,
     alt_target_profile: Mapping[str, float] | None = None,
     alt_cognate: float | None = None,
+    alt_checkpoint_blockade: float | None = None,
 ) -> dict[str, Any]:
     """Run paired two-way / one-way / cb_only triage using a single-file v1 bundle."""
     if hours <= 0.0:
@@ -399,6 +417,10 @@ def run_triage(
         raise ValueError(f"steps must be >= 1, got {steps}")
     if not (0.0 <= cognate <= 1.0):
         raise ValueError(f"cognate must be in [0, 1], got {cognate}")
+    if not (0.0 <= checkpoint_blockade <= 1.0):
+        raise ValueError(
+            f"checkpoint_blockade must be in [0, 1], got {checkpoint_blockade}"
+        )
 
     with np.load(bundle_path, allow_pickle=False) as z:
         species = str(z["species"].item()) if "species" in z else "human"
@@ -420,12 +442,35 @@ def run_triage(
         bundle_path,
         enable_synapse=enable_synapse,
         allow_partial_tcr_subunits=allow_partial_tcr,
+        target_replenished=target_replenished,
     )
     progeny = load_progeny_from_bundle(bundle_path)
     rate = float(hours / TAU_HOURS)
 
+    warnings_list: list[str] = []
+    if hours > ACUTE_SCOPE_MAX_HOURS:
+        mode_note = (
+            "target_replenished=True (sustained-antigen assumption; pass --no-target-replenished "
+            "to model single-challenge target clearance contraction)"
+            if target_replenished
+            else "target_replenished=False (single-challenge viability contraction enabled)"
+        )
+        warnings_list.append(
+            f"Requested horizon hours={hours:.1f}h exceeds the validated active co-culture "
+            f"scope (6h-72h). Treat >72h forecasts as exploratory chronic/post-clearance "
+            f"extrapolation ({mode_note})."
+        )
+
     primary = _run_pair(
-        op_model, op_cb, x_eff, x_tgt, rate=rate, steps=steps, cognate=cognate
+        op_model,
+        op_cb,
+        x_eff,
+        x_tgt,
+        rate=rate,
+        steps=steps,
+        cognate=cognate,
+        checkpoint_blockade=checkpoint_blockade,
+        target_replenished=target_replenished,
     )
 
     mhc_genes = MHC_I_TARGET_GENES.get(species, MHC_I_TARGET_GENES["human"])
@@ -437,6 +482,7 @@ def run_triage(
         "target_g_tgt": _geom_gate(x_tgt, g2i, mhc_genes, floor=tgt_floor),
     }
 
+    q4_top_k = min(int(top_k), 10)
     result: dict[str, Any] = {
         "bundle": {
             "name": Path(bundle_path).name,
@@ -450,9 +496,13 @@ def run_triage(
             "rate": rate,
             "steps": int(steps),
             "cognate": float(cognate),
+            "checkpoint_blockade": float(checkpoint_blockade),
+            "target_replenished": bool(target_replenished),
+            "autocrine_mode": str(op_model.config.autocrine_mode),
             "enable_synapse": bool(enable_synapse),
             "top_k": int(top_k),
         },
+        "warnings": warnings_list,
         "safety": {
             "gating": gating,
             "stability": primary["stability"],
@@ -461,15 +511,21 @@ def run_triage(
             "q1_genes": _rank_genes(common_genes, primary["sig_d_eff"], top_k=top_k),
             "q2_pathways": _score_pathways(common_genes, primary["sig_d_eff"], progeny),
             "q4_feedback_max_abs": float(np.max(np.abs(primary["feedback_d_eff"]))),
+            "q4_feedback_genes": _rank_genes(common_genes, primary["feedback_d_eff"], top_k=q4_top_k),
         },
         "target": {
             "q1_genes": _rank_genes(common_genes, primary["sig_d_tgt"], top_k=top_k),
             "q2_pathways": _score_pathways(common_genes, primary["sig_d_tgt"], progeny),
             "q4_feedback_max_abs": float(np.max(np.abs(primary["feedback_d_tgt"]))),
+            "q4_feedback_genes": _rank_genes(common_genes, primary["feedback_d_tgt"], top_k=q4_top_k),
         },
     }
 
-    if alt_target_profile is not None or alt_cognate is not None:
+    if (
+        alt_target_profile is not None
+        or alt_cognate is not None
+        or alt_checkpoint_blockade is not None
+    ):
         x_alt = (
             np.array([alt_target_profile[g] for g in common_genes], dtype=np.float64)
             if alt_target_profile is not None
@@ -478,11 +534,29 @@ def run_triage(
         c_alt = float(alt_cognate) if alt_cognate is not None else float(cognate)
         if not (0.0 <= c_alt <= 1.0):
             raise ValueError(f"alt_cognate must be in [0, 1], got {c_alt}")
-        alt = _run_pair(op_model, op_cb, x_eff, x_alt, rate=rate, steps=steps, cognate=c_alt)
+        cb_alt = (
+            float(alt_checkpoint_blockade)
+            if alt_checkpoint_blockade is not None
+            else float(checkpoint_blockade)
+        )
+        if not (0.0 <= cb_alt <= 1.0):
+            raise ValueError(f"alt_checkpoint_blockade must be in [0, 1], got {cb_alt}")
+        alt = _run_pair(
+            op_model,
+            op_cb,
+            x_eff,
+            x_alt,
+            rate=rate,
+            steps=steps,
+            cognate=c_alt,
+            checkpoint_blockade=cb_alt,
+            target_replenished=target_replenished,
+        )
         ddx_eff = primary["sig_d_eff"] - alt["sig_d_eff"]
         ddx_tgt = primary["sig_d_tgt"] - alt["sig_d_tgt"]
         result["q3_contrast"] = {
             "alt_cognate": c_alt,
+            "alt_checkpoint_blockade": cb_alt,
             "alt_target_provided": alt_target_profile is not None,
             "alt_stability": alt["stability"],
             "effector_ddx_genes": _rank_genes(common_genes, ddx_eff, top_k=top_k),
@@ -502,12 +576,15 @@ def _format_triage_summary(report: Mapping[str, Any]) -> str:
     st = saf["stability"]
     lines = [
         f"CellReplay Triage ({b['version']} / {b['species']} | {cfg['n_common_genes']} genes | "
-        f"{cfg['hours']:.1f}h, steps={cfg['steps']}, cognate={cfg['cognate']:.2f})",
+        f"{cfg['hours']:.1f}h, steps={cfg['steps']}, cognate={cfg['cognate']:.2f}, "
+        f"chk_blk={cfg['checkpoint_blockade']:.2f}, replenished={cfg['target_replenished']})",
         f"  Gating    : effector g_eff={g['effector_g_eff']:.3f}, target g_tgt={g['target_g_tgt']:.3f} "
         f"(target g_eff={g['target_g_eff']:.3f})",
         f"  Stability : contractive={st['contractive']} | max_rho_off={st['max_rho_off']:.5f} "
         f"| max_real_eig={st['max_real_eig_total']:+.3e}",
     ]
+    for w in report.get("warnings", ()):
+        lines.append(f"  WARNING   : {w}")
     for side in ("effector", "target"):
         sec = report[side]
         up = ", ".join(f"{r['gene']}({r['delta']:+.3f})" for r in sec["q1_genes"]["top_up"][:8])
@@ -516,13 +593,18 @@ def _format_triage_summary(report: Mapping[str, Any]) -> str:
             for r in sec["q2_pathways"]["progeny"][:5]
             if abs(r["score"]) > 0.0
         )
+        q4_comb = sorted(
+            sec["q4_feedback_genes"]["top_up"] + sec["q4_feedback_genes"]["top_down"],
+            key=lambda r: (-abs(r["delta"]), r["gene"]),
+        )[:5]
+        q4_top = ", ".join(f"{r['gene']}({r['delta']:+.3f})" for r in q4_comb)
         eff_mod = sec["q2_pathways"]["tcr_effector"]["mean_delta"]
         lines.append(
             f"  [{side.upper()}] Q1 top-up: {up or '(none)'}"
         )
         lines.append(
             f"  [{side.upper()}] Q2 PROGENy: {top_pw or '(zero)'} | TCR_Effector={eff_mod:+.4f} "
-            f"| Q4 feedback_max={sec['q4_feedback_max_abs']:.4f}"
+            f"| Q4 feedback_max={sec['q4_feedback_max_abs']:.4f} ({q4_top or 'none'})"
         )
     if "q3_contrast" in report:
         q3 = report["q3_contrast"]
@@ -565,6 +647,12 @@ def _cmd_fetch_priors(args: argparse.Namespace) -> int:
             c_syn=args.c_syn,
             gamma_syn=args.gamma_syn,
             tgt_floor=args.tgt_floor,
+            synapse_fast_npz=Path(args.synapse_fast_npz) if args.synapse_fast_npz is not None else None,
+            c_fast=args.c_fast,
+            fast_rate_mult=args.fast_rate_mult,
+            checkpoint_scale=args.checkpoint_scale,
+            adhesion_scale=args.adhesion_scale,
+            autocrine_mode=args.autocrine_mode,
         )
         summary["bundle"] = info
 
@@ -601,11 +689,14 @@ def _cmd_triage(args: argparse.Namespace) -> int:
         hours=args.hours,
         steps=args.steps,
         cognate=args.cognate,
+        checkpoint_blockade=args.checkpoint_blockade,
+        target_replenished=args.target_replenished,
         top_k=args.top_k,
         enable_synapse=not args.no_synapse,
         allow_partial_tcr=args.allow_partial_tcr,
         alt_target_profile=alt_prof,
         alt_cognate=args.alt_cognate,
+        alt_checkpoint_blockade=args.alt_checkpoint_blockade,
     )
     if args.out_json is not None:
         _atomic_write_json(Path(args.out_json), report)
@@ -631,9 +722,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_fetch.add_argument("--bundle-out", type=Path, default=None)
     p_fetch.add_argument("--p16-npz", type=Path, default=None)
     p_fetch.add_argument("--synapse-npz", type=Path, default=None)
-    p_fetch.add_argument("--c-syn", type=float, default=10.0)
+    p_fetch.add_argument("--synapse-fast-npz", type=Path, default=None)
+    p_fetch.add_argument("--c-syn", type=float, default=8.0)
+    p_fetch.add_argument("--c-fast", type=float, default=3.0)
+    p_fetch.add_argument("--fast-rate-mult", type=float, default=6.0)
     p_fetch.add_argument("--gamma-syn", type=int, default=3)
     p_fetch.add_argument("--tgt-floor", type=float, default=DEFAULT_TGT_FLOOR)
+    p_fetch.add_argument("--checkpoint-scale", type=float, default=0.0)
+    p_fetch.add_argument("--adhesion-scale", type=float, default=0.25)
+    p_fetch.add_argument(
+        "--autocrine-mode",
+        choices=("delta_occ", "excess_first", "legacy_post_sat"),
+        default=DEFAULT_AUTOCRINE_MODE,
+    )
     p_fetch.set_defaults(func=_cmd_fetch_priors)
 
     p_tri = sub.add_parser(
@@ -650,12 +751,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_tri.add_argument("--hours", type=float, default=24.0)
     p_tri.add_argument("--steps", type=int, default=4)
     p_tri.add_argument("--cognate", type=float, default=1.0)
+    p_tri.add_argument("--checkpoint-blockade", type=float, default=0.0)
+    p_tri.add_argument(
+        "--target-replenished",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Assume sustained target antigen availability (use --no-target-replenished for >72h clearance contraction).",
+    )
     p_tri.add_argument("--top-k", type=int, default=20)
     p_tri.add_argument("--no-synapse", action="store_true")
     p_tri.add_argument("--allow-partial-tcr", action="store_true")
     p_tri.add_argument("--alt-target-csv", type=Path, default=None)
     p_tri.add_argument("--alt-target-col", type=str, default=None)
     p_tri.add_argument("--alt-cognate", type=float, default=None)
+    p_tri.add_argument("--alt-checkpoint-blockade", type=float, default=None)
     p_tri.add_argument("--out-json", type=Path, default=None)
     p_tri.set_defaults(func=_cmd_triage)
 

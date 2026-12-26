@@ -1,0 +1,62 @@
+{
+  "bundle_format": "cellreplay_v1",
+  "bundles": {
+    "human": {
+      "adhesion_floor": 0.25,
+      "adhesion_scale": 0.25,
+      "autocrine_mode": "delta_occ",
+      "bundle": "cellreplay_v1_human.npz",
+      "bundle_version": "cellreplay_v1",
+      "c_fast": 3.0,
+      "c_syn": 8.0,
+      "checkpoint_floor": 0.25,
+      "checkpoint_km": 0.5,
+      "checkpoint_scale": 0.0,
+      "fast_rate_mult": 6.0,
+      "gamma_syn": 3,
+      "n_cytokines": 59,
+      "n_fast_synapse_genes": 22,
+      "n_genes": 22346,
+      "n_progeny_pathways": 14,
+      "n_synapse_genes": 200,
+      "sha256": "d34071152b3b2ae2ad64c4018db3086c0c891814c61d420938d2cfbba6e1ed5b",
+      "species": "human",
+      "synapse_fast_scale": 2.650787605433064,
+      "synapse_scale": 7.068766947821504,
+      "tgt_floor": 0.25,
+      "use_gene_confidence": false
+    },
+    "mouse": {
+      "adhesion_floor": 0.25,
+      "adhesion_scale": 0.25,
+      "autocrine_mode": "delta_occ",
+      "bundle": "cellreplay_v1_mouse.npz",
+      "bundle_version": "cellreplay_v1",
+      "c_fast": 3.0,
+      "c_syn": 8.0,
+      "checkpoint_floor": 0.25,
+      "checkpoint_km": 0.5,
+      "checkpoint_scale": 0.0,
+      "fast_rate_mult": 6.0,
+      "gamma_syn": 3,
+      "n_cytokines": 59,
+      "n_fast_synapse_genes": 22,
+      "n_genes": 22435,
+      "n_progeny_pathways": 14,
+      "n_synapse_genes": 196,
+      "sha256": "02e67842715f29f0628f4ef058b8882a93d56fc1f58efbd5482bb504e788e339",
+      "species": "mouse",
+      "synapse_fast_scale": 2.6838094942520816,
+      "synapse_scale": 7.156825318005551,
+      "tgt_floor": 0.25,
+      "use_gene_confidence": false
+    }
+  },
+  "calibration_manifest": "benchmarks/phase28_frozen/phase28_calibration_manifest.json",
+  "prospective_manifests": {
+    "GSE154040": "benchmarks/phase28_frozen/gse154040_stage_a_manifest.json",
+    "GSE215803": "benchmarks/phase28_frozen/gse215803_stage_a_manifest.json"
+  },
+  "synapse_program": "p28_twoway",
+  "version": "1.0.0"
+}

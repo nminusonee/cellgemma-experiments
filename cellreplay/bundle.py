@@ -3,7 +3,10 @@
 Embeds:
   - Phase 16 calibrated CytoSig + neural residual + ligand_km + competition_power + pathway_competence
   - OmniPath L-R edges (by gene symbol, eliminating external TSV dependency at runtime)
-  - Phase 27 calibrated cognate TCR synapse program (MHC-I target gate floor=0.25, decoupled confidence)
+  - Phase 28 bidirectional two-way synapse priors (`delta_occ` Michaelis-Menten autocrine
+    occupancy difference, decoupled fast secreted effector channel, intracellular TCR program,
+    floor-protected MHC-I target gate, bounded ICAM1 adhesion reinforcement, and optional
+    PD-1/PD-L1 checkpoint brake hooks)
   - 14-pathway OmniPath PROGENy gene weights (top-100 genes per pathway)
 
 Zero hardcoded local paths; atomic file replacement; SHA-256 verification.
@@ -34,8 +37,15 @@ MHC_I_TARGET_GENES: dict[str, tuple[str, ...]] = {
     "human": ("B2M", "HLA-A", "HLA-B", "HLA-C", "TAPBP"),
     "mouse": ("B2M", "H2-K1", "H2-D1", "TAPBP"),
 }
+CHECKPOINT_REC_GENES: tuple[str, ...] = ("PDCD1",)
+CHECKPOINT_LIG_GENES: tuple[str, ...] = ("CD274", "PDCD1LG2")
+ADHESION_TARGET_GENES: tuple[str, ...] = ("ICAM1",)
 DEFAULT_TCR_FLOOR: float = 0.25
 DEFAULT_TGT_FLOOR: float = 0.25
+DEFAULT_CHECKPOINT_KM: float = 0.5
+DEFAULT_CHECKPOINT_FLOOR: float = 0.25
+DEFAULT_ADHESION_FLOOR: float = 0.25
+DEFAULT_AUTOCRINE_MODE: str = "delta_occ"
 
 # Public OmniPath REST API endpoints for idempotent prior fetching
 OMNIPATH_URLS: dict[str, str] = {
@@ -178,16 +188,27 @@ def build_v1_bundle(
     synapse_npz: Path,
     progeny_tsv: Path,
     out_path: Path,
-    c_syn: float = 10.0,
+    c_syn: float = 8.0,
     gamma_syn: int = 3,
     basal_attenuation: float = 0.017,
     tgt_floor: float = DEFAULT_TGT_FLOOR,
     use_gene_confidence: bool = False,
+    synapse_fast_npz: Path | None = None,
+    c_fast: float = 0.0,
+    fast_rate_mult: float = 1.0,
+    checkpoint_scale: float = 0.0,
+    checkpoint_km: float = DEFAULT_CHECKPOINT_KM,
+    checkpoint_floor: float = DEFAULT_CHECKPOINT_FLOOR,
+    adhesion_scale: float = 0.0,
+    adhesion_floor: float = DEFAULT_ADHESION_FLOOR,
+    autocrine_mode: str = DEFAULT_AUTOCRINE_MODE,
 ) -> dict[str, Any]:
     """Assemble a self-contained single-file `cellreplay_v1_{species}.npz` prior bundle."""
     sp = species.strip().lower()
     if sp not in ("human", "mouse"):
         raise ValueError(f"Unsupported species {species!r}; expected 'human' or 'mouse'")
+    if autocrine_mode not in ("legacy_post_sat", "excess_first", "delta_occ"):
+        raise ValueError(f"Unsupported autocrine_mode {autocrine_mode!r}")
 
     with np.load(p16_npz, allow_pickle=False) as z:
         base_genes = [str(g).strip().upper() for g in z["genes"]]
@@ -196,13 +217,27 @@ def build_v1_bundle(
         syn_weights = np.asarray(zs["weights"], dtype=np.float64)
         s_R = float(np.asarray(zs["s_R"], dtype=np.float64).reshape(-1)[0].item())
 
-    # Union base genes with synapse + gate markers so every calibrated weight is embedded
+    fast_genes: list[str] = []
+    fast_weights: np.ndarray | None = None
+    fast_s_R = s_R
+    if synapse_fast_npz is not None:
+        with np.load(synapse_fast_npz, allow_pickle=False) as zf:
+            fast_genes = [str(g).strip().upper() for g in zf["genes"]]
+            fast_weights = np.asarray(zf["weights"], dtype=np.float64)
+            fast_s_R = float(np.asarray(zf["s_R"], dtype=np.float64).reshape(-1)[0].item())
+
+    # Union base genes with synapse + fast + gate + checkpoint/adhesion markers
     gene_set = set(base_genes)
-    extra_genes = [
-        g
-        for g in (*syn_genes, *TCR_SUBUNIT_GENES, *MHC_I_TARGET_GENES[sp])
-        if g not in gene_set
+    extra_candidates: list[str] = [
+        *syn_genes,
+        *fast_genes,
+        *TCR_SUBUNIT_GENES,
+        *MHC_I_TARGET_GENES[sp],
+        *CHECKPOINT_REC_GENES,
+        *CHECKPOINT_LIG_GENES,
+        *ADHESION_TARGET_GENES,
     ]
+    extra_genes = [g for g in extra_candidates if g not in gene_set]
     all_genes = base_genes + sorted(set(extra_genes))
     g2i = {g: i for i, g in enumerate(all_genes)}
 
@@ -210,10 +245,19 @@ def build_v1_bundle(
     syn_idx = np.array([g2i[g] for g in syn_genes], dtype=np.int64)
     tcr_idx = np.array([g2i[g] for g in TCR_SUBUNIT_GENES], dtype=np.int64)
     tgt_idx = np.array([g2i[g] for g in MHC_I_TARGET_GENES[sp]], dtype=np.int64)
+    fast_idx = (
+        np.array([g2i[g] for g in fast_genes], dtype=np.int64)
+        if fast_weights is not None
+        else None
+    )
+    chk_rec_idx = np.array([g2i[g] for g in CHECKPOINT_REC_GENES], dtype=np.int64)
+    chk_lig_idx = np.array([g2i[g] for g in CHECKPOINT_LIG_GENES], dtype=np.int64)
+    adh_idx = np.array([g2i[g] for g in ADHESION_TARGET_GENES], dtype=np.int64)
 
     priors_v1 = replace(
         priors,
         basal_attenuation=float(basal_attenuation),
+        autocrine_mode=str(autocrine_mode),
         synapse_gene_idx=syn_idx,
         synapse_weights=syn_weights,
         synapse_scale=float(c_syn * s_R),
@@ -222,6 +266,18 @@ def build_v1_bundle(
         synapse_tgt_gene_idx=tgt_idx,
         synapse_tgt_floor=float(tgt_floor),
         synapse_use_gene_confidence=bool(use_gene_confidence),
+        synapse_fast_gene_idx=fast_idx,
+        synapse_fast_weights=fast_weights,
+        synapse_fast_scale=float(c_fast * fast_s_R) if fast_weights is not None else 0.0,
+        synapse_fast_rate_mult=float(fast_rate_mult) if fast_weights is not None else 1.0,
+        checkpoint_rec_gene_idx=chk_rec_idx,
+        checkpoint_lig_gene_idx=chk_lig_idx,
+        checkpoint_scale=float(checkpoint_scale),
+        checkpoint_km=float(checkpoint_km),
+        checkpoint_floor=float(checkpoint_floor),
+        synapse_adh_gene_idx=adh_idx,
+        synapse_adh_scale=float(adhesion_scale),
+        synapse_adh_floor=float(adhesion_floor),
     )
 
     progeny = _parse_progeny_tsv(progeny_tsv, top_n=100)
@@ -250,10 +306,20 @@ def build_v1_bundle(
         "n_genes": len(all_genes),
         "n_cytokines": len(priors_v1.cytokines),
         "n_synapse_genes": int(syn_idx.size),
+        "n_fast_synapse_genes": int(fast_idx.size) if fast_idx is not None else 0,
         "n_progeny_pathways": len(progeny),
+        "autocrine_mode": str(autocrine_mode),
         "c_syn": float(c_syn),
         "gamma_syn": int(gamma_syn),
         "synapse_scale": float(c_syn * s_R),
+        "c_fast": float(c_fast) if fast_weights is not None else 0.0,
+        "synapse_fast_scale": float(priors_v1.synapse_fast_scale),
+        "fast_rate_mult": float(priors_v1.synapse_fast_rate_mult),
+        "checkpoint_scale": float(checkpoint_scale),
+        "checkpoint_km": float(checkpoint_km),
+        "checkpoint_floor": float(checkpoint_floor),
+        "adhesion_scale": float(adhesion_scale),
+        "adhesion_floor": float(adhesion_floor),
         "tgt_floor": float(tgt_floor),
         "use_gene_confidence": bool(use_gene_confidence),
     }
@@ -282,6 +348,8 @@ def load_v1_operator(
     *,
     enable_synapse: bool = True,
     allow_partial_tcr_subunits: bool = False,
+    target_replenished: bool = True,
+    viability_kill_rate: float = 0.5,
 ) -> tuple[PairwiseCytoSigOperator, PairwiseCytoSigOperator, CytoSigPriors]:
     """Load matched (op_model, op_cb_only, priors) directly from a single-file v1 bundle."""
     priors = CytoSigPriors.from_bundle(genes, bundle_path)
@@ -294,10 +362,13 @@ def load_v1_operator(
         competition_power=int(priors.competition_power) if priors.competition_power is not None else 1,
         synapse_activation_mode="cognate_tcell_ligands" if enable_synapse else "none",
         allow_partial_tcr_subunits=allow_partial_tcr_subunits,
+        autocrine_mode=str(priors.autocrine_mode) if priors.autocrine_mode else "legacy_post_sat",
+        target_replenished=bool(target_replenished),
+        viability_kill_rate=float(viability_kill_rate),
     )
     op_model = PairwiseCytoSigOperator(priors, cfg)
     op_cb = PairwiseCytoSigOperator(
         replace(priors, response_matrix=np.zeros_like(priors.response_matrix)),
-        replace(cfg, synapse_activation_mode="none"),
+        replace(cfg, synapse_activation_mode="none", target_replenished=True),
     )
     return op_model, op_cb, priors
