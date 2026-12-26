@@ -96,6 +96,9 @@ class CytoSigPriors:
     synapse_cognate_power: int = 1
     synapse_tcr_gene_idx: np.ndarray | None = None
     synapse_tgt_gene_idx: np.ndarray | None = None
+    # Phase 27: Per-marker RMS floor for g_tgt (0.25 for MHC-I gate; 0.0 legacy) and CytoSig confidence decoupling
+    synapse_tgt_floor: float = 0.0
+    synapse_use_gene_confidence: bool = True
 
     @staticmethod
     def _load_lr_edges(
@@ -623,6 +626,17 @@ class CytoSigPriors:
                     if "synapse_tgt_genes" in data
                     else ["B2M", "ICAM1"]
                 )
+                s_tgt_floor = 0.0
+                if "synapse_tgt_floor" in data:
+                    s_tgt_floor = _scalar_float(data["synapse_tgt_floor"], "synapse_tgt_floor", npz_path)
+                    if not math.isfinite(s_tgt_floor) or s_tgt_floor < 0.0:
+                        raise ValueError(f"Invalid synapse_tgt_floor={s_tgt_floor} in {npz_path}")
+                s_use_conf = True
+                if "synapse_use_gene_confidence" in data:
+                    raw_uc = np.asarray(data["synapse_use_gene_confidence"]).reshape(-1)
+                    if raw_uc.size != 1:
+                        raise ValueError(f"Expected scalar 'synapse_use_gene_confidence' in {npz_path}")
+                    s_use_conf = bool(raw_uc[0].item())
                 raw_synapse = {
                     "genes": sg,
                     "weights": sw,
@@ -630,6 +644,8 @@ class CytoSigPriors:
                     "power": s_pow,
                     "tcr_genes": tcr_syms,
                     "tgt_genes": tgt_syms,
+                    "tgt_floor": s_tgt_floor,
+                    "use_gene_confidence": s_use_conf,
                 }
 
         resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
@@ -730,6 +746,8 @@ class CytoSigPriors:
         syn_power = 1
         syn_tcr_idx: np.ndarray | None = None
         syn_tgt_idx: np.ndarray | None = None
+        syn_tgt_floor = 0.0
+        syn_use_conf = True
         if raw_synapse is not None:
             s_idx_list: list[int] = []
             s_w_list: list[float] = []
@@ -748,6 +766,8 @@ class CytoSigPriors:
             tgt_list = [upper_to_indices[g][0] for g in raw_synapse["tgt_genes"] if g in upper_to_indices]
             syn_tcr_idx = np.asarray(list(dict.fromkeys(tcr_list)), dtype=np.int64)
             syn_tgt_idx = np.asarray(list(dict.fromkeys(tgt_list)), dtype=np.int64)
+            syn_tgt_floor = float(raw_synapse["tgt_floor"])
+            syn_use_conf = bool(raw_synapse["use_gene_confidence"])
 
         return cls(
             genes=gene_tuple,
@@ -776,6 +796,8 @@ class CytoSigPriors:
             synapse_cognate_power=syn_power,
             synapse_tcr_gene_idx=syn_tcr_idx,
             synapse_tgt_gene_idx=syn_tgt_idx,
+            synapse_tgt_floor=syn_tgt_floor,
+            synapse_use_gene_confidence=syn_use_conf,
         )
 
     def to_bundle(self, out_path: Path, *, extra: Mapping[str, Any] | None = None) -> Path:
@@ -839,6 +861,8 @@ class CytoSigPriors:
             payload["synapse_weights"] = np.asarray(self.synapse_weights, dtype=np.float64)
             payload["synapse_scale"] = np.asarray(float(self.synapse_scale), dtype=np.float64)
             payload["synapse_cognate_power"] = np.asarray(int(self.synapse_cognate_power), dtype=np.int64)
+            payload["synapse_tgt_floor"] = np.asarray(float(self.synapse_tgt_floor), dtype=np.float64)
+            payload["synapse_use_gene_confidence"] = np.asarray(bool(self.synapse_use_gene_confidence), dtype=bool)
             if self.synapse_tcr_gene_idx is not None:
                 tcr_i = np.asarray(self.synapse_tcr_gene_idx, dtype=np.int64)
                 payload["synapse_tcr_genes"] = np.asarray([str(self.genes[i]).upper() for i in tcr_i.tolist()], dtype=str)
@@ -1435,7 +1459,8 @@ class PairwiseCytoSigOperator:
                     # background reads (e.g. RPKM ~ 0.003-0.1 in liver HSCs/hepatocytes) from leaking while
                     # preserving g_eff >= 0.96 on real T cells (all subunits >= 1.3x RMS).
                     tcr_vals = np.maximum(np.maximum(receiver[tcr_idx], 0.0) / s_rec - 0.25, 0.0)
-                    tgt_vals = np.maximum(sender[tgt_idx], 0.0) / s_snd
+                    tgt_floor = float(self.priors.synapse_tgt_floor)
+                    tgt_vals = np.maximum(np.maximum(sender[tgt_idx], 0.0) / s_snd - tgt_floor, 0.0)
                     e_tcr = 0.0 if np.any(tcr_vals <= 0.0) else float(np.exp(np.mean(np.log(tcr_vals))))
                     e_tgt = 0.0 if np.any(tgt_vals <= 0.0) else float(np.exp(np.mean(np.log(tgt_vals))))
                     g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
@@ -1443,7 +1468,7 @@ class PairwiseCytoSigOperator:
                     eff_mult = syn_mult * g_eff * g_tgt
                     if eff_mult > 0.0:
                         s_drive = eff_mult * s_w
-                        if self.priors.gene_confidence is not None:
+                        if self.priors.synapse_use_gene_confidence and self.priors.gene_confidence is not None:
                             s_drive = s_drive * self.priors.gene_confidence[s_idx]
                         drive = drive.copy()
                         np.add.at(drive, s_idx, s_drive)
@@ -1579,7 +1604,8 @@ class PairwiseCytoSigOperator:
                 assert s_idx is not None and s_w is not None
                 if tcr_idx is not None and tcr_idx.size >= 2 and tgt_idx is not None and tgt_idx.size >= 2:
                     tcr_vals = np.maximum(np.maximum(receiver[tcr_idx], 0.0) / s_rec - 0.25, 0.0)
-                    tgt_vals = np.maximum(sender[tgt_idx], 0.0) / s_snd
+                    tgt_floor = float(self.priors.synapse_tgt_floor)
+                    tgt_vals = np.maximum(np.maximum(sender[tgt_idx], 0.0) / s_snd - tgt_floor, 0.0)
                     e_tcr = 0.0 if np.any(tcr_vals <= 0.0) else float(np.exp(np.mean(np.log(tcr_vals))))
                     e_tgt = 0.0 if np.any(tgt_vals <= 0.0) else float(np.exp(np.mean(np.log(tgt_vals))))
                     g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
@@ -1587,7 +1613,7 @@ class PairwiseCytoSigOperator:
                     eff_mult = syn_mult * g_eff * g_tgt
                     if eff_mult > 0.0:
                         s_drive = eff_mult * s_w
-                        if self.priors.gene_confidence is not None:
+                        if self.priors.synapse_use_gene_confidence and self.priors.gene_confidence is not None:
                             s_drive = s_drive * self.priors.gene_confidence[s_idx]
                         drive = drive.copy()
                         for gi, dv in zip(s_idx.tolist(), s_drive.tolist()):

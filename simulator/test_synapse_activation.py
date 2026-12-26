@@ -342,6 +342,28 @@ class TestSynapseActivation(unittest.TestCase):
             np.testing.assert_allclose(loaded.synapse_weights, priors.synapse_weights)
             np.testing.assert_array_equal(loaded.synapse_tcr_gene_idx, priors.synapse_tcr_gene_idx)
             np.testing.assert_array_equal(loaded.synapse_tgt_gene_idx, priors.synapse_tgt_gene_idx)
+            # Also verify synapse_tgt_floor & synapse_use_gene_confidence round-trip and runtime behavior
+            p27 = replace(priors, synapse_tgt_floor=0.25, synapse_use_gene_confidence=False, gene_confidence=np.full(len(priors.genes), 0.1))
+            npz_p27 = d / "bundle_p27.npz"
+            p27.to_bundle(npz_p27)
+            loaded_p27 = CytoSigPriors.from_npz(priors.genes, npz_p27, lr_path)
+            self.assertAlmostEqual(loaded_p27.synapse_tgt_floor, 0.25)
+            self.assertFalse(loaded_p27.synapse_use_gene_confidence)
+            op_decoupled = PairwiseCytoSigOperator(
+                loaded_p27, PairwiseCytoSigConfig(normalize_scale=True, synapse_activation_mode="cognate_tcell_ligands")
+            )
+            op_coupled = PairwiseCytoSigOperator(
+                replace(loaded_p27, synapse_use_gene_confidence=True),
+                PairwiseCytoSigConfig(normalize_scale=True, synapse_activation_mode="cognate_tcell_ligands"),
+            )
+            m_dec = op_decoupled.pairwise_message(_tcell_vec(), _tumor_vec())
+            m_cpl = op_coupled.pairwise_message(_tcell_vec(), _tumor_vec())
+            # Decoupled ignores 0.1 gene_confidence -> 10x larger synapse drive on IFNG
+            self.assertAlmostEqual(m_dec[6], 10.0 * m_cpl[6], places=10)
+            # Floor-protected target gate rejects trace target marker below 0.25*RMS
+            trace_tgt = _tumor_vec(b2m=5.0, icam1=0.05)
+            m_trace = op_decoupled.pairwise_message(_tcell_vec(ifng=0.0, tnf=0.0), trace_tgt)
+            self.assertEqual(m_trace[6], 0.0)
             # Also verify 1-element 1D scalar arrays (NumPy 2.x safety)
             npz_1d = d / "bundle_1d.npz"
             with np.load(npz_path, allow_pickle=False) as z:
