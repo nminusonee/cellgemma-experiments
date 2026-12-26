@@ -15,7 +15,7 @@
     1. **`GSE255002` (Human `N=4` Donors Sorted `CD4+/CD8+` `DARIC33` ON/OFF/UTD + `MV4-11` AML Targets, `24h` & `168h`; Stage-A locked at `7692e87`):** **`p27_tcr_intracellular` PASSED `4/4` primary gates + Secondary PROGENy Superiority (`+0.691` vs `+0.198` `p27_ext_eff`)!** `DARIC33_CD8_rapa` 24h: **`P@20 = 0.350 [73.6x]`, `Dir = 0.85`, `AUPRC = 0.084`, `PROG = +0.691`, `COMB = +0.733`, `EFF = 1/0.89`, `t500_d = -0.1532`, `ratio = 0.9922`**; `DARIC33_CD4_rapa` 24h: **`P@20 = 0.425 [89.4x]`, `Dir = 0.88`, `AUPRC = 0.087`, `PROG = +0.776`, `COMB = +0.806`, `t500_d = -0.1673`, `ratio = 0.9897`**; Q3b `ON - OFF` `P@20 = 0.400, PROG = +0.582`; Q3b `ON - UTD` `P@20 = 0.350, PROG = +0.508`; Q3a CD8 donor ranking **`eff_sp = +1.000` (4/4 exact)**; `max_rho_off = 0.00000`, `max_Re_eig = 2.14e-06`. Exploratory `168h` chronic stimulation cleanly delineated the acute validity horizon (`PROG = -0.127/-0.138`, safety held `ratio = 1.012–1.014`).
     2. **`GSE137824` (Human 2-Sided `Mel624` Melanoma + Primary `NY-ESO-1` TCR T Cells, NCI Restifo Lab, `0hr -> 6hr`, `n=3`; Stage-A locked at `da57ff9`):** **`p27_tcr_intracellular` PASSED `4/5` primary gates + Secondary PROGENy Superiority (`+0.648` vs `+0.351` `p27_ext_eff`)!** `NY-ESO-1 Tcell`: **`P@20 = 0.367 [51.3x]` (2.0x over `p27_ext_eff` `0.183`, vs `perm 0.137`, `base 0.000`), `Dir = 0.93`, `AUPRC = 0.034`, `PROG = +0.648`, `COMB = +0.657`, `EFF = 1/0.90`, `t500_d = -0.0418`, `ratio = 0.9942`**; `Mel624`: `two_way PROG = +0.352 > one_way +0.298`, `max_rho_off = 0.00054`. Sole miss `G1_Mel624_Q1_triage` (`P@20 = 0.000`) reflects early `6hr` (`rate = 0.25`) paracrine threshold lag from ~0 basal T-cell `IFNG`.
   - **Step 27.4 (v1 Packaging & Triage CLI):** Added `pyproject.toml`, `simulator/__init__.py` (`__version__ = "1.0.0"`), `scipy.spatial.cKDTree` spatial adjacency (`n > 512`) + `simulate_tissue(..., edge_context=...)`, single-file `CytoSigPriors.from_bundle()` + `cellreplay/bundle.py` (`cellreplay_v1_{human,mouse}.npz` + SHA-256 manifest `benchmarks/phase27_frozen/cellreplay_v1_manifest.json`), and `cellreplay/cli.py` (`cellreplay fetch-priors`, `cellreplay triage`).
-- **Immediate Next Step:** **[Phase 28 Direction](#phase-28-direction-next-phase-candidates)** — (1) chronic/exhaustion temporal dynamics (`72h -> 168h` contraction/exhaustion curve motivated by `GSE255002` `168h`), (2) early-onset (`6h`) T-cell $\to$ tumor paracrine cascade sensitivity (motivated by `GSE137824` `Mel624`), and (3) multi-population $N$-cell spatial validation on newly vetted untouched immune–target holdouts.
+- **Immediate Next Step:** Execute **[Phase 28 Blueprint (Approved — Handoff for Next Conversation)](#phase-28-blueprint-approved--handoff-for-next-conversation)** starting strictly at **Step 28.1 (Bidirectional Operator Physics & Unit Tests)**. Do **not** publish until Phase 28 prospective gates pass (approved release scope: GitHub `v1.0.0` push/tag + Hugging Face `.npz` bundle repo; **no Gradio Space for now**).
 - **Last Completed:** **Phase 27 (`15f558a`, `9498e2e`, `17f92a5`, `649cfd3`, `da57ff9`, `7692e87`, plus Step 27.4 v1 packaging)** — Blocker remediation, MHC-I `g_tgt`, `p27_tcr_intracellular` calibration, dual prospective validation (`GSE255002` `4/4`, `GSE137824` `4/5`), and `cellreplay` v1 CLI/package.
 
 ---
@@ -35,7 +35,13 @@
 
 ---
 
-## Phase 28 Direction (Next Phase Candidates)
+## Phase 28 Blueprint (Approved — Handoff for Next Conversation)
+
+> **Status:** **PLAN APPROVED — NOT YET EXECUTED.** Ready for a fresh agent to execute starting at **Step 28.1**.
+> **Approved Design Decisions:**
+> - **1A (Checkpoint Brake Calibration):** Vet 1 external `anti-PD-1 / anti-PD-L1` co-culture dataset strictly as `CALIBRATION_OPENED` to calibrate $\beta_{\text{chk}}$ (fail-closed to `0.0` if held-out contrast fails); reserve a **separate** untouched checkpoint/escape study for Step 28.4 prospective validation.
+> - **2AB (Chronic / Post-Clearance `> 72h` Scope):** Explicitly scope public v1 to active co-cultures (`6h–72h`) with a CLI/JSON warning when `--hours > 72`, **AND** add an optional target-viability state scalar $v_{\text{tgt}}(t)$ (`--target-replenished` flag) for `168h` single-challenge clearance dynamics.
+> - **3 (Post-Phase-28 Release Scope):** After Gate 28.4 passes, release via **(a) GitHub `v1.0.0` push/tag** and **(b) Hugging Face `.npz` bundle repo** (`cellreplay_v1_{human,mouse}.npz` + model card). **No Gradio Space for now.**
 
 > **Phase 27 Complete:** All four steps (`27.1` Blocker Remediation, `27.2` MHC-I `g_tgt` & `p27_tcr_intracellular`, `27.3` Prospective `GSE255002` `4/4` & `GSE137824` `4/5`, `27.4` `cellreplay` v1 packaging/CLI) are finished and verified. Both `GSE255002` and `GSE137824` are permanently burned in `benchmarks/study_registry.json`.
 
@@ -49,10 +55,45 @@
 | **`DEV_OPENED` (Non-Immune / Neg-Ctrl)** | `GSE168405`, `GSE359667`, `GSE264276`, `GSE135382`, `GSE200084`, `GSE307755`, `GSE205864:DRG+B16` | Zero-leak negative controls (`< 1e-12`) ONLY |
 | **`CANDIDATE_UNTOUCHED` (Phase 28 Pool)** | *(Empty — requires fresh metadata-only GEO vetting before `PHASE28_PREREG.md`)* | Prospective Stage-A $\to$ Stage-B validation ONLY after pre-registration |
 
-### Proposed Phase 28 Priorities (Grounded in Phase 27 Empirical Boundary Conditions)
-1. **Acute-to-Chronic Temporal Dynamics (`72h -> 168h` Exhaustion/Contraction):** `GSE255002` `168h` proved that acute `6h–48h` TCR activation flips sign by day 7 (`PROG = -0.127/-0.138`) while staying magnitude-safe (`ratio = 1.012`). Introduce a contractive refractory/exhaustion state variable calibrated strictly on external multi-timepoint T-cell activation corpora (e.g., `GSE160311` `0h/6h/24h/72h`) to separate acute effector burst from chronic contraction.
-2. **Early-Onset (`6h`) `T -> Target` Paracrine Coupling:** `GSE137824` `Mel624` (`6hr`, `rate = 0.25`) passed Q2 pathway feedback (`two_way PROG = +0.352 > one_way +0.298`) but missed Q1 `P@20` because nascent T-cell `IFNG` barely cleared the `0.25` soft threshold on step 4. Investigate sub-stepping (`n_steps = 8` or higher-frequency effector-to-target coupling) without violating `max_rho_off < 1.0`.
-3. **Multi-Population $N$-Cell Spatial Validation:** Vet untouched spatial / 3+ population immune–target co-cultures (`n >= 3`) to prospectively evaluate `simulate_tissue(..., edge_context=...)` beyond 2-cell pairs.
+### Step-by-Step Phase 28 Execution Plan
+
+#### Step 28.1 — Bidirectional Operator Physics & Unit Tests (`simulator/`)
+All new fields default to **OFF / legacy** so all 86 existing simulator tests and Phase 26/27 replays remain bit-identical:
+1. **`simulator/pairwise_cytosig.py`:**
+   - Extend `EdgeContext` with optional `checkpoint_blockade: np.ndarray | None = None` (`[0, 1]`, default `0.0` = active brake, `1.0` = complete anti-PD-1/PD-L1 blockade).
+   - Add `autocrine_mode: str = "legacy_post_sat"` (`"excess_first"` subtracts autocrine ligand *before* `km` saturation: `dl = max(0, l_snd/s_snd - l_self/s_rec)`, fixing ~10x `IFNG` compression on trace-background tumors like `Mel624` while preserving exact `0.0` homotypic invariance).
+   - Add **Decoupled Fast Secreted Effector Channel** (`synapse_fast_gene_idx`, `synapse_fast_weights`, `synapse_fast_scale = 0.0`, `synapse_fast_rate_mult = 1.0`) so `IFNG/TNF/CSF2/IL2/LTA` surge cleanly at `6h` without diluting intracellular TCR genes.
+   - Add **Adaptive Inhibitory Checkpoint Brake** (`checkpoint_rec_gene_idx` [`PDCD1`], `checkpoint_lig_gene_idx` [`CD274`, `PDCD1LG2`], `checkpoint_scale = 0.0`, `checkpoint_km = 0.5`, `checkpoint_floor = 0.25`) scaling `eff_mult` by `1 / (1 + (1 - checkpoint_blockade) * chk_scale * g_chk)`.
+   - Add **Bounded Adhesion Reinforcement** (`synapse_adh_gene_idx` [`ICAM1`], `synapse_adh_scale = 0.0`, `synapse_adh_floor = 0.25`) scaling `eff_mult` by `1 + adh_scale * e_adh^2 / (0.25 + e_adh^2)`.
+   - Add optional **Target-Viability State Scalar** $v_{\text{tgt}}(t)$ (Decision **2AB**, default `target_replenished=True` / `v_tgt=1.0` for `6h–72h`; when disabled for single-challenge `> 72h`, decays smoothly with cumulative cytotoxic effector load to model post-clearance contraction).
+   - Mirror all new channels in `_eval_pairwise_subset`, `analyze_coupled_stability`, `check_rollout_stability`, `to_bundle()`, and `from_bundle()`.
+2. **`simulator/test_twoway_feedback.py`:** Test `excess_first` homotypic invariance & `Mel624`-like recovery, `6h` fast-burst `T -> Tumor` ISG cascade (`two_way > one_way`), `Tumor[CD274] -> T[PDCD1]` negative feedback & `anti-PD-1` rescue, `B2M-KO` / `IFNGR1-KO` counterfactuals, optional $v_{\text{tgt}}(t)$ single-challenge clearance contraction, exact coupled stability (`max_rho_off < 1.0`, `max_Re_eig < 1.0`), `0.000e+00` non-T-cell leak, and `to_bundle()` / `from_bundle()` round-trip.
+
+#### Step 28.2 — External Prior Construction & Zero-Leakage Calibration (`benchmarks/`)
+1. **`benchmarks/calibrate_phase28_twoway.py`:**
+   - Build `p28_fast_lig_{human,mouse}.npz` from `EXTERNAL_PRIOR` `GSE160311` (`6hr + 24hr`, restoring `TNF`) sign-concordant with `GSE284664` (`18h`); norm-preserving 1:1 mouse projection.
+   - Build disjoint `p28_intra_{human,mouse}.npz` from `GSE160311` (`24h/72h`) $\cap$ `GSE284664` (`18h`).
+   - Calibrate `(c_fast, c_intra, fast_rate_mult)` strictly on `GSE284664` + `GSE160311` `6h -> 24h` kinetics (minimax worst-case donor-arm `full_mae_ratio <= 1.00`, `gamma_syn = 3` locked, `max_rho_off < 1.0` across `6h–72h`).
+   - **Decision 1A:** Vet 1 external `anti-PD-1 / anti-PD-L1` co-culture dataset strictly as `CALIBRATION_OPENED` to calibrate $\beta_{\text{chk}}$ (fail-closed to `0.0` if held-out contrast fails).
+   - Commit locked manifest `benchmarks/phase28_frozen/phase28_calibration_manifest.json` (zero PII / zero local paths).
+
+#### Step 28.3 — Dev-Grade Two-Way & Safety Verification (`benchmarks/verify_step28_dev.py`)
+Must pass **Gate 28.3** before vetting/preregistering prospective holdouts:
+- `GSE137824 Mel624` (`6h`) Q1 `P@20` rises `0.000 -> >= 0.25` (`two_way > one_way` on Q1 & Q2).
+- Non-zero, biologically directional `Q4` (`two_way != one_way`) on **both** Tumor and T-cell arms across 2-sided dev studies (`GSE137824`, `GSE205864`, `GSE264477`).
+- Zero regression on `GSE272885` (`6h/24h/72h`), `GSE255002` (`24h`), `GSE205864` (2-way & 3-way), `GSE264477`, `GSE185214`.
+- Exact `0.000e+00` non-T-cell leak across all 5 negative-control studies; `max_rho_off < 1.0`, `max_real_eig_total < 1.0`, `top500_mae <= cb_only`, `full_mae_ratio <= 1.02`.
+
+#### Step 28.4 — Prospective Two-Sided & Counterfactual Validation (`benchmarks/`)
+1. **`benchmarks/search_phase28_holdouts.py`:** Metadata-only GEO/SCP search (`study_guard.assert_prospective_eligible`) for **2 brand-new untouched holdouts**: (1) 2-sided immune–target co-culture (`n >= 3`, true `t=0` baselines), and (2) separate checkpoint-blockade (`anti-PD-1/PD-L1`) or tumor-escape (`B2M-KO / JAK1-KO / IFNGR-KO`) co-culture (`n >= 3`).
+2. Commit `benchmarks/PHASE28_PREREG.md` **before** downloading any expression matrix (requiring two-sided `Q4` feedback gates, counterfactual `Q3b ΔΔx` escape/rescue gate, equal-context `partner_swap`, 5-seed `perm_mean`, safety/contractivity/zero-leak guardrails).
+3. Run hardened Stage-A (`--manifest-sha256` + clean-git provenance) $\to$ single-shot Stage-B reveals and permanently burn both holdouts in `benchmarks/study_registry.json`.
+
+#### Step 28.5 — CellReplay `v1.1` Packaging & Release Prep (`cellreplay/`, docs)
+1. Update `cellreplay/bundle.py` & `cellreplay/cli.py`: embed `autocrine_mode="excess_first"`, `synapse_fast_*`, `checkpoint_*`, `adhesion_*`; add `--checkpoint-blockade`, `--alt-checkpoint-blockade`, `--target-replenished` (default `True`), explicit `> 72h` scope warning in CLI/JSON, and bidirectional `Q4` summaries.
+2. Rebuild `cellreplay_v1_{human,mouse}.npz` and write `benchmarks/phase28_frozen/cellreplay_v1_manifest.json`.
+3. Update `ROADMAP.md`, `USEFULFINDS.md`, `README.md`; run full test suites + zero-PII scan.
+4. **Release (Decision 3 — only after Gate 28.4 passes):** GitHub `v1.0.0` push/tag + Hugging Face `.npz` bundle repo & model card (**no Gradio Space for now**).
 
 ### External Prior & Data Provenance (Zero Local Paths)
 - **Single-File v1 Bundles (`cellreplay_v1_{human,mouse}.npz`):** Built via `cellreplay.bundle.build_v1_bundle` (manifest & SHA-256 digests in `benchmarks/phase27_frozen/cellreplay_v1_manifest.json`).
