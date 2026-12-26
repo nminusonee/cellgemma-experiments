@@ -39,15 +39,19 @@ from benchmarks.lab_utility import (
 from benchmarks.phase27_gse255002_stage_a import (
     CONSTRUCTS,
     DARIC_168H_DONORS,
+    DEFAULT_ENSG2SYM_TSV,
     DONORS,
     DRUGS,
     LINEAGES,
     fetch_and_parse_well_map,
     make_unit_key,
+    map_ensg_matrix_to_hgnc,
 )
 from benchmarks.stage_io import (
     atomic_write_text,
+    load_tx2gene,
     parse_delimited_sum_duplicates,
+    sha256_file,
     verify_stage_b_envelope,
 )
 
@@ -107,6 +111,7 @@ def load_outcomes_aligned(
     gene_col_name: str | None,
     stage_a_cols: set[str],
     well_to_title: dict[str, str] | None = None,
+    ensg2sym: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], np.ndarray]:
     """Load ONLY the 38 co-culture outcome columns aligned to Stage-A gene order (log1p TPM)."""
     with gzip.open(csv_gz, "rt", encoding="utf-8", errors="replace", newline="") as fh:
@@ -161,14 +166,20 @@ def load_outcomes_aligned(
     for (ukey, hr), cname in ordered:
         print(f"  {ukey:26s} {hr:4s} <- {cname}", flush=True)
 
-    genes_b, raw_mat = parse_delimited_sum_duplicates(
+    raw_genes_b, raw_mat = parse_delimited_sum_duplicates(
         csv_gz,
         gene_col_name=gene_col_name,
         selected_cols=selected_cols,
         delimiter=",",
         compressed=True,
     )
-    log_mat = np.log1p(np.maximum(raw_mat, 0.0))
+    if ensg2sym is not None:
+        genes_b, hgnc_mat, mapped_frac = map_ensg_matrix_to_hgnc(raw_genes_b, raw_mat, ensg2sym)
+        print(f"Stage-B mapped {len(genes_b)} HGNC genes (mapped TPM fraction={mapped_frac:.4f}).", flush=True)
+        log_mat = np.log1p(np.maximum(hgnc_mat, 0.0))
+    else:
+        genes_b = raw_genes_b
+        log_mat = np.log1p(np.maximum(raw_mat, 0.0))
 
     # Align explicitly to Stage-A gene order
     gb2i = {g.upper(): i for i, g in enumerate(genes_b)}
@@ -191,6 +202,7 @@ def main() -> None:
     ap.add_argument("--manifest-sha256", type=str, required=True)
     ap.add_argument("--progeny-tsv", type=Path, required=True)
     ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    ap.add_argument("--ensg2symbol-tsv", type=Path, default=DEFAULT_ENSG2SYM_TSV)
     args = ap.parse_args()
 
     # 1. Verify Stage-A envelope BEFORE reading any outcome column
@@ -213,7 +225,13 @@ def main() -> None:
     _, soft_sha, well_to_title = fetch_and_parse_well_map()
     if "soft_metadata_sha256" in manifest and soft_sha != manifest["soft_metadata_sha256"]:
         raise RuntimeError("GSE255002 GEO SOFT metadata SHA-256 mismatch vs Stage-A manifest!")
-    outcomes = load_outcomes_aligned(RAW_CSV, genes, gene_col_name, stage_a_cols, well_to_title=well_to_title)
+    prov_tx_sha = manifest.get("provenance", {}).get("tx2gene_sha256")
+    if prov_tx_sha and sha256_file(args.ensg2symbol_tsv) != prov_tx_sha:
+        raise RuntimeError("GSE255002 ensg2symbol_tsv SHA-256 mismatch vs Stage-A provenance!")
+    ensg2sym = load_tx2gene(args.ensg2symbol_tsv)
+    outcomes = load_outcomes_aligned(
+        RAW_CSV, genes, gene_col_name, stage_a_cols, well_to_title=well_to_title, ensg2sym=ensg2sym
+    )
 
     reveal: dict[str, Any] = {
         "phase": "27",

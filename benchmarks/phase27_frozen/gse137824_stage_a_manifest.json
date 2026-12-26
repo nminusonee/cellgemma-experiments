@@ -1,0 +1,233 @@
+{
+  "phase": "27",
+  "study": "GSE137824",
+  "prereg_doc": "benchmarks/PHASE27_PREREG.md",
+  "raw_url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE137nnn/GSE137824/suppl/GSE137824_RNAseq_Mel624_NYESOTcell_RPKMvalues.txt.gz",
+  "raw_sha256": "eef085bed2980d86d1e90c23f315fc944e6138f5f613809ef1bb8ce0a98d645e",
+  "provenance": {
+    "git_commit": "649cfd348714e0953269d4d2aa3fc3123e85e6cc",
+    "git_dirty": false,
+    "code_sha256": "5797fa9e94bb7bd35d8bc8ebadae4a503eab5efe2e75de863b619548109e5ccb",
+    "prior_sha256": {
+      "neural_response_phase16_human.npz": "9b1ed42b9ddc2a1597a43e228996318a69b11ecca40dd6f612bed76a5af99d30",
+      "omnipath_lr_human.tsv": "2cb27253570178f7d90e61dd5eb424cf755d21f93e61f1f0513cc98307732eaa",
+      "phase27_calibration_manifest.json": "a35fb9d55907ff0341dc8d6b49ae053fcadd30772f9194847d5afbac6d0ee002",
+      "p27_ext_eff_human.npz": "c0fffed1da66d09c88d93a82d240780eb6c83fb4ba9bb6e19380d998dd8b5dd8",
+      "p27_tcr_intracellular_human.npz": "ef4e99d457cae11cad17a7b6437fab0a19b13c151bd008bc6eb08ac2a8b4eacb"
+    },
+    "tx2gene_sha256": null
+  },
+  "delimiter": "\t",
+  "gene_col_name": "Gene Symbol",
+  "stage_a_input_columns": {
+    "Exp1_Mel624": "Exp1_Mel624_0hr_star.genome.sorted",
+    "Exp1_Tcell": "Exp1_Tcell_0hr_star.genome.sorted",
+    "Exp2_Mel624": "Exp2_Mel624_0hr_star.genome.sorted",
+    "Exp2_Tcell": "Exp2_Tcell_0hr_star.genome.sorted",
+    "Exp3_Mel624": "Exp3_Mel624_0hr_star.genome.sorted",
+    "Exp3_Tcell": "Exp3_Tcell_0hr_star.genome.sorted"
+  },
+  "n_genes": 27957,
+  "steps": 4,
+  "relaxation_rate": 0.25,
+  "perm_seeds": [
+    1729,
+    1730,
+    1731,
+    1732,
+    1733
+  ],
+  "calibration_params": {
+    "p27_ext_eff": {
+      "c_syn": 4.0,
+      "gamma_syn": 3
+    },
+    "p27_tcr_intracellular": {
+      "c_syn": 10.0,
+      "gamma_syn": 3
+    },
+    "tgt_floor": 0.25,
+    "tcr_floor": 0.25,
+    "synapse_use_gene_confidence": false
+  },
+  "gates": {
+    "per_experiment": {
+      "Exp1": {
+        "tcell_g_eff": 0.9514518002462351,
+        "tcell_subunit_rms_ratios": {
+          "CD3D": 2.3675085841034633,
+          "CD3E": 3.0945265341389483,
+          "CD3G": 1.8609632611065798,
+          "CD247": 2.7239250393786096
+        },
+        "mel624_g_eff": 0.0,
+        "mel624_subunit_rms_ratios": {
+          "CD3D": 0.04842950810778047,
+          "CD3E": 0.21315150114808526,
+          "CD3G": 4.247395840803212e-05,
+          "CD247": 0.16732123209058575
+        },
+        "mel624_g_tgt": 0.9451807749246727,
+        "mel624_mhc_i_rms_ratios": {
+          "B2M": 2.4473320207127025,
+          "HLA-A": 2.708011982684975,
+          "HLA-B": 2.0603745549363546,
+          "HLA-C": 2.342820941119825,
+          "TAPBP": 2.1350583622661468
+        },
+        "mel624_perm_g_tgt_mean": 0.0,
+        "mel624_perm_g_tgt_seeds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Exp2": {
+        "tcell_g_eff": 0.9567576508768116,
+        "tcell_subunit_rms_ratios": {
+          "CD3D": 2.5499123743195384,
+          "CD3E": 3.20614689663657,
+          "CD3G": 2.0635346093382876,
+          "CD247": 2.7314309702815915
+        },
+        "mel624_g_eff": 0.0,
+        "mel624_subunit_rms_ratios": {
+          "CD3D": 0.06775544157123362,
+          "CD3E": 0.12628103698117918,
+          "CD3G": 0.012091322780308321,
+          "CD247": 0.12628103698117918
+        },
+        "mel624_g_tgt": 0.9450683164376911,
+        "mel624_mhc_i_rms_ratios": {
+          "B2M": 2.2835121883399303,
+          "HLA-A": 2.691314326947831,
+          "HLA-B": 2.086059176463366,
+          "HLA-C": 2.353116499372083,
+          "TAPBP": 2.2513833023051903
+        },
+        "mel624_perm_g_tgt_mean": 0.0,
+        "mel624_perm_g_tgt_seeds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "Exp3": {
+        "tcell_g_eff": 0.9556857930124486,
+        "tcell_subunit_rms_ratios": {
+          "CD3D": 2.5543685382407553,
+          "CD3E": 3.169493050328256,
+          "CD3G": 1.983047963730812,
+          "CD247": 2.7431840973466826
+        },
+        "mel624_g_eff": 0.0,
+        "mel624_subunit_rms_ratios": {
+          "CD3D": 0.16673607296715334,
+          "CD3E": 0.34779684602218597,
+          "CD3G": 0.010635036098330209,
+          "CD247": 0.24612628374580872
+        },
+        "mel624_g_tgt": 0.9410703032068335,
+        "mel624_mhc_i_rms_ratios": {
+          "B2M": 2.3241562603273356,
+          "HLA-A": 2.6318489208949885,
+          "HLA-B": 1.9974866784078658,
+          "HLA-C": 2.2306443936725078,
+          "TAPBP": 2.112488552559542
+        },
+        "mel624_perm_g_tgt_mean": 0.0,
+        "mel624_perm_g_tgt_seeds": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "min_tcell_g_eff": 0.9514518002462351,
+    "max_mel624_g_eff": 0.0,
+    "all_mel624_g_tgt_gt_perm": true
+  },
+  "bundles": {
+    "p27_baseline": {
+      "npz": "gse137824_p27_baseline.npz",
+      "sha256": "d290dbaba3fe95d7d295112c688cc727240495a43e97b0cccf3caa8f69df5aa6",
+      "n_arrays": 55,
+      "max_rho_off": 0.0,
+      "max_real_eig_total": 0.0,
+      "contractive": true,
+      "per_experiment_stability": {
+        "Exp1": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 0.0,
+          "contractive": true
+        },
+        "Exp2": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 0.0,
+          "contractive": true
+        },
+        "Exp3": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 0.0,
+          "contractive": true
+        }
+      }
+    },
+    "p27_ext_eff": {
+      "npz": "gse137824_p27_ext_eff.npz",
+      "sha256": "d457ce39dc4b44a199ddda25734d9ae4ed991193b4597396b9513550b4099ae1",
+      "n_arrays": 55,
+      "max_rho_off": 0.0,
+      "max_real_eig_total": 1.107184421969238e-11,
+      "contractive": true,
+      "per_experiment_stability": {
+        "Exp1": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 9.151230224770282e-12,
+          "contractive": true
+        },
+        "Exp2": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 7.620843407217997e-12,
+          "contractive": true
+        },
+        "Exp3": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 1.107184421969238e-11,
+          "contractive": true
+        }
+      }
+    },
+    "p27_tcr_intracellular": {
+      "npz": "gse137824_p27_tcr_intracellular.npz",
+      "sha256": "53354f9ea159977c7812ae8f4f614cc8c8fb0f6c11b397de0c66ac61318cd731",
+      "n_arrays": 55,
+      "max_rho_off": 0.0005419498787457554,
+      "max_real_eig_total": 0.00037263070635072025,
+      "contractive": true,
+      "per_experiment_stability": {
+        "Exp1": {
+          "max_rho_off": 0.0004900351933564653,
+          "max_real_eig_total": 0.00034603863128536167,
+          "contractive": true
+        },
+        "Exp2": {
+          "max_rho_off": 0.0005419498787457554,
+          "max_real_eig_total": 0.00037263070635072025,
+          "contractive": true
+        },
+        "Exp3": {
+          "max_rho_off": 0.0,
+          "max_real_eig_total": 5.485457228282747e-11,
+          "contractive": true
+        }
+      }
+    }
+  }
+}

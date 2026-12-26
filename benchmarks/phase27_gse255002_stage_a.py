@@ -51,8 +51,10 @@ from benchmarks.stage_io import (
     atomic_write_text,
     build_stage_a_provenance,
     fetch_with_retry,
+    load_tx2gene,
     parse_delimited_sum_duplicates,
     sha256_file,
+    validate_tx2gene_mapping,
 )
 from benchmarks.study_guard import assert_prospective_eligible
 from simulator.pairwise_cytosig import (
@@ -74,6 +76,38 @@ BUNDLE_DIR = REPO / "benchmarks" / "data" / "phase27_frozen"
 MANIFEST_DIR = REPO / "benchmarks" / "phase27_frozen"
 DEFAULT_CAL_MANIFEST = MANIFEST_DIR / "phase27_calibration_manifest.json"
 DEFAULT_P27_PRIORS_DIR = REPO / "benchmarks" / "data" / "phase27_priors"
+DEFAULT_ENSG2SYM_TSV = DEFAULT_P27_PRIORS_DIR / "hgnc_ensg2symbol.tsv"
+
+
+def map_ensg_matrix_to_hgnc(
+    raw_genes: list[str],
+    raw_mat: np.ndarray,
+    ensg2sym: dict[str, str],
+) -> tuple[list[str], np.ndarray, float]:
+    """Map versioned/unversioned ENSG IDs to HGNC symbols, summing TPMs per symbol."""
+    sym_acc: dict[str, np.ndarray] = {}
+    total_tpm = float(np.sum(np.maximum(raw_mat, 0.0)))
+    mapped_tpm = 0.0
+    for gi, gid in enumerate(raw_genes):
+        gu = gid.strip().upper()
+        sym = ensg2sym.get(gu) or ensg2sym.get(gu.split(".")[0])
+        if not sym:
+            continue
+        col_vals = np.maximum(raw_mat[:, gi], 0.0)
+        mapped_tpm += float(np.sum(col_vals))
+        if sym in sym_acc:
+            sym_acc[sym] = sym_acc[sym] + col_vals
+        else:
+            sym_acc[sym] = col_vals.copy()
+    genes = sorted(sym_acc.keys())
+    mat = np.zeros((raw_mat.shape[0], len(genes)), dtype=np.float64)
+    for i, g in enumerate(genes):
+        mat[:, i] = sym_acc[g]
+    req_markers = ("CD3D", "CD3E", "CD3G", "CD247", "B2M", "HLA-A", "HLA-B", "HLA-C", "TAPBP")
+    mapped_frac = validate_tx2gene_mapping(
+        mapped_tpm, total_tpm, genes, required_markers=req_markers, min_mapped_fraction=0.90
+    )
+    return genes, mat, mapped_frac
 
 DONORS: tuple[str, ...] = ("D732", "D932", "D1173", "D2172")
 CONSTRUCTS: tuple[str, ...] = ("UTD", "DARIC33")
@@ -279,6 +313,7 @@ def main() -> None:
     ap.add_argument("--lr-human-tsv", type=Path, required=True)
     ap.add_argument("--cal-manifest", type=Path, default=DEFAULT_CAL_MANIFEST)
     ap.add_argument("--p27-priors-dir", type=Path, default=DEFAULT_P27_PRIORS_DIR)
+    ap.add_argument("--ensg2symbol-tsv", type=Path, default=DEFAULT_ENSG2SYM_TSV)
     ap.add_argument("--allow-dirty", action="store_true", help="Allow dirty git tree (testing only).")
     args = ap.parse_args()
 
@@ -309,6 +344,7 @@ def main() -> None:
             "p27_ext_eff_human": ext_h_npz,
             "p27_tcr_intracellular_human": intra_h_npz,
         },
+        tx2gene_path=args.ensg2symbol_tsv,
         allow_dirty=args.allow_dirty,
     )
 
@@ -334,19 +370,25 @@ def main() -> None:
     _, soft_sha, well_to_title = fetch_and_parse_well_map()
     gene_col_name, ordered_pairs = inspect_header_and_select_baseline(csv_gz, well_to_title=well_to_title)
     selected_cols = [col for _, col in ordered_pairs]
-    genes, raw_mat = parse_delimited_sum_duplicates(
+    raw_genes, raw_mat = parse_delimited_sum_duplicates(
         csv_gz,
         gene_col_name=gene_col_name,
         selected_cols=selected_cols,
         delimiter=",",
         compressed=True,
     )
-    log_mat = np.log1p(np.maximum(raw_mat, 0.0))
+    ensg2sym = load_tx2gene(args.ensg2symbol_tsv)
+    genes, hgnc_mat, mapped_frac = map_ensg_matrix_to_hgnc(raw_genes, raw_mat, ensg2sym)
+    log_mat = np.log1p(np.maximum(hgnc_mat, 0.0))
     unit_profiles: dict[str, np.ndarray] = {
         ukey: log_mat[idx] for idx, (ukey, _) in enumerate(ordered_pairs)
     }
     g2i = {g.upper(): i for i, g in enumerate(genes)}
-    print(f"Loaded {len(unit_profiles)} baseline profiles x {len(genes)} unique summed genes.", flush=True)
+    print(
+        f"Loaded {len(unit_profiles)} baseline profiles x {len(genes)} mapped HGNC genes "
+        f"(mapped TPM fraction={mapped_frac:.4f} >= 0.90 PASS).",
+        flush=True,
+    )
 
     # 3. Fail-closed TCR/CD3 gate check across all 4 donors (and log all 32 units)
     donor_gates: dict[str, dict[str, Any]] = {}
