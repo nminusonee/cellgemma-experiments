@@ -201,7 +201,7 @@ def attach_phase28_twoway(
 
     p_out = replace(
         priors,
-        autocrine_mode="excess_first",
+        autocrine_mode="delta_occ",
         synapse_gene_idx=intra_idx,
         synapse_weights=intra_wv,
         synapse_scale=float(c_intra * s_R_i),
@@ -430,7 +430,7 @@ def calibrate_fast_and_intra(
         step_scale=priors_base.alpha_cal,
         competition_power=priors_base.competition_power,
         synapse_activation_mode="none",
-        autocrine_mode="excess_first",
+        autocrine_mode="delta_occ",
     )
     op_cb = PairwiseCytoSigOperator(
         replace(priors_base, response_matrix=np.zeros_like(priors_base.response_matrix), basal_attenuation=0.017),
@@ -655,7 +655,7 @@ def calibrate_checkpoint_gse201871(
         step_scale=priors_base.alpha_cal,
         competition_power=priors_base.competition_power,
         synapse_activation_mode="cognate_tcell_ligands",
-        autocrine_mode="excess_first",
+        autocrine_mode="delta_occ",
     )
     two = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.float64)
     ones = np.ones((2, 2), dtype=np.float64)
@@ -847,7 +847,7 @@ def main() -> None:
         "gse284664_sha256": gse284_sha,
         "gse201871_sha256": cal_chk["sha256"],
         "calibration_valid": True,
-        "autocrine_mode": "excess_first",
+        "autocrine_mode": "delta_occ",
         "locked_gamma_syn": LOCKED_GAMMA_SYN,
         "tcr_markers": list(TCR_SUBUNIT_GENES),
         "tcr_floor": TCR_FLOOR,

@@ -161,6 +161,16 @@ class TestTwoWayFeedback(unittest.TestCase):
         act_exc = op_exc.cytokine_activity(mel, t_modest)[0]
         self.assertGreater(act_exc, 1.5 * act_leg)
 
+        # delta_occ: exact homotypic invariance, recovers trace-bg IFNG, AND suppresses saturated constitutive autocrine
+        op_occ = PairwiseCytoSigOperator(priors, _make_cfg(synapse_activation_mode="none", autocrine_mode="delta_occ"))
+        np.testing.assert_array_equal(op_occ.cytokine_activity(mel, mel), np.zeros(2))
+        act_occ = op_occ.cytokine_activity(mel, t_modest)[0]
+        self.assertGreater(act_occ, 1.4 * act_leg)
+        # Constitutive high autocrine ligand (both tumor & T express high IFNG): delta_occ suppresses unlike excess_first
+        mel_hi = _tumor(ifng_bg=5.0)
+        t_hi = _tcell(ifng=7.0)
+        self.assertLess(op_occ.cytokine_activity(mel_hi, t_hi)[0], 0.5 * op_exc.cytokine_activity(mel_hi, t_hi)[0])
+
     def test_6h_fast_burst_twoway_gt_oneway_isg_cascade(self) -> None:
         priors = _make_twoway_priors(syn_scale=2.0, syn_fast_scale=4.0, syn_fast_rate_mult=4.0, chk_scale=0.0, adh_scale=0.0)
         op_fast = PairwiseCytoSigOperator(priors, _make_cfg())

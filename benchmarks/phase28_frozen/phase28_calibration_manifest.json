@@ -12,7 +12,7 @@
   "gse284664_sha256": "e5cdccd8dbd809067e225faa364a41495b26e2e28e9c9cff0547f3e4978d0111",
   "gse201871_sha256": "c6a46151db34fae3cf134b9efa7705959924d8614404fda50b2fe565b3391797",
   "calibration_valid": true,
-  "autocrine_mode": "excess_first",
+  "autocrine_mode": "delta_occ",
   "locked_gamma_syn": 3,
   "tcr_markers": [
     "CD3D",

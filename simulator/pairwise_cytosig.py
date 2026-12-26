@@ -702,7 +702,7 @@ class CytoSigPriors:
             autocrine_mode_val: str | None = None
             if "autocrine_mode" in data:
                 am_str = str(np.asarray(data["autocrine_mode"]).reshape(-1)[0].item()).strip()
-                if am_str not in ("legacy_post_sat", "excess_first"):
+                if am_str not in ("legacy_post_sat", "excess_first", "delta_occ"):
                     raise ValueError(f"Invalid autocrine_mode={am_str!r} in {npz_path}")
                 autocrine_mode_val = am_str
 
@@ -1285,7 +1285,7 @@ class PairwiseCytoSigConfig:
             raise ValueError(f"Unknown integrator: {self.integrator!r}")
         if self.threshold_mode not in ("soft", "hard"):
             raise ValueError(f"Unknown threshold_mode: {self.threshold_mode!r}")
-        if self.autocrine_mode not in ("legacy_post_sat", "excess_first"):
+        if self.autocrine_mode not in ("legacy_post_sat", "excess_first", "delta_occ"):
             raise ValueError(f"Unknown autocrine_mode: {self.autocrine_mode!r}")
         if self.ligand_induction_mode not in (
             "none",
@@ -1551,6 +1551,25 @@ class PairwiseCytoSigOperator:
             if self._edge_km_l is not None:
                 dl = np.where(self._edge_km_l > 0.0, dl / (self._edge_km_l + dl), dl)
             prod = dl * r_pos
+            if eps > 0.0:
+                eng = np.where(pos_r, np.sqrt(prod + eps * eps) - eps, 0.0)
+            else:
+                eng = np.where(pos_r, np.sqrt(prod), 0.0)
+        elif self.config.autocrine_mode == "delta_occ":
+            # Michaelis-Menten excess receptor occupancy: max(0, theta(l_snd) - theta(l_self)) * r
+            # Preserves autocrine saturation on high constitutive ligands (e.g. TGFB1) while
+            # eliminating the sqrt(theta_self) trace-background compression near 0.
+            l_snd = l_snd_raw
+            if self._edge_km_l is not None:
+                l_snd = np.where(self._edge_km_l > 0.0, l_snd / (self._edge_km_l + l_snd), l_snd)
+            if self.config.subtract_autocrine:
+                l_self = np.maximum(receiver[self._edge_l] / s_rec, 0.0)
+                if self._edge_km_l is not None:
+                    l_self = np.where(self._edge_km_l > 0.0, l_self / (self._edge_km_l + l_self), l_self)
+                d_occ = np.maximum(0.0, l_snd - l_self)
+            else:
+                d_occ = l_snd
+            prod = d_occ * r_pos
             if eps > 0.0:
                 eng = np.where(pos_r, np.sqrt(prod + eps * eps) - eps, 0.0)
             else:
