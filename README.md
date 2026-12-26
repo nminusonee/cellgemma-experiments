@@ -12,14 +12,51 @@ The current benchmarks cover baseline predictions, synthetic tests, and a zero-s
 
 ### Current benchmark status
 
-**Phases 0–26 complete; dual prospective immune–target validation (`10/11` pre-registered gates passed across `GSE272885` `3/3` and `GSE205864` `7/8`; `71/71` simulator + `6/6` lab-utility unit tests pass).**
+**Phases 0–27 complete; v1 Immune–Target Co-Culture Simulator (`cellreplay` 1.0.0) packaged and double-validated (`8/9` Phase 27 pre-registered prospective gates + `2/2` Secondary PROGENy Superiority PASS across `GSE255002` `4/4` and `GSE137824` `4/5`, following Phase 26's `10/11` across `GSE272885` `3/3` and `GSE205864` `7/8`; `86/86` simulator + `55/55` benchmark unit tests pass on Windows).**
 
-- **V1 Domain Scope & Lab-Utility Benchmark (`benchmarks/lab_utility.py`):** Explicitly scoped v1 to **Immune–Target co-cultures** (T-cell / CAR-T / TCR-T + tumor/target) using Q1–Q4 Lab-Utility Decision Metrics (target-gene triage on `sig_d = x_pred - x_cb_only`, independent 14-pathway PROGENy + 12-gene TCR effector attribution, Q3 `ΔΔx` contrast triage, Q4 `two_way - one_way` feedback lift) with mandatory anti-blowup, contractivity, and `< 1e-12` non-T-cell zero-leak guardrails (`GSE168405`, `GSE359667`, `GSE264276`, `GSE307755`, `GSE205864:DRG+B16`).
-- **Phase 26 External Calibration & Prospective Reveals (`55a3165..15b7250`):** Calibrated the geometric-mean + `0.25` TCR-floor cognate synapse channel on MACS-sorted human T cells (`GSE284664`, `N=4` donors, `min g_eff = 0.9427`: `p26_canon c=4.0, g=3`; `p26_ext_eff c=6.0, g=3`), then executed single-shot SHA-256-frozen Stage-A $\to$ Stage-B reveals on two independent untouched holdouts:
-  - **`GSE272885` (Human CAR-T timecourse, Yale Univ.):** **PASS `3/3` gates** (`p26_ext_eff` 24h primary `P@20 = 0.550 [79.4x]`, `Dir@20 = 0.93`, `EFF_dir = 0.96`, `t500_d = -0.0100`; 6h `P@20 = 0.600 [86.6x]`, `Dir@20 = 0.97`).
-  - **`GSE205864` (Mouse 2-sided + 3-way `B16-OVA + OT-I + DRG`, Univ. of Montreal):** **PASS `7/8` gates** (`B16_CD8--B16` `two_way` beats `one_way`/`perm`/`swap` with `P@20 = 0.600 [65.4x]`, lifting `Q3b B16:(B16_CD8 - DRG_B16)` `0.550 -> 0.700 [76.3x]`; `B16_CD8--CD8` `0.000 -> 0.463 [50.4x]`; 3-way $N=3$ stable; non-immune `DRG_B16` leak `0.00e+00`).
-- **Retired leads:** Pretrained `SpatialFormer` (`alpha=0, head_scale=0`), Phase 14–16 neural residuals, and `fix1b` NicheNet v2 ligand induction.
-- **Active path forward (Phase 27):** Remediate 3-lens Deep-Check blockers (`estimate_intercellular_loop_gain` synapse-loop coverage, `basal_attenuation` phantom drift, `tx2gene` unversioned `ENST` indexing, centralized study burn-guard), refine `g_tgt` + external intracellular TCR program, validate on a brand-new untouched holdout, and package the v1 Lab Triage CLI/API. See [ROADMAP.md](ROADMAP.md) and [USEFULFINDS.md](USEFULFINDS.md).
+- **V1 Domain Scope & Lab-Utility Benchmark (`benchmarks/lab_utility.py`):** Explicitly scoped v1 to **acute Immune–Target co-cultures** (`6h–72h` T-cell / CAR-T / TCR-T + tumor/target) using Q1–Q4 Lab-Utility Decision Metrics (target-gene triage on `sig_d = x_pred - x_cb_only`, independent 14-pathway PROGENy + 12-gene TCR effector attribution, Q3a donor ranking / Q3b `ΔΔx` contrast triage, Q4 `two_way - one_way` feedback lift) with mandatory anti-blowup, true coupled stability (`max_rho_off < 1.0`, `max_Re_eig < 1.0` at both $t=0$ and $x(T)$), and `< 1e-12` non-T-cell zero-leak guardrails (`GSE168405`, `GSE359667`, `GSE264276`, `GSE307755`, `GSE205864:DRG+B16`).
+- **Phase 27 Calibration & Dual Prospective Validation (`p27_tcr_intracellular`, `c_syn=10.0, gamma_syn=3`, floor-protected MHC-I `g_tgt` `floor=0.25`):** Calibrated strictly on MACS-sorted external `GSE284664` (`N=4` donors) via minimax donor-arm `full_mae_ratio` (`0.9824`), then locked with SHA-256 Stage-A manifests before single-shot Stage-B reveals on two brand-new untouched holdouts:
+  - **`GSE255002` (Human `N=4` donors sorted `CD4+/CD8+` `DARIC33` ON/OFF/UTD + `MV4-11` AML, `24h` primary & `168h` exploratory):** **PASS `4/4` primary gates + Secondary PROGENy Superiority (`+0.691` vs `+0.198`)** (`CD8 ON`: `P@20 = 0.350 [73.6x]`, `Dir = 0.85`, `AUPRC = 0.084`, `PROG = +0.691`, `COMB = +0.733`, `t500_d = -0.1532`, `ratio = 0.9922`; `CD4 ON`: `P@20 = 0.425 [89.4x]`, `PROG = +0.776`, `COMB = +0.806`; Q3b `ON-OFF PROG = +0.582`; Q3a CD8 donor ranking `eff_sp = +1.000` [4/4]; `168h` chronic stimulation cleanly defines the acute `<= 72h` validity boundary).
+  - **`GSE137824` (Human 2-sided `Mel624` melanoma + primary `NY-ESO-1` TCR T cells, NCI Restifo Lab, `0hr -> 6hr`, `n=3`):** **PASS `4/5` primary gates + Secondary PROGENy Superiority (`+0.648` vs `+0.351`)** (`NY-ESO-1 Tcell`: `P@20 = 0.367 [51.3x]`, `Dir = 0.93`, `PROG = +0.648`, `COMB = +0.657`, `t500_d = -0.0418`, `ratio = 0.9942`; `Mel624` `two_way PROG = +0.352 > one_way +0.298`; `max_rho_off = 0.00054`).
+- **Retired leads:** Pretrained `SpatialFormer` (`alpha=0, head_scale=0`), Phase 14–16 neural residuals, and `fix1b` NicheNet v2 ligand induction. See [ROADMAP.md](ROADMAP.md) and [USEFULFINDS.md](USEFULFINDS.md) for the full ledger and Phase 28 direction.
+
+## Quickstart: CellReplay v1 CLI & Python API
+
+Install the package in editable mode (Python 3.11+, `numpy`, `scipy`):
+
+```sh
+pip install --no-build-isolation --no-deps -e .
+```
+
+Fetch public OmniPath L–R and PROGENy priors idempotently (with retry/backoff and SHA-256 verification), and optionally assemble a self-contained single-file bundle (`cellreplay_v1_{human,mouse}.npz`):
+
+```sh
+cellreplay fetch-priors --out-dir ./priors --species human
+```
+
+Run paired `two_way` / `one_way` / `cb_only` co-culture triage from a single-file v1 bundle (supports `.csv`, `.tsv`, and `.gz`, plus optional Q3 `ΔΔx` contrast via `--alt-target-csv` or `--alt-cognate`):
+
+```sh
+cellreplay triage \
+  --bundle cellreplay_v1_human.npz \
+  --effector-csv effector_profile.csv \
+  --target-csv target_profile.csv \
+  --transform log1p \
+  --hours 24 \
+  --alt-cognate 0.30 \
+  --out-json triage_report.json
+```
+
+Or use the Python API directly for 2-cell pairs and $N$-cell spatial tissues (`cKDTree`-accelerated for $N > 512$):
+
+```python
+from pathlib import Path
+from cellreplay import load_v1_operator
+from simulator import EdgeContext, simulate_tissue
+
+op, op_cb, priors = load_v1_operator(genes, Path("cellreplay_v1_human.npz"))
+res = simulate_tissue(op, states, coords, labels, radius=1.5, steps=4, edge_context=edge_ctx)
+```
 
 Use the [frozen replay protocol](benchmarks/PROTOCOL.md#frozen-replay) for new
 experiments. The [reports directory](benchmarks/reports/) contains archived control
@@ -99,8 +136,8 @@ python -B benchmarks/compare_replay.py
 Run the local unit tests from the repository root:
 
 ```sh
-python -B -m unittest discover -s benchmarks  # 36/37 pass on Windows (test_isolated_freeze requires Linux sh)
-python -B -m unittest discover -s simulator   # 71/71 pass (requires Node.js for test_lab.py)
+python -B -m unittest discover -s benchmarks  # 55/55 pass on Windows (1 Linux bwrap test skipped)
+python -B -m unittest discover -s simulator   # 86/86 pass (requires Node.js for test_lab.py)
 ```
 
 ## Earlier CellGemma Stress-Test & Diagnostics

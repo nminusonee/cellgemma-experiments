@@ -418,21 +418,55 @@ class CytoSigPriors:
         return lig_idx, mat
 
     @classmethod
-    def from_npz(
-        cls,
-        genes: Sequence[str],
-        npz_path: Path,
-        omnipath_lr_path: Path,
-        *,
-        omnipath_sig_path: Path | None = None,
-        omnipath_grn_path: Path | None = None,
-        ligand_induction_npz_path: Path | None = None,
-    ) -> "CytoSigPriors":
-        """Load a Modal-calibrated CytoSig+PROGENy+OmniPath bundle (.npz) with strict validation."""
+    def from_bundle(cls, genes: Sequence[str], bundle_path: Path) -> "CytoSigPriors":
+        """Load a self-contained single-file v1 bundle (.npz) with embedded L-R edges and synapse priors."""
+        bundle_path = Path(bundle_path)
         gene_tuple = tuple(genes)
         upper_to_indices: dict[str, list[int]] = {}
         for idx, g in enumerate(gene_tuple):
             upper_to_indices.setdefault(g.upper(), []).append(idx)
+
+        with np.load(bundle_path, allow_pickle=False) as data:
+            for req in ("lr_edge_cyto_idx", "lr_edge_ligands", "lr_edge_receptors", "cytokines"):
+                if req not in data:
+                    raise ValueError(f"Self-contained bundle {bundle_path} missing required key '{req}'")
+            cytokines = tuple(str(c).strip() for c in data["cytokines"])
+            lr_c = np.asarray(data["lr_edge_cyto_idx"], dtype=np.int64)
+            lr_l = [str(g).strip().upper() for g in data["lr_edge_ligands"]]
+            lr_r = [str(g).strip().upper() for g in data["lr_edge_receptors"]]
+            if not (lr_c.ndim == 1 and len(lr_c) == len(lr_l) == len(lr_r)):
+                raise ValueError(f"Mismatched embedded L-R edge arrays in {bundle_path}")
+
+        per_cyto: list[set[tuple[int, int]]] = [set() for _ in cytokines]
+        for c_i, l_sym, r_sym in zip(lr_c.tolist(), lr_l, lr_r):
+            if not (0 <= c_i < len(cytokines)):
+                raise ValueError(f"Out-of-range lr_edge_cyto_idx={c_i} in {bundle_path}")
+            l_idxs = upper_to_indices.get(l_sym, ())
+            r_idxs = upper_to_indices.get(r_sym, ())
+            for li in l_idxs:
+                for ri in r_idxs:
+                    if li != ri:
+                        per_cyto[c_i].add((li, ri))
+        cyto_edges = tuple(tuple(sorted(pairs)) for pairs in per_cyto)
+
+        # Reuse from_npz validation by loading base fields via a temporary empty-LR bypass
+        loaded = cls._from_npz_core(gene_tuple, upper_to_indices, bundle_path, cyto_edges)
+        return loaded
+
+    @classmethod
+    def _from_npz_core(
+        cls,
+        gene_tuple: tuple[str, ...],
+        upper_to_indices: Mapping[str, Sequence[int]],
+        npz_path: Path,
+        cyto_edges: tuple[tuple[tuple[int, int], ...], ...],
+        *,
+        omnipath_lr_path: Path | None = None,
+        omnipath_sig_path: Path | None = None,
+        omnipath_grn_path: Path | None = None,
+        ligand_induction_npz_path: Path | None = None,
+    ) -> "CytoSigPriors":
+        """Shared validated .npz loader used by both from_npz() and single-file from_bundle()."""
 
         with np.load(npz_path, allow_pickle=False) as data:
             for req in ("genes", "cytokines", "response_matrix"):
@@ -711,7 +745,6 @@ class CytoSigPriors:
                     normed.append(())
             pathway_comp_edges = tuple(normed)
 
-        cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
         if (omnipath_sig_path is None) != (omnipath_grn_path is None):
             raise ValueError("Supply both omnipath_sig_path and omnipath_grn_path together, or neither")
         if ligand_induction_npz_path is not None and omnipath_sig_path is not None:
@@ -721,6 +754,8 @@ class CytoSigPriors:
         lig_ind_idx: np.ndarray | None = None
         lig_ind_mat: np.ndarray | None = None
         if omnipath_sig_path is not None and omnipath_grn_path is not None:
+            if omnipath_lr_path is None:
+                raise ValueError("omnipath_lr_path is required when building ligand induction from sig/grn")
             lig_ind_idx, lig_ind_mat = cls.build_ligand_induction_prior(
                 gene_tuple,
                 cytokines,
@@ -800,6 +835,38 @@ class CytoSigPriors:
             synapse_use_gene_confidence=syn_use_conf,
         )
 
+    @classmethod
+    def from_npz(
+        cls,
+        genes: Sequence[str],
+        npz_path: Path,
+        omnipath_lr_path: Path,
+        *,
+        omnipath_sig_path: Path | None = None,
+        omnipath_grn_path: Path | None = None,
+        ligand_induction_npz_path: Path | None = None,
+    ) -> "CytoSigPriors":
+        """Load a Modal-calibrated CytoSig+PROGENy+OmniPath bundle (.npz) with strict validation."""
+        gene_tuple = tuple(genes)
+        upper_to_indices: dict[str, list[int]] = {}
+        for idx, g in enumerate(gene_tuple):
+            upper_to_indices.setdefault(g.upper(), []).append(idx)
+        with np.load(npz_path, allow_pickle=False) as data:
+            if "cytokines" not in data:
+                raise ValueError(f"Calibrated bundle {npz_path} missing required key 'cytokines'")
+            cytokines = tuple(str(c).strip() for c in data["cytokines"])
+        cyto_edges = cls._load_lr_edges(omnipath_lr_path, cytokines, upper_to_indices)
+        return cls._from_npz_core(
+            gene_tuple,
+            upper_to_indices,
+            npz_path,
+            cyto_edges,
+            omnipath_lr_path=omnipath_lr_path,
+            omnipath_sig_path=omnipath_sig_path,
+            omnipath_grn_path=omnipath_grn_path,
+            ligand_induction_npz_path=ligand_induction_npz_path,
+        )
+
     def to_bundle(self, out_path: Path, *, extra: Mapping[str, Any] | None = None) -> Path:
         """Atomically serialize CytoSigPriors (including calibrated synapse_* fields) to a .npz bundle."""
         out_path = Path(out_path)
@@ -808,6 +875,18 @@ class CytoSigPriors:
             "cytokines": np.asarray(self.cytokines, dtype=str),
             "response_matrix": np.asarray(self.response_matrix, dtype=np.float64),
         }
+        # Embed L-R edges by gene symbol so single-file bundles load via CytoSigPriors.from_bundle()
+        lr_c: list[int] = []
+        lr_l: list[str] = []
+        lr_r: list[str] = []
+        for c_i, edges in enumerate(self.cytokine_lr_edges):
+            for l_i, r_i in edges:
+                lr_c.append(c_i)
+                lr_l.append(str(self.genes[l_i]).upper())
+                lr_r.append(str(self.genes[r_i]).upper())
+        payload["lr_edge_cyto_idx"] = np.asarray(lr_c, dtype=np.int64)
+        payload["lr_edge_ligands"] = np.asarray(lr_l, dtype=str)
+        payload["lr_edge_receptors"] = np.asarray(lr_r, dtype=str)
         if self.gene_confidence is not None:
             payload["gene_confidence"] = np.asarray(self.gene_confidence, dtype=np.float64)
         if self.alpha_cal is not None:

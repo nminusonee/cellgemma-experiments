@@ -10,8 +10,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.spatial import cKDTree
 
-from simulator.pairwise_cytosig import PairwiseCytoSigOperator
+from simulator.pairwise_cytosig import EdgeContext, PairwiseCytoSigOperator
 
 
 def build_spatial_adjacency(
@@ -40,10 +41,23 @@ def build_spatial_adjacency(
     if n == 0:
         return np.zeros((0, 0), dtype=np.float64)
 
-    diff = pts[:, None, :] - pts[None, :, :]
-    dist = np.linalg.norm(diff, axis=-1)
-    mask = (~np.eye(n, dtype=bool)) & (dist <= radius)
-    weights = np.where(mask, np.exp(-0.5 * (dist / sig) ** 2), 0.0)
+    if n > 512:
+        # Spatial tree avoids O(N^2 * D) broadcast allocation for large tissue graphs
+        tree = cKDTree(pts)
+        pairs = tree.query_pairs(r=float(radius), output_type="ndarray")
+        weights = np.zeros((n, n), dtype=np.float64)
+        if pairs.size > 0:
+            i_idx = pairs[:, 0]
+            j_idx = pairs[:, 1]
+            d_ij = np.linalg.norm(pts[i_idx] - pts[j_idx], axis=-1)
+            w_ij = np.exp(-0.5 * (d_ij / sig) ** 2)
+            weights[i_idx, j_idx] = w_ij
+            weights[j_idx, i_idx] = w_ij
+    else:
+        diff = pts[:, None, :] - pts[None, :, :]
+        dist = np.linalg.norm(diff, axis=-1)
+        mask = (~np.eye(n, dtype=bool)) & (dist <= radius)
+        weights = np.where(mask, np.exp(-0.5 * (dist / sig) ** 2), 0.0)
     if row_normalize:
         row_sums = weights.sum(axis=1, keepdims=True)
         weights = np.divide(weights, row_sums, out=np.zeros_like(weights), where=row_sums > 0.0)
@@ -101,6 +115,7 @@ def simulate_tissue(
     dt: float = 0.5,
     relaxation_rate: float = 1.0,
     homeostatic_targets: np.ndarray | None = None,
+    edge_context: EdgeContext | None = None,
 ) -> SpatialSimulationResult:
     """Roll out an N-cell spatial tissue for `steps` coupled iterations."""
     states = np.asarray(initial_states, dtype=np.float64)
@@ -122,6 +137,7 @@ def simulate_tissue(
         homeostatic_targets=targets,
         relaxation_rate=relaxation_rate if operator.config.dynamics_mode == "equilibrium_etd" else 0.0,
         return_trajectory=True,
+        edge_context=edge_context,
     )
     return SpatialSimulationResult(
         trajectory=traj,

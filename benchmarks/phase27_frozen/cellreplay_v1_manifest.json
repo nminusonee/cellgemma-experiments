@@ -1,0 +1,38 @@
+{
+  "bundle_format": "cellreplay_v1",
+  "bundles": {
+    "human": {
+      "bundle": "cellreplay_v1_human.npz",
+      "bundle_version": "cellreplay_v1",
+      "c_syn": 10.0,
+      "gamma_syn": 3,
+      "n_cytokines": 59,
+      "n_genes": 22346,
+      "n_progeny_pathways": 14,
+      "n_synapse_genes": 208,
+      "sha256": "f10894703c6f4d81ff5a7fd8588e0290088883c65fd54619c738b839580107fb",
+      "species": "human",
+      "synapse_scale": 8.83595868477688,
+      "tgt_floor": 0.25,
+      "use_gene_confidence": false
+    },
+    "mouse": {
+      "bundle": "cellreplay_v1_mouse.npz",
+      "bundle_version": "cellreplay_v1",
+      "c_syn": 10.0,
+      "gamma_syn": 3,
+      "n_cytokines": 59,
+      "n_genes": 22435,
+      "n_progeny_pathways": 14,
+      "n_synapse_genes": 204,
+      "sha256": "385ebeaaaf5186f94b1cfea9de2ab20728960df02259c425d9ca57142d888784",
+      "species": "mouse",
+      "synapse_scale": 8.946031647506938,
+      "tgt_floor": 0.25,
+      "use_gene_confidence": false
+    }
+  },
+  "calibration_manifest": "benchmarks/phase27_frozen/phase27_calibration_manifest.json",
+  "synapse_program": "p27_tcr_intracellular",
+  "version": "1.0.0"
+}
