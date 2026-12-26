@@ -1,0 +1,187 @@
+{
+  "phase": "28",
+  "accession": "GSE154040",
+  "species": "human",
+  "raw_file": "GSE154040_GEO_RCdata_o_krijgsman.txt.gz",
+  "raw_sha256": "561fe61a77630b80eee865a650073d69d779808bfd29351d59953c4e32abaf6d",
+  "sep": "\t",
+  "gene_col_name": "",
+  "ensg_mapped": true,
+  "stage_a_cols": [
+    "D10_0_CTR_sgCTR_Rep1",
+    "D10_0_CTR_sgCTR_Rep2",
+    "D10_0_CTR_sgSTUB1_Rep1",
+    "D10_0_CTR_sgSTUB1_Rep2",
+    "SK-MEL-147_0_CTR_sgCTR_Rep1",
+    "SK-MEL-147_0_CTR_sgCTR_Rep2",
+    "SK-MEL-147_0_CTR_sgSTUB1_Rep1",
+    "SK-MEL-147_0_CTR_sgSTUB1_Rep2"
+  ],
+  "n_genes": 26700,
+  "lines": [
+    "D10",
+    "SK-MEL-147"
+  ],
+  "genotypes": [
+    "sgCTR",
+    "sgSTUB1"
+  ],
+  "horizons": [
+    4,
+    8
+  ],
+  "perm_seeds": [
+    1729,
+    1730,
+    1731,
+    1732,
+    1733
+  ],
+  "gating": {
+    "D10|sgCTR": {
+      "g_eff_melanoma": 0.0,
+      "g_tgt_melanoma": 0.9256691302790803,
+      "g_tgt_perm_mean": 0.0,
+      "mhc_i_ratios": {
+        "B2M": 2.5353204258777473,
+        "HLA-A": 2.0424536756384453,
+        "HLA-B": 1.8168822565401472,
+        "HLA-C": 1.981177827233175,
+        "TAPBP": 1.7891939670063963
+      }
+    },
+    "D10|sgSTUB1": {
+      "g_eff_melanoma": 0.0,
+      "g_tgt_melanoma": 0.9254586366911549,
+      "g_tgt_perm_mean": 0.0,
+      "mhc_i_ratios": {
+        "B2M": 2.5192995717278834,
+        "HLA-A": 2.0339018722493423,
+        "HLA-B": 1.8554910552329127,
+        "HLA-C": 1.9704305609905963,
+        "TAPBP": 1.7678938231420005
+      }
+    },
+    "SK-MEL-147|sgCTR": {
+      "g_eff_melanoma": 0.0,
+      "g_tgt_melanoma": 0.9107663027411561,
+      "g_tgt_perm_mean": 0.0,
+      "mhc_i_ratios": {
+        "B2M": 2.48624590406595,
+        "HLA-A": 2.0027211464541637,
+        "HLA-B": 1.5593672368389493,
+        "HLA-C": 1.645231922944087,
+        "TAPBP": 1.702462500027917
+      }
+    },
+    "SK-MEL-147|sgSTUB1": {
+      "g_eff_melanoma": 0.0,
+      "g_tgt_melanoma": 0.91667566892007,
+      "g_tgt_perm_mean": 0.0,
+      "mhc_i_ratios": {
+        "B2M": 2.5431097280749975,
+        "HLA-A": 2.039518881489846,
+        "HLA-B": 1.6555257312649798,
+        "HLA-C": 1.705605963407704,
+        "TAPBP": 1.7442248118046857
+      }
+    }
+  },
+  "t_probe_g_eff": 0.999962317970343,
+  "stability": {
+    "p28_baseline": {
+      "D10|sgCTR|4h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      },
+      "D10|sgCTR|8h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      },
+      "SK-MEL-147|sgCTR|4h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      },
+      "SK-MEL-147|sgCTR|8h": {
+        "max_rho_off": 0.0,
+        "max_real_eig_total": 0.0,
+        "contractive": true
+      }
+    },
+    "p27_tcr_intracellular": {
+      "D10|sgCTR|4h": {
+        "max_rho_off": 0.0016162305844337832,
+        "max_real_eig_total": 0.0970186938831196,
+        "contractive": true
+      },
+      "D10|sgCTR|8h": {
+        "max_rho_off": 0.000719693364392867,
+        "max_real_eig_total": 0.08230955174659951,
+        "contractive": true
+      },
+      "SK-MEL-147|sgCTR|4h": {
+        "max_rho_off": 0.0012770219400841793,
+        "max_real_eig_total": 0.03405151922524217,
+        "contractive": true
+      },
+      "SK-MEL-147|sgCTR|8h": {
+        "max_rho_off": 0.0005782814772786883,
+        "max_real_eig_total": 0.03355595800432855,
+        "contractive": true
+      }
+    },
+    "p28_twoway": {
+      "D10|sgCTR|4h": {
+        "max_rho_off": 0.017921229068298638,
+        "max_real_eig_total": 0.016122956182489816,
+        "contractive": true
+      },
+      "D10|sgCTR|8h": {
+        "max_rho_off": 0.015869162361740227,
+        "max_real_eig_total": 0.014162696663538574,
+        "contractive": true
+      },
+      "SK-MEL-147|sgCTR|4h": {
+        "max_rho_off": 0.06223756062650125,
+        "max_real_eig_total": 0.03098112314849913,
+        "contractive": true
+      },
+      "SK-MEL-147|sgCTR|8h": {
+        "max_rho_off": 0.05915342573670893,
+        "max_real_eig_total": 0.029137079051934706,
+        "contractive": true
+      }
+    }
+  },
+  "bundles": {
+    "p28_baseline": {
+      "npz": "gse154040_p28_baseline.npz",
+      "sha256": "b6f6b2e778a756482b5dbcacd767a85b36b09eddc4fe11a4a2b842cb4afae850"
+    },
+    "p27_tcr_intracellular": {
+      "npz": "gse154040_p27_tcr_intracellular.npz",
+      "sha256": "b9cfc17a5cef191cb8999ec4fbf623770f5d9b8035b4d9bf4de439ef76881108"
+    },
+    "p28_twoway": {
+      "npz": "gse154040_p28_twoway.npz",
+      "sha256": "e2c21f8d30536df9b6f2591c5600229b0e6fabaf520e93387c469d168898d3aa"
+    }
+  },
+  "provenance": {
+    "git_commit": "bde3ff57267b82d413317870d9deb637ff353cec",
+    "git_dirty": false,
+    "code_sha256": "f1e07caf9c18f100c9dfd7fc7d121886cd257163372dcbc080483ef847b183b0",
+    "prior_sha256": {
+      "neural_response_phase16_human.npz": "9b1ed42b9ddc2a1597a43e228996318a69b11ecca40dd6f612bed76a5af99d30",
+      "omnipath_lr_human.tsv": "2cb27253570178f7d90e61dd5eb424cf755d21f93e61f1f0513cc98307732eaa",
+      "p27_tcr_intracellular_human.npz": "ef4e99d457cae11cad17a7b6437fab0a19b13c151bd008bc6eb08ac2a8b4eacb",
+      "p28_fast_lig_human.npz": "6b7d6e664fb32084d328dac26bacfa0c044cda21e10d6852cf46b1e7741de01c",
+      "p28_intra_human.npz": "36e9d33cb80691370de1dbc38ca31aad43d8addfefd332f2430b936ec75b1c0c",
+      "phase28_calibration_manifest.json": "3c6ae16a3e95a3c23f983de53b080aefcd3696c5decbce7c06bb0d2fd0371dd3"
+    },
+    "tx2gene_sha256": "44aaad47ec2bfb584b030f1e6bf049b03b48c1df855d61379f655548f2c19620"
+  }
+}
