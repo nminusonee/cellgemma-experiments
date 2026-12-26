@@ -120,21 +120,23 @@ def parse_gse215803_selected_cols(
         reader = csv.reader(fh, delimiter=sep)
         header = [h.strip() for h in next(reader)]
         g_idx = header.index(gcol)
+        enz_idx = header.index("ENZ_id") if "ENZ_id" in header else 0
         col_idxs = [header.index(c) for c in selected_cols]
-        max_i = max(max(col_idxs), g_idx)
+        max_i = max(max(col_idxs), g_idx, enz_idx)
         acc: dict[str, np.ndarray] = {}
         tot_counts = 0.0
         mapped_counts = 0.0
         for row in reader:
             if len(row) <= max_i:
                 continue
+            enz = row[enz_idx].strip()
+            sym = row[g_idx].strip().upper()
+            if enz.startswith("__") or sym.startswith("__"):
+                continue
             vals = np.array([float(row[ci]) for ci in col_idxs], dtype=np.float64)
             if not np.all(np.isfinite(vals)):
                 raise ValueError(f"Non-finite counts in {csv_gz}")
             s = float(np.sum(np.maximum(vals, 0.0)))
-            sym = row[g_idx].strip().upper()
-            if sym.startswith("__"):
-                continue
             tot_counts += s
             if not sym or sym in ("NA", "NAN", "-"):
                 continue
