@@ -99,6 +99,23 @@ class CytoSigPriors:
     # Phase 27: Per-marker RMS floor for g_tgt (0.25 for MHC-I gate; 0.0 legacy) and CytoSig confidence decoupling
     synapse_tgt_floor: float = 0.0
     synapse_use_gene_confidence: bool = True
+    # Phase 28: Bidirectional two-way operator channels (all default to OFF / legacy)
+    autocrine_mode: str | None = None
+    # Decoupled fast secreted effector channel (e.g. IFNG/TNF/CSF2/IL2/LTA at 6h)
+    synapse_fast_gene_idx: np.ndarray | None = None
+    synapse_fast_weights: np.ndarray | None = None
+    synapse_fast_scale: float = 0.0
+    synapse_fast_rate_mult: float = 1.0
+    # Adaptive inhibitory checkpoint brake (e.g. PDCD1 receiver <-> CD274/PDCD1LG2 sender)
+    checkpoint_rec_gene_idx: np.ndarray | None = None
+    checkpoint_lig_gene_idx: np.ndarray | None = None
+    checkpoint_scale: float = 0.0
+    checkpoint_km: float = 0.5
+    checkpoint_floor: float = 0.25
+    # Bounded adhesion reinforcement (e.g. ICAM1 sender)
+    synapse_adh_gene_idx: np.ndarray | None = None
+    synapse_adh_scale: float = 0.0
+    synapse_adh_floor: float = 0.25
 
     @staticmethod
     def _load_lr_edges(
@@ -682,6 +699,87 @@ class CytoSigPriors:
                     "use_gene_confidence": s_use_conf,
                 }
 
+            autocrine_mode_val: str | None = None
+            if "autocrine_mode" in data:
+                am_str = str(np.asarray(data["autocrine_mode"]).reshape(-1)[0].item()).strip()
+                if am_str not in ("legacy_post_sat", "excess_first"):
+                    raise ValueError(f"Invalid autocrine_mode={am_str!r} in {npz_path}")
+                autocrine_mode_val = am_str
+
+            raw_syn_fast: dict[str, Any] | None = None
+            fast_keys = ("synapse_fast_genes", "synapse_fast_weights")
+            has_fast = [k in data for k in fast_keys]
+            if any(has_fast) and not all(has_fast):
+                raise ValueError(
+                    f"Partial synapse_fast metadata in {npz_path}: both synapse_fast_genes and synapse_fast_weights required"
+                )
+            if all(has_fast):
+                fg = [str(g).strip().upper() for g in data["synapse_fast_genes"]]
+                fw = np.asarray(data["synapse_fast_weights"], dtype=np.float64)
+                if fw.ndim != 1 or len(fg) != fw.size:
+                    raise ValueError(f"Mismatched synapse_fast_genes / synapse_fast_weights shapes in {npz_path}")
+                if not np.all(np.isfinite(fw)):
+                    raise ValueError(f"Non-finite synapse_fast_weights in {npz_path}")
+                f_sc = 0.0
+                if "synapse_fast_scale" in data:
+                    f_sc = _scalar_float(data["synapse_fast_scale"], "synapse_fast_scale", npz_path)
+                    if not math.isfinite(f_sc) or f_sc < 0.0:
+                        raise ValueError(f"Invalid synapse_fast_scale={f_sc} in {npz_path}")
+                f_rm = 1.0
+                if "synapse_fast_rate_mult" in data:
+                    f_rm = _scalar_float(data["synapse_fast_rate_mult"], "synapse_fast_rate_mult", npz_path)
+                    if not math.isfinite(f_rm) or f_rm <= 0.0:
+                        raise ValueError(f"Invalid synapse_fast_rate_mult={f_rm} in {npz_path}")
+                raw_syn_fast = {"genes": fg, "weights": fw, "scale": f_sc, "rate_mult": f_rm}
+
+            raw_checkpoint: dict[str, Any] | None = None
+            chk_keys = ("checkpoint_rec_genes", "checkpoint_lig_genes")
+            has_chk = [k in data for k in chk_keys]
+            if any(has_chk) and not all(has_chk):
+                raise ValueError(
+                    f"Partial checkpoint metadata in {npz_path}: both checkpoint_rec_genes and checkpoint_lig_genes required"
+                )
+            if all(has_chk):
+                crg = [str(g).strip().upper() for g in data["checkpoint_rec_genes"]]
+                clg = [str(g).strip().upper() for g in data["checkpoint_lig_genes"]]
+                chk_sc = 0.0
+                if "checkpoint_scale" in data:
+                    chk_sc = _scalar_float(data["checkpoint_scale"], "checkpoint_scale", npz_path)
+                    if not math.isfinite(chk_sc) or chk_sc < 0.0:
+                        raise ValueError(f"Invalid checkpoint_scale={chk_sc} in {npz_path}")
+                chk_km = 0.5
+                if "checkpoint_km" in data:
+                    chk_km = _scalar_float(data["checkpoint_km"], "checkpoint_km", npz_path)
+                    if not math.isfinite(chk_km) or chk_km <= 0.0:
+                        raise ValueError(f"Invalid checkpoint_km={chk_km} in {npz_path}")
+                chk_fl = 0.25
+                if "checkpoint_floor" in data:
+                    chk_fl = _scalar_float(data["checkpoint_floor"], "checkpoint_floor", npz_path)
+                    if not math.isfinite(chk_fl) or chk_fl < 0.0:
+                        raise ValueError(f"Invalid checkpoint_floor={chk_fl} in {npz_path}")
+                raw_checkpoint = {
+                    "rec_genes": crg,
+                    "lig_genes": clg,
+                    "scale": chk_sc,
+                    "km": chk_km,
+                    "floor": chk_fl,
+                }
+
+            raw_adhesion: dict[str, Any] | None = None
+            if "synapse_adh_genes" in data:
+                ag = [str(g).strip().upper() for g in data["synapse_adh_genes"]]
+                adh_sc = 0.0
+                if "synapse_adh_scale" in data:
+                    adh_sc = _scalar_float(data["synapse_adh_scale"], "synapse_adh_scale", npz_path)
+                    if not math.isfinite(adh_sc) or adh_sc < 0.0:
+                        raise ValueError(f"Invalid synapse_adh_scale={adh_sc} in {npz_path}")
+                adh_fl = 0.25
+                if "synapse_adh_floor" in data:
+                    adh_fl = _scalar_float(data["synapse_adh_floor"], "synapse_adh_floor", npz_path)
+                    if not math.isfinite(adh_fl) or adh_fl < 0.0:
+                        raise ValueError(f"Invalid synapse_adh_floor={adh_fl} in {npz_path}")
+                raw_adhesion = {"genes": ag, "scale": adh_sc, "floor": adh_fl}
+
         resp = np.zeros((len(gene_tuple), len(cytokines)), dtype=np.float64)
         conf = np.ones(len(gene_tuple), dtype=np.float64) if src_conf is not None else None
         for row_i, g_upper in enumerate(src_genes):
@@ -804,6 +902,48 @@ class CytoSigPriors:
             syn_tgt_floor = float(raw_synapse["tgt_floor"])
             syn_use_conf = bool(raw_synapse["use_gene_confidence"])
 
+        syn_fast_idx: np.ndarray | None = None
+        syn_fast_w: np.ndarray | None = None
+        syn_fast_scale = 0.0
+        syn_fast_rm = 1.0
+        if raw_syn_fast is not None:
+            f_idx_list: list[int] = []
+            f_w_list: list[float] = []
+            for g_sym, w_val in zip(raw_syn_fast["genes"], raw_syn_fast["weights"].tolist()):
+                targets = upper_to_indices.get(g_sym)
+                if not targets:
+                    continue
+                for idx in targets:
+                    f_idx_list.append(idx)
+                    f_w_list.append(float(w_val))
+            syn_fast_idx = np.asarray(f_idx_list, dtype=np.int64)
+            syn_fast_w = np.asarray(f_w_list, dtype=np.float64)
+            syn_fast_scale = float(raw_syn_fast["scale"])
+            syn_fast_rm = float(raw_syn_fast["rate_mult"])
+
+        chk_rec_idx: np.ndarray | None = None
+        chk_lig_idx: np.ndarray | None = None
+        chk_scale = 0.0
+        chk_km_val = 0.5
+        chk_floor_val = 0.25
+        if raw_checkpoint is not None:
+            cr_list = [upper_to_indices[g][0] for g in raw_checkpoint["rec_genes"] if g in upper_to_indices]
+            cl_list = [upper_to_indices[g][0] for g in raw_checkpoint["lig_genes"] if g in upper_to_indices]
+            chk_rec_idx = np.asarray(list(dict.fromkeys(cr_list)), dtype=np.int64)
+            chk_lig_idx = np.asarray(list(dict.fromkeys(cl_list)), dtype=np.int64)
+            chk_scale = float(raw_checkpoint["scale"])
+            chk_km_val = float(raw_checkpoint["km"])
+            chk_floor_val = float(raw_checkpoint["floor"])
+
+        adh_idx: np.ndarray | None = None
+        adh_scale = 0.0
+        adh_floor_val = 0.25
+        if raw_adhesion is not None:
+            a_list = [upper_to_indices[g][0] for g in raw_adhesion["genes"] if g in upper_to_indices]
+            adh_idx = np.asarray(list(dict.fromkeys(a_list)), dtype=np.int64)
+            adh_scale = float(raw_adhesion["scale"])
+            adh_floor_val = float(raw_adhesion["floor"])
+
         return cls(
             genes=gene_tuple,
             cytokines=cytokines,
@@ -833,6 +973,19 @@ class CytoSigPriors:
             synapse_tgt_gene_idx=syn_tgt_idx,
             synapse_tgt_floor=syn_tgt_floor,
             synapse_use_gene_confidence=syn_use_conf,
+            autocrine_mode=autocrine_mode_val,
+            synapse_fast_gene_idx=syn_fast_idx,
+            synapse_fast_weights=syn_fast_w,
+            synapse_fast_scale=syn_fast_scale,
+            synapse_fast_rate_mult=syn_fast_rm,
+            checkpoint_rec_gene_idx=chk_rec_idx,
+            checkpoint_lig_gene_idx=chk_lig_idx,
+            checkpoint_scale=chk_scale,
+            checkpoint_km=chk_km_val,
+            checkpoint_floor=chk_floor_val,
+            synapse_adh_gene_idx=adh_idx,
+            synapse_adh_scale=adh_scale,
+            synapse_adh_floor=adh_floor_val,
         )
 
     @classmethod
@@ -948,6 +1101,27 @@ class CytoSigPriors:
             if self.synapse_tgt_gene_idx is not None:
                 tgt_i = np.asarray(self.synapse_tgt_gene_idx, dtype=np.int64)
                 payload["synapse_tgt_genes"] = np.asarray([str(self.genes[i]).upper() for i in tgt_i.tolist()], dtype=str)
+        if self.autocrine_mode is not None:
+            payload["autocrine_mode"] = np.asarray(str(self.autocrine_mode), dtype=str)
+        if self.synapse_fast_gene_idx is not None and self.synapse_fast_weights is not None:
+            f_idx = np.asarray(self.synapse_fast_gene_idx, dtype=np.int64)
+            payload["synapse_fast_genes"] = np.asarray([str(self.genes[i]).upper() for i in f_idx.tolist()], dtype=str)
+            payload["synapse_fast_weights"] = np.asarray(self.synapse_fast_weights, dtype=np.float64)
+            payload["synapse_fast_scale"] = np.asarray(float(self.synapse_fast_scale), dtype=np.float64)
+            payload["synapse_fast_rate_mult"] = np.asarray(float(self.synapse_fast_rate_mult), dtype=np.float64)
+        if self.checkpoint_rec_gene_idx is not None and self.checkpoint_lig_gene_idx is not None:
+            cr_i = np.asarray(self.checkpoint_rec_gene_idx, dtype=np.int64)
+            cl_i = np.asarray(self.checkpoint_lig_gene_idx, dtype=np.int64)
+            payload["checkpoint_rec_genes"] = np.asarray([str(self.genes[i]).upper() for i in cr_i.tolist()], dtype=str)
+            payload["checkpoint_lig_genes"] = np.asarray([str(self.genes[i]).upper() for i in cl_i.tolist()], dtype=str)
+            payload["checkpoint_scale"] = np.asarray(float(self.checkpoint_scale), dtype=np.float64)
+            payload["checkpoint_km"] = np.asarray(float(self.checkpoint_km), dtype=np.float64)
+            payload["checkpoint_floor"] = np.asarray(float(self.checkpoint_floor), dtype=np.float64)
+        if self.synapse_adh_gene_idx is not None:
+            adh_i = np.asarray(self.synapse_adh_gene_idx, dtype=np.int64)
+            payload["synapse_adh_genes"] = np.asarray([str(self.genes[i]).upper() for i in adh_i.tolist()], dtype=str)
+            payload["synapse_adh_scale"] = np.asarray(float(self.synapse_adh_scale), dtype=np.float64)
+            payload["synapse_adh_floor"] = np.asarray(float(self.synapse_adh_floor), dtype=np.float64)
         if extra:
             for k, v in extra.items():
                 payload[k] = v
@@ -1029,6 +1203,7 @@ class EdgeContext:
     soluble: np.ndarray | None = None  # [0, 1]: scales paracrine/soluble cytokine channels
     cognate: np.ndarray | None = None  # [0, 1]: TCR-pMHC / antigen-recognition engagement
     dose: np.ndarray | None = None     # >= 0.0: edge-level signaling dose multiplier
+    checkpoint_blockade: np.ndarray | None = None  # [0, 1]: 0.0 = active checkpoint brake, 1.0 = full anti-PD-1/PD-L1
 
     def __post_init__(self) -> None:
         if self.contact is not None:
@@ -1039,6 +1214,8 @@ class EdgeContext:
             self.cognate = np.asarray(self.cognate, dtype=np.float64)
         if self.dose is not None:
             self.dose = np.asarray(self.dose, dtype=np.float64)
+        if self.checkpoint_blockade is not None:
+            self.checkpoint_blockade = np.asarray(self.checkpoint_blockade, dtype=np.float64)
 
     def validate(self, n_cells: int) -> None:
         shape = (n_cells, n_cells)
@@ -1047,6 +1224,7 @@ class EdgeContext:
             ("soluble", self.soluble, 1.0),
             ("cognate", self.cognate, 1.0),
             ("dose", self.dose, math.inf),
+            ("checkpoint_blockade", self.checkpoint_blockade, 1.0),
         ):
             if arr is None:
                 continue
@@ -1064,6 +1242,9 @@ class EdgeContext:
         g = 1.0 if self.cognate is None else float(self.cognate[i, j])
         d = 1.0 if self.dose is None else float(self.dose[i, j])
         return c, s, g, d
+
+    def checkpoint_blockade_factor(self, i: int, j: int) -> float:
+        return 0.0 if self.checkpoint_blockade is None else float(self.checkpoint_blockade[i, j])
 
 
 @dataclass
@@ -1089,6 +1270,11 @@ class PairwiseCytoSigConfig:
     synapse_activation_mode: str = "none"  # "none" or "cognate_tcell_ligands"
     # Phase 27: Require all 4 TCR/CD3 complex subunits unless explicitly overridden
     allow_partial_tcr_subunits: bool = False
+    # Phase 28: Autocrine subtraction order ("legacy_post_sat" or "excess_first")
+    autocrine_mode: str = "legacy_post_sat"
+    # Phase 28 (Decision 2AB): Optional target-viability decay for single-challenge >72h clearance
+    target_replenished: bool = True
+    viability_kill_rate: float = 0.5
 
     def __post_init__(self) -> None:
         if self.edge_aggregation not in ("mean", "expressed_mean", "max"):
@@ -1099,6 +1285,8 @@ class PairwiseCytoSigConfig:
             raise ValueError(f"Unknown integrator: {self.integrator!r}")
         if self.threshold_mode not in ("soft", "hard"):
             raise ValueError(f"Unknown threshold_mode: {self.threshold_mode!r}")
+        if self.autocrine_mode not in ("legacy_post_sat", "excess_first"):
+            raise ValueError(f"Unknown autocrine_mode: {self.autocrine_mode!r}")
         if self.ligand_induction_mode not in (
             "none",
             "unthresh_cytosig_ligands",
@@ -1128,6 +1316,10 @@ class PairwiseCytoSigConfig:
             raise ValueError(
                 f"allow_partial_tcr_subunits must be bool, got {self.allow_partial_tcr_subunits!r}"
             )
+        if not isinstance(self.target_replenished, bool):
+            raise ValueError(f"target_replenished must be bool, got {self.target_replenished!r}")
+        if not np.isfinite(self.viability_kill_rate) or self.viability_kill_rate < 0.0:
+            raise ValueError(f"viability_kill_rate must be finite and >= 0, got {self.viability_kill_rate}")
 
 
 class PairwiseCytoSigOperator:
@@ -1258,6 +1450,52 @@ class PairwiseCytoSigOperator:
                 raise ValueError("synapse_tcr_gene_idx contains duplicate gene indices")
             if np.unique(tgt_arr).size != tgt_arr.size:
                 raise ValueError("synapse_tgt_gene_idx contains duplicate gene indices")
+            # Phase 28 optional fast secreted effector channel validation
+            if not np.isfinite(priors.synapse_fast_scale) or float(priors.synapse_fast_scale) < 0.0:
+                raise ValueError("Invalid non-finite or negative synapse_fast_scale")
+            if not np.isfinite(priors.synapse_fast_rate_mult) or float(priors.synapse_fast_rate_mult) <= 0.0:
+                raise ValueError("Invalid non-finite or non-positive synapse_fast_rate_mult")
+            if priors.synapse_fast_gene_idx is not None or priors.synapse_fast_weights is not None:
+                if priors.synapse_fast_gene_idx is None or priors.synapse_fast_weights is None:
+                    raise ValueError("synapse_fast_gene_idx and synapse_fast_weights must be provided together")
+                fi_arr = np.asarray(priors.synapse_fast_gene_idx)
+                fw_arr = np.asarray(priors.synapse_fast_weights, dtype=np.float64)
+                if fi_arr.ndim != 1 or not np.issubdtype(fi_arr.dtype, np.integer):
+                    raise ValueError("synapse_fast_gene_idx must be a 1D integer array")
+                if fi_arr.size > 0 and (np.any(fi_arr < 0) or np.any(fi_arr >= n_genes)):
+                    raise ValueError(f"synapse_fast_gene_idx out of bounds [0, {n_genes})")
+                if fw_arr.ndim != 1 or fw_arr.size != fi_arr.size or not np.all(np.isfinite(fw_arr)):
+                    raise ValueError("synapse_fast_weights must be a finite 1D array matching synapse_fast_gene_idx")
+            elif float(priors.synapse_fast_scale) > 0.0:
+                raise ValueError("synapse_fast_scale > 0 requires synapse_fast_gene_idx and synapse_fast_weights")
+            # Phase 28 optional checkpoint brake validation
+            if not np.isfinite(priors.checkpoint_scale) or float(priors.checkpoint_scale) < 0.0:
+                raise ValueError("Invalid non-finite or negative checkpoint_scale")
+            if not np.isfinite(priors.checkpoint_km) or float(priors.checkpoint_km) <= 0.0:
+                raise ValueError("Invalid non-finite or non-positive checkpoint_km")
+            if not np.isfinite(priors.checkpoint_floor) or float(priors.checkpoint_floor) < 0.0:
+                raise ValueError("Invalid non-finite or negative checkpoint_floor")
+            for cname, carr in (
+                ("checkpoint_rec_gene_idx", priors.checkpoint_rec_gene_idx),
+                ("checkpoint_lig_gene_idx", priors.checkpoint_lig_gene_idx),
+            ):
+                if carr is not None:
+                    a = np.asarray(carr)
+                    if a.ndim != 1 or not np.issubdtype(a.dtype, np.integer):
+                        raise ValueError(f"{cname} must be a 1D integer array")
+                    if a.size > 0 and (np.any(a < 0) or np.any(a >= n_genes)):
+                        raise ValueError(f"{cname} out of bounds [0, {n_genes})")
+            # Phase 28 optional adhesion reinforcement validation
+            if not np.isfinite(priors.synapse_adh_scale) or float(priors.synapse_adh_scale) < 0.0:
+                raise ValueError("Invalid non-finite or negative synapse_adh_scale")
+            if not np.isfinite(priors.synapse_adh_floor) or float(priors.synapse_adh_floor) < 0.0:
+                raise ValueError("Invalid non-finite or negative synapse_adh_floor")
+            if priors.synapse_adh_gene_idx is not None:
+                a = np.asarray(priors.synapse_adh_gene_idx)
+                if a.ndim != 1 or not np.issubdtype(a.dtype, np.integer):
+                    raise ValueError("synapse_adh_gene_idx must be a 1D integer array")
+                if a.size > 0 and (np.any(a < 0) or np.any(a >= n_genes)):
+                    raise ValueError(f"synapse_adh_gene_idx out of bounds [0, {n_genes})")
 
     @staticmethod
     def _smooth_geom_mean(a: float, b: float, eps: float) -> float:
@@ -1302,26 +1540,42 @@ class PairwiseCytoSigOperator:
 
         r_pos = np.where(pos_r, r_vals, 0.0)
         ew = np.where(pos_r, r_pos / (r_pos + ew_eps), 0.0)
-        l_snd = np.maximum(sender[self._edge_l] / s_snd, 0.0)
-        if self._edge_km_l is not None:
-            l_snd = np.where(self._edge_km_l > 0.0, l_snd / (self._edge_km_l + l_snd), l_snd)
+        l_snd_raw = np.maximum(sender[self._edge_l] / s_snd, 0.0)
 
-        prod = l_snd * r_pos
-        if eps > 0.0:
-            eng = np.where(pos_r, np.sqrt(prod + eps * eps) - eps, 0.0)
-        else:
-            eng = np.where(pos_r, np.sqrt(prod), 0.0)
-
-        if self.config.subtract_autocrine:
-            l_self = np.maximum(receiver[self._edge_l] / s_rec, 0.0)
-            if self._edge_km_l is not None:
-                l_self = np.where(self._edge_km_l > 0.0, l_self / (self._edge_km_l + l_self), l_self)
-            prod_self = l_self * r_pos
-            if eps > 0.0:
-                eng_self = np.where(pos_r, np.sqrt(prod_self + eps * eps) - eps, 0.0)
+        if self.config.autocrine_mode == "excess_first":
+            if self.config.subtract_autocrine:
+                l_self_raw = np.maximum(receiver[self._edge_l] / s_rec, 0.0)
+                dl = np.maximum(0.0, l_snd_raw - l_self_raw)
             else:
-                eng_self = np.where(pos_r, np.sqrt(prod_self), 0.0)
-            eng = np.maximum(0.0, eng - eng_self)
+                dl = l_snd_raw
+            if self._edge_km_l is not None:
+                dl = np.where(self._edge_km_l > 0.0, dl / (self._edge_km_l + dl), dl)
+            prod = dl * r_pos
+            if eps > 0.0:
+                eng = np.where(pos_r, np.sqrt(prod + eps * eps) - eps, 0.0)
+            else:
+                eng = np.where(pos_r, np.sqrt(prod), 0.0)
+        else:
+            l_snd = l_snd_raw
+            if self._edge_km_l is not None:
+                l_snd = np.where(self._edge_km_l > 0.0, l_snd / (self._edge_km_l + l_snd), l_snd)
+
+            prod = l_snd * r_pos
+            if eps > 0.0:
+                eng = np.where(pos_r, np.sqrt(prod + eps * eps) - eps, 0.0)
+            else:
+                eng = np.where(pos_r, np.sqrt(prod), 0.0)
+
+            if self.config.subtract_autocrine:
+                l_self = np.maximum(receiver[self._edge_l] / s_rec, 0.0)
+                if self._edge_km_l is not None:
+                    l_self = np.where(self._edge_km_l > 0.0, l_self / (self._edge_km_l + l_self), l_self)
+                prod_self = l_self * r_pos
+                if eps > 0.0:
+                    eng_self = np.where(pos_r, np.sqrt(prod_self + eps * eps) - eps, 0.0)
+                else:
+                    eng_self = np.where(pos_r, np.sqrt(prod_self), 0.0)
+                eng = np.maximum(0.0, eng - eng_self)
 
         agg = self.config.edge_aggregation
         if agg == "max":
@@ -1411,7 +1665,89 @@ class PairwiseCytoSigOperator:
         gate = w_sum / (0.1 + w_sum)
         return ood_gate * gate * 2.0 * np.tanh(delta_raw / 2.0)
 
-    def _pairwise_message_and_activity(
+    def _use_two_timescale_fast(self) -> bool:
+        return (
+            self.config.synapse_activation_mode == "cognate_tcell_ligands"
+            and float(self.priors.synapse_fast_scale) > 0.0
+            and abs(float(self.priors.synapse_fast_rate_mult) - 1.0) > 1e-12
+            and self.priors.synapse_fast_gene_idx is not None
+            and self.priors.synapse_fast_gene_idx.size > 0
+        )
+
+    def _compute_synapse_gate(
+        self,
+        receiver: np.ndarray,
+        sender: np.ndarray,
+        s_rec: float,
+        s_snd: float,
+        *,
+        contact: float,
+        cognate: float,
+        dose: float,
+        checkpoint_blockade: float = 0.0,
+    ) -> float:
+        """Compute dimensionless cognate synapse engagement gate (including adhesion & checkpoint brake)."""
+        ctx_mult = float(contact) * (float(cognate) ** int(self.priors.synapse_cognate_power)) * float(dose)
+        if ctx_mult <= 0.0:
+            return 0.0
+        tcr_idx = self.priors.synapse_tcr_gene_idx
+        tgt_idx = self.priors.synapse_tgt_gene_idx
+        if tcr_idx is None or tcr_idx.size < 2 or tgt_idx is None or tgt_idx.size < 2:
+            return 0.0
+        # Strict geometric mean across all TCR/CD3 complex subunits & target synapse markers.
+        # Per-subunit floor (0.25 in RMS-normalized units) on TCR/CD3 prevents trace bulk RNA-seq
+        # background reads (e.g. RPKM ~ 0.003-0.1 in liver HSCs/hepatocytes) from leaking while
+        # preserving g_eff >= 0.96 on real T cells (all subunits >= 1.3x RMS).
+        tcr_vals = np.maximum(np.maximum(receiver[tcr_idx], 0.0) / s_rec - 0.25, 0.0)
+        tgt_floor = float(self.priors.synapse_tgt_floor)
+        tgt_vals = np.maximum(np.maximum(sender[tgt_idx], 0.0) / s_snd - tgt_floor, 0.0)
+        e_tcr = 0.0 if np.any(tcr_vals <= 0.0) else float(np.exp(np.mean(np.log(tcr_vals))))
+        e_tgt = 0.0 if np.any(tgt_vals <= 0.0) else float(np.exp(np.mean(np.log(tgt_vals))))
+        if e_tcr <= 0.0 or e_tgt <= 0.0:
+            return 0.0
+        g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
+        g_tgt = (e_tgt * e_tgt) / (0.25 + e_tgt * e_tgt)
+
+        # Bounded adhesion reinforcement (e.g. ICAM1 sender)
+        adh_mult = 1.0
+        adh_scale = float(self.priors.synapse_adh_scale)
+        adh_idx = self.priors.synapse_adh_gene_idx
+        if adh_scale > 0.0 and adh_idx is not None and adh_idx.size > 0:
+            adh_floor = float(self.priors.synapse_adh_floor)
+            adh_vals = np.maximum(np.maximum(sender[adh_idx], 0.0) / s_snd - adh_floor, 0.0)
+            e_adh = float(np.mean(adh_vals))
+            if e_adh > 0.0:
+                g_adh = (e_adh * e_adh) / (0.25 + e_adh * e_adh)
+                adh_mult = 1.0 + adh_scale * g_adh
+
+        # Adaptive inhibitory checkpoint brake (e.g. PDCD1 receiver <-> CD274/PDCD1LG2 sender)
+        chk_mult = 1.0
+        chk_scale = float(self.priors.checkpoint_scale)
+        chk_rec = self.priors.checkpoint_rec_gene_idx
+        chk_lig = self.priors.checkpoint_lig_gene_idx
+        blk = float(checkpoint_blockade)
+        if (
+            chk_scale > 0.0
+            and blk < 1.0
+            and chk_rec is not None
+            and chk_rec.size > 0
+            and chk_lig is not None
+            and chk_lig.size > 0
+        ):
+            chk_floor = float(self.priors.checkpoint_floor)
+            rec_vals = np.maximum(np.maximum(receiver[chk_rec], 0.0) / s_rec - chk_floor, 0.0)
+            lig_vals = np.maximum(np.maximum(sender[chk_lig], 0.0) / s_snd - chk_floor, 0.0)
+            e_rec = float(np.mean(rec_vals))
+            e_lig = float(np.sum(lig_vals))
+            prod_chk = e_rec * e_lig
+            if prod_chk > 0.0:
+                km_sq = float(self.priors.checkpoint_km) ** 2
+                g_chk = prod_chk / (km_sq + prod_chk)
+                chk_mult = 1.0 / (1.0 + (1.0 - blk) * chk_scale * g_chk)
+
+        return ctx_mult * g_eff * g_tgt * adh_mult * chk_mult
+
+    def _pairwise_message_components(
         self,
         receiver: np.ndarray,
         sender: np.ndarray,
@@ -1420,18 +1756,23 @@ class PairwiseCytoSigOperator:
         soluble: float = 1.0,
         cognate: float = 1.0,
         dose: float = 1.0,
-    ) -> tuple[np.ndarray, float]:
-        """Compute directed delta-expression drive m_{j->i} and total active signaling load."""
+        checkpoint_blockade: float = 0.0,
+        split_fast: bool = False,
+    ) -> tuple[np.ndarray, np.ndarray | None, float, float]:
+        """Compute directed drive (slow, optional fast), active signaling load, and synapse kill load."""
         for name, val, hi in (
             ("contact", contact, 1.0),
             ("soluble", soluble, 1.0),
             ("cognate", cognate, 1.0),
             ("dose", dose, math.inf),
+            ("checkpoint_blockade", checkpoint_blockade, 1.0),
         ):
             v = float(val)
             if not math.isfinite(v) or v < 0.0 or (math.isfinite(hi) and v > hi):
                 raise ValueError(f"Invalid EdgeContext scalar {name}={val!r}; expected [0, {hi}]")
-        act = self.cytokine_activity(receiver, sender)
+        s_rec = self._rms_scale(receiver)
+        s_snd = self._rms_scale(sender)
+        act = self.cytokine_activity(receiver, sender, _s_rec=s_rec, _s_snd=s_snd)
         para_mult = float(soluble) * float(cognate) * float(dose)
         juxt_mult = float(contact) * float(cognate) * float(dose)
         juxt_mask = self.priors.is_juxtacrine
@@ -1519,40 +1860,75 @@ class PairwiseCytoSigOperator:
                     omni_drive = omni_drive * conf[li]
                 drive = drive.copy()
                 drive[li] = 0.5 * cs_drive + 0.5 * omni_drive
-        # Phase 25: Cognate-synapse effector activation channel (canonical ligands L only,
-        # gated by contact * cognate^gamma * dose * g_eff(receiver) * g_tgt(sender)).
+        # Phase 25/28: Cognate-synapse effector activation (intracellular + optional fast secreted channel,
+        # gated by contact * cognate^gamma * dose * g_eff * g_tgt * adh_mult * chk_mult).
+        fast_drive: np.ndarray | None = np.zeros(len(self.priors.genes), dtype=np.float64) if split_fast else None
+        kill_load = 0.0
         if self.config.synapse_activation_mode == "cognate_tcell_ligands":
             s_scale = float(self.priors.synapse_scale)
-            syn_mult = s_scale * float(contact) * (float(cognate) ** int(self.priors.synapse_cognate_power)) * float(dose)
-            if syn_mult > 0.0:
-                tcr_idx = self.priors.synapse_tcr_gene_idx
-                tgt_idx = self.priors.synapse_tgt_gene_idx
-                s_idx = self.priors.synapse_gene_idx
-                s_w = self.priors.synapse_weights
-                assert s_idx is not None and s_w is not None
-                if tcr_idx is not None and tcr_idx.size >= 2 and tgt_idx is not None and tgt_idx.size >= 2:
-                    s_rec = max(float(np.sqrt(np.mean(np.maximum(receiver, 0.0) ** 2))), 1e-6) if self.config.normalize_scale else 1.0
-                    s_snd = max(float(np.sqrt(np.mean(np.maximum(sender, 0.0) ** 2))), 1e-6) if self.config.normalize_scale else 1.0
-                    # Strict geometric mean across all TCR/CD3 complex subunits & target synapse markers.
-                    # Per-subunit floor (0.25 in RMS-normalized units) on TCR/CD3 prevents trace bulk RNA-seq
-                    # background reads (e.g. RPKM ~ 0.003-0.1 in liver HSCs/hepatocytes) from leaking while
-                    # preserving g_eff >= 0.96 on real T cells (all subunits >= 1.3x RMS).
-                    tcr_vals = np.maximum(np.maximum(receiver[tcr_idx], 0.0) / s_rec - 0.25, 0.0)
-                    tgt_floor = float(self.priors.synapse_tgt_floor)
-                    tgt_vals = np.maximum(np.maximum(sender[tgt_idx], 0.0) / s_snd - tgt_floor, 0.0)
-                    e_tcr = 0.0 if np.any(tcr_vals <= 0.0) else float(np.exp(np.mean(np.log(tcr_vals))))
-                    e_tgt = 0.0 if np.any(tgt_vals <= 0.0) else float(np.exp(np.mean(np.log(tgt_vals))))
-                    g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
-                    g_tgt = (e_tgt * e_tgt) / (0.25 + e_tgt * e_tgt)
-                    eff_mult = syn_mult * g_eff * g_tgt
-                    if eff_mult > 0.0:
-                        s_drive = eff_mult * s_w
+            f_scale = float(self.priors.synapse_fast_scale)
+            if s_scale > 0.0 or f_scale > 0.0:
+                eff_gate = self._compute_synapse_gate(
+                    receiver,
+                    sender,
+                    s_rec,
+                    s_snd,
+                    contact=contact,
+                    cognate=cognate,
+                    dose=dose,
+                    checkpoint_blockade=checkpoint_blockade,
+                )
+                kill_load = eff_gate
+                if eff_gate > 0.0:
+                    if s_scale > 0.0:
+                        s_idx = self.priors.synapse_gene_idx
+                        s_w = self.priors.synapse_weights
+                        assert s_idx is not None and s_w is not None
+                        s_drive = (s_scale * eff_gate) * s_w
                         if self.priors.synapse_use_gene_confidence and self.priors.gene_confidence is not None:
                             s_drive = s_drive * self.priors.gene_confidence[s_idx]
                         drive = drive.copy()
                         np.add.at(drive, s_idx, s_drive)
+                    if f_scale > 0.0 and self.priors.synapse_fast_gene_idx is not None and self.priors.synapse_fast_weights is not None:
+                        f_idx = self.priors.synapse_fast_gene_idx
+                        f_w = self.priors.synapse_fast_weights
+                        if f_idx.size > 0:
+                            f_drv = (f_scale * eff_gate) * f_w
+                            if self.priors.synapse_use_gene_confidence and self.priors.gene_confidence is not None:
+                                f_drv = f_drv * self.priors.gene_confidence[f_idx]
+                            if split_fast and fast_drive is not None:
+                                np.add.at(fast_drive, f_idx, f_drv)
+                            else:
+                                drive = drive.copy()
+                                np.add.at(drive, f_idx, f_drv)
         if self.config.expressed_only:
             drive = np.where(receiver > 0.0, drive, 0.0)
+            if fast_drive is not None:
+                fast_drive = np.where(receiver > 0.0, fast_drive, 0.0)
+        return drive, fast_drive, active_load, kill_load
+
+    def _pairwise_message_and_activity(
+        self,
+        receiver: np.ndarray,
+        sender: np.ndarray,
+        *,
+        contact: float = 1.0,
+        soluble: float = 1.0,
+        cognate: float = 1.0,
+        dose: float = 1.0,
+        checkpoint_blockade: float = 0.0,
+    ) -> tuple[np.ndarray, float]:
+        """Compute directed delta-expression drive m_{j->i} and total active signaling load."""
+        drive, _, active_load, _ = self._pairwise_message_components(
+            receiver,
+            sender,
+            contact=contact,
+            soluble=soluble,
+            cognate=cognate,
+            dose=dose,
+            checkpoint_blockade=checkpoint_blockade,
+            split_fast=False,
+        )
         return drive, active_load
 
     def _eval_pairwise_subset(
@@ -1565,6 +1941,7 @@ class PairwiseCytoSigOperator:
         soluble: float = 1.0,
         cognate: float = 1.0,
         dose: float = 1.0,
+        checkpoint_blockade: float = 0.0,
         _s_rec: float | None = None,
         _s_snd: float | None = None,
     ) -> tuple[np.ndarray, float]:
@@ -1669,29 +2046,24 @@ class PairwiseCytoSigOperator:
 
         if self.config.synapse_activation_mode == "cognate_tcell_ligands":
             s_scale = float(self.priors.synapse_scale)
-            syn_mult = (
-                s_scale
-                * float(contact)
-                * (float(cognate) ** int(self.priors.synapse_cognate_power))
-                * float(dose)
-            )
-            if syn_mult > 0.0:
-                tcr_idx = self.priors.synapse_tcr_gene_idx
-                tgt_idx = self.priors.synapse_tgt_gene_idx
-                s_idx = self.priors.synapse_gene_idx
-                s_w = self.priors.synapse_weights
-                assert s_idx is not None and s_w is not None
-                if tcr_idx is not None and tcr_idx.size >= 2 and tgt_idx is not None and tgt_idx.size >= 2:
-                    tcr_vals = np.maximum(np.maximum(receiver[tcr_idx], 0.0) / s_rec - 0.25, 0.0)
-                    tgt_floor = float(self.priors.synapse_tgt_floor)
-                    tgt_vals = np.maximum(np.maximum(sender[tgt_idx], 0.0) / s_snd - tgt_floor, 0.0)
-                    e_tcr = 0.0 if np.any(tcr_vals <= 0.0) else float(np.exp(np.mean(np.log(tcr_vals))))
-                    e_tgt = 0.0 if np.any(tgt_vals <= 0.0) else float(np.exp(np.mean(np.log(tgt_vals))))
-                    g_eff = (e_tcr * e_tcr) / (0.25 + e_tcr * e_tcr)
-                    g_tgt = (e_tgt * e_tgt) / (0.25 + e_tgt * e_tgt)
-                    eff_mult = syn_mult * g_eff * g_tgt
-                    if eff_mult > 0.0:
-                        s_drive = eff_mult * s_w
+            f_scale = float(self.priors.synapse_fast_scale)
+            if s_scale > 0.0 or f_scale > 0.0:
+                eff_gate = self._compute_synapse_gate(
+                    receiver,
+                    sender,
+                    s_rec,
+                    s_snd,
+                    contact=contact,
+                    cognate=cognate,
+                    dose=dose,
+                    checkpoint_blockade=checkpoint_blockade,
+                )
+                if eff_gate > 0.0:
+                    if s_scale > 0.0:
+                        s_idx = self.priors.synapse_gene_idx
+                        s_w = self.priors.synapse_weights
+                        assert s_idx is not None and s_w is not None
+                        s_drive = (s_scale * eff_gate) * s_w
                         if self.priors.synapse_use_gene_confidence and self.priors.gene_confidence is not None:
                             s_drive = s_drive * self.priors.gene_confidence[s_idx]
                         drive = drive.copy()
@@ -1699,6 +2071,18 @@ class PairwiseCytoSigOperator:
                             pos = out_pos.get(gi)
                             if pos is not None:
                                 drive[pos] += dv
+                    if f_scale > 0.0 and self.priors.synapse_fast_gene_idx is not None and self.priors.synapse_fast_weights is not None:
+                        f_idx = self.priors.synapse_fast_gene_idx
+                        f_w = self.priors.synapse_fast_weights
+                        if f_idx.size > 0:
+                            f_drv = (f_scale * eff_gate) * f_w
+                            if self.priors.synapse_use_gene_confidence and self.priors.gene_confidence is not None:
+                                f_drv = f_drv * self.priors.gene_confidence[f_idx]
+                            drive = drive.copy()
+                            for gi, dv in zip(f_idx.tolist(), f_drv.tolist()):
+                                pos = out_pos.get(gi)
+                                if pos is not None:
+                                    drive[pos] += dv
 
         if self.config.expressed_only:
             drive = np.where(receiver[out_idx] > 0.0, drive, 0.0)
@@ -1713,21 +2097,31 @@ class PairwiseCytoSigOperator:
         soluble: float = 1.0,
         cognate: float = 1.0,
         dose: float = 1.0,
+        checkpoint_blockade: float = 0.0,
     ) -> np.ndarray:
         """Compute directed experimental delta-expression drive m_{j->i} on receiver from sender."""
         drive, active_load = self._pairwise_message_and_activity(
-            receiver, sender, contact=contact, soluble=soluble, cognate=cognate, dose=dose
+            receiver,
+            sender,
+            contact=contact,
+            soluble=soluble,
+            cognate=cognate,
+            dose=dose,
+            checkpoint_blockade=checkpoint_blockade,
         )
         _LEGACY_LOAD_TLS.last_active_load = active_load
         return drive
 
-    def _aggregate_messages_and_loads(
+    def _aggregate_messages_components(
         self,
         states: np.ndarray,
         adjacency: np.ndarray,
         edge_context: EdgeContext | None = None,
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """Compute aggregated incoming drive (N, G) and Hill-saturated signaling load (N,)."""
+        *,
+        split_fast: bool = False,
+        sender_viability: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray, np.ndarray]:
+        """Compute aggregated (slow, optional fast) drive (N, G), saturated load (N,), and kill flux (N,)."""
         states = np.asarray(states, dtype=np.float64)
         adjacency = np.asarray(adjacency, dtype=np.float64)
         if states.ndim != 2:
@@ -1744,36 +2138,80 @@ class PairwiseCytoSigOperator:
 
         direct_eval = type(self).pairwise_message is PairwiseCytoSigOperator.pairwise_message
         aggregated = np.zeros((n_cells, n_genes), dtype=np.float64)
+        aggregated_fast = np.zeros((n_cells, n_genes), dtype=np.float64) if split_fast else None
         raw_loads = np.zeros(n_cells, dtype=np.float64)
+        kill_flux = np.zeros(n_cells, dtype=np.float64)
         for i in range(n_cells):
             for j in range(n_cells):
-                w = adjacency[i, j]
+                w = float(adjacency[i, j])
                 if w != 0.0:
+                    v_j = 1.0 if sender_viability is None else float(sender_viability[j])
+                    w_eff = w * v_j
                     if direct_eval:
                         if edge_context is not None:
                             c, s, g, d = edge_context.factors(i, j)
-                            msg, act_load = self._pairwise_message_and_activity(
-                                states[i], states[j], contact=c, soluble=s, cognate=g, dose=d
+                            blk = edge_context.checkpoint_blockade_factor(i, j)
+                            msg, msg_fast, act_load, k_load = self._pairwise_message_components(
+                                states[i],
+                                states[j],
+                                contact=c,
+                                soluble=s,
+                                cognate=g,
+                                dose=d,
+                                checkpoint_blockade=blk,
+                                split_fast=split_fast,
                             )
                         else:
-                            msg, act_load = self._pairwise_message_and_activity(states[i], states[j])
+                            msg, msg_fast, act_load, k_load = self._pairwise_message_components(
+                                states[i], states[j], split_fast=split_fast
+                            )
                     else:
                         _LEGACY_LOAD_TLS.last_active_load = 0.0
+                        msg_fast = None
+                        k_load = 0.0
                         if edge_context is not None:
                             c, s, g, d = edge_context.factors(i, j)
-                            msg = self.pairwise_message(
-                                states[i], states[j], contact=c, soluble=s, cognate=g, dose=d
-                            )
+                            if edge_context.checkpoint_blockade is not None:
+                                blk = edge_context.checkpoint_blockade_factor(i, j)
+                                msg = self.pairwise_message(
+                                    states[i],
+                                    states[j],
+                                    contact=c,
+                                    soluble=s,
+                                    cognate=g,
+                                    dose=d,
+                                    checkpoint_blockade=blk,
+                                )
+                            else:
+                                msg = self.pairwise_message(
+                                    states[i], states[j], contact=c, soluble=s, cognate=g, dose=d
+                                )
                         else:
                             msg = self.pairwise_message(states[i], states[j])
                         act_load = float(getattr(_LEGACY_LOAD_TLS, "last_active_load", 0.0))
-                    aggregated[i] += w * msg
+                    aggregated[i] += w_eff * msg
+                    if split_fast and aggregated_fast is not None and msg_fast is not None:
+                        aggregated_fast[i] += w_eff * msg_fast
                     if w > 0.0 and act_load > 0.0:
-                        raw_loads[i] += w * act_load
+                        raw_loads[i] += w_eff * act_load
+                    if w > 0.0 and k_load > 0.0:
+                        kill_flux[j] += w * k_load
         # Smooth active-signaling indicator (K_att = 1e-3): matches GSE129486 stimulated-vs-unstimulated
         # calibration parity (L -> 1 for any active co-culture, L = 0 when isolated/autocrine) and
         # prevents PermutedSender from gaining a spurious attenuation advantage over real senders.
         loads = raw_loads / (1e-3 + raw_loads)
+        return aggregated, aggregated_fast, loads, kill_flux
+
+    def _aggregate_messages_and_loads(
+        self,
+        states: np.ndarray,
+        adjacency: np.ndarray,
+        edge_context: EdgeContext | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Compute aggregated incoming drive (N, G) and Hill-saturated signaling load (N,)."""
+        aggregated, _, loads, _ = self._aggregate_messages_components(
+            states, adjacency, edge_context=edge_context, split_fast=False
+        )
         return aggregated, loads
 
     def aggregate_messages(
@@ -1894,6 +2332,17 @@ class PairwiseCytoSigOperator:
                 for gi, wv in zip(self.priors.synapse_gene_idx.tolist(), self.priors.synapse_weights.tolist()):
                     if wv != 0.0:
                         sub.add(int(gi))
+            if self.priors.synapse_fast_gene_idx is not None and self.priors.synapse_fast_weights is not None:
+                for gi, wv in zip(self.priors.synapse_fast_gene_idx.tolist(), self.priors.synapse_fast_weights.tolist()):
+                    if wv != 0.0:
+                        sub.add(int(gi))
+            if float(self.priors.checkpoint_scale) > 0.0:
+                if self.priors.checkpoint_rec_gene_idx is not None:
+                    sub.update(int(x) for x in self.priors.checkpoint_rec_gene_idx.tolist())
+                if self.priors.checkpoint_lig_gene_idx is not None:
+                    sub.update(int(x) for x in self.priors.checkpoint_lig_gene_idx.tolist())
+            if float(self.priors.synapse_adh_scale) > 0.0 and self.priors.synapse_adh_gene_idx is not None:
+                sub.update(int(x) for x in self.priors.synapse_adh_gene_idx.tolist())
         return np.asarray(sorted(sub), dtype=np.int64)
 
     def analyze_coupled_stability(
@@ -1979,9 +2428,10 @@ class PairwiseCytoSigOperator:
                     continue
                 if edge_context is not None:
                     c, s, g, d = edge_context.factors(i, j)
-                    kw = dict(contact=c, soluble=s, cognate=g, dose=d)
+                    blk = edge_context.checkpoint_blockade_factor(i, j)
+                    kw = dict(contact=c, soluble=s, cognate=g, dose=d, checkpoint_blockade=blk)
                 else:
-                    kw = dict(contact=1.0, soluble=1.0, cognate=1.0, dose=1.0)
+                    kw = dict(contact=1.0, soluble=1.0, cognate=1.0, dose=1.0, checkpoint_blockade=0.0)
                 edge_kw[(i, j)] = kw
                 m_ij, l_ij = self._eval_pairwise_subset(
                     states[i], states[j], sub_idx, _s_rec=s_i, _s_snd=_rms_for(j), **kw
@@ -2153,6 +2603,7 @@ class PairwiseCytoSigOperator:
         relaxation_rate: float = 1.0,
         edge_context: EdgeContext | None = None,
         eps: float = 1e-4,
+        target_replenished: bool | None = None,
     ) -> dict[str, Any]:
         """Verify true coupled stability at BOTH t=0 and rollout endpoint x(T)."""
         targets = states if homeostatic_targets is None else homeostatic_targets
@@ -2164,6 +2615,7 @@ class PairwiseCytoSigOperator:
             homeostatic_targets=targets,
             relaxation_rate=relaxation_rate,
             edge_context=edge_context,
+            target_replenished=target_replenished,
         )
         st0 = self.analyze_coupled_stability(
             states, adjacency, edge_context=edge_context, homeostatic_targets=targets, eps=eps
@@ -2226,6 +2678,7 @@ class PairwiseCytoSigOperator:
         relaxation_rate: float = 1.0,
         return_trajectory: bool = False,
         edge_context: EdgeContext | None = None,
+        target_replenished: bool | None = None,
     ) -> np.ndarray:
         """Integrate coupled N-cell reciprocal feedback over n_steps sub-steps."""
         if n_steps < 1:
@@ -2238,6 +2691,10 @@ class PairwiseCytoSigOperator:
         targets = cur.copy() if homeostatic_targets is None else np.asarray(homeostatic_targets, dtype=np.float64)
         if targets.shape != cur.shape:
             raise ValueError(f"Expected homeostatic_targets shape {cur.shape}, got {targets.shape}")
+        replenished = self.config.target_replenished if target_replenished is None else bool(target_replenished)
+        use_two_ts = self._use_two_timescale_fast() and self.config.dynamics_mode == "equilibrium_etd"
+        use_viability = (not replenished) and float(self.config.viability_kill_rate) > 0.0
+
         sub_dt = dt / n_steps
         traj = np.empty((n_steps + 1, *cur.shape), dtype=np.float64) if return_trajectory else None
         if traj is not None:
@@ -2248,22 +2705,117 @@ class PairwiseCytoSigOperator:
         basal_loads: np.ndarray | None = None
         if self.config.dynamics_mode == "equilibrium_etd" and beta > 0.0:
             _, basal_loads = self._aggregate_messages_and_loads(cur, adjacency, edge_context=edge_context)
-        for k in range(n_steps):
-            if self.config.dynamics_mode == "equilibrium_etd":
-                cur = self.step(
+
+        # Fast-path: legacy single-timescale replenished rollout is 100% bit-identical to Phase 27
+        if not use_two_ts and not use_viability:
+            for k in range(n_steps):
+                if self.config.dynamics_mode == "equilibrium_etd":
+                    cur = self.step(
+                        cur,
+                        adjacency,
+                        dt=sub_dt,
+                        homeostatic_targets=targets,
+                        relaxation_rate=relaxation_rate,
+                        edge_context=edge_context,
+                        basal_loads=basal_loads,
+                    )
+                else:
+                    if homeostatic_targets is not None and relaxation_rate > 0.0:
+                        decay = float(np.exp(-relaxation_rate * sub_dt))
+                        cur = targets + decay * (cur - targets)
+                    cur = self.step(cur, adjacency, dt=sub_dt, edge_context=edge_context)
+                if traj is not None:
+                    traj[k + 1] = cur
+            return traj if traj is not None else cur
+
+        # Coupled two-timescale ETD and/or single-challenge target-viability decay rollout
+        max_expr = float(self.config.max_expression)
+        alpha = float(self.config.step_scale)
+        fast_mult = float(self.priors.synapse_fast_rate_mult) if use_two_ts else 1.0
+        kill_rate = float(self.config.viability_kill_rate) if use_viability else 0.0
+        viability = np.ones(cur.shape[0], dtype=np.float64)
+        x_slow = cur.copy()
+        z_fast = np.zeros_like(cur) if use_two_ts else None
+
+        if self.config.dynamics_mode == "equilibrium_etd":
+            decay_s = float(np.exp(-relaxation_rate * sub_dt))
+            half_s = float(np.exp(-0.5 * relaxation_rate * sub_dt))
+            decay_f = float(np.exp(-relaxation_rate * fast_mult * sub_dt)) if use_two_ts else decay_s
+            half_f = float(np.exp(-0.5 * relaxation_rate * fast_mult * sub_dt)) if use_two_ts else half_s
+            att_base = (
+                (1.0 - beta * basal_loads[:, None]) * targets
+                if (beta > 0.0 and basal_loads is not None)
+                else targets
+            )
+            for k in range(n_steps):
+                agg_s0, agg_f0, _, kf0 = self._aggregate_messages_components(
                     cur,
                     adjacency,
-                    dt=sub_dt,
-                    homeostatic_targets=targets,
-                    relaxation_rate=relaxation_rate,
                     edge_context=edge_context,
-                    basal_loads=basal_loads,
+                    split_fast=use_two_ts,
+                    sender_viability=viability if use_viability else None,
                 )
-            else:
+                eq_s0 = np.clip(att_base + alpha * agg_s0, 0.0, max_expr)
+                eq_f0 = (
+                    np.clip(alpha * agg_f0, -max_expr, max_expr)
+                    if (use_two_ts and agg_f0 is not None)
+                    else None
+                )
+                if self.config.integrator == "etd2":
+                    xs_mid = half_s * x_slow + (1.0 - half_s) * eq_s0
+                    if use_two_ts and z_fast is not None and eq_f0 is not None:
+                        zf_mid = half_f * z_fast + (1.0 - half_f) * eq_f0
+                        cur_mid = np.clip(xs_mid + zf_mid, 0.0, max_expr)
+                    else:
+                        cur_mid = np.clip(xs_mid, 0.0, max_expr)
+                    v_mid = (
+                        viability * np.exp(-0.5 * relaxation_rate * sub_dt * kill_rate * kf0)
+                        if use_viability
+                        else None
+                    )
+                    agg_sm, agg_fm, _, kfm = self._aggregate_messages_components(
+                        cur_mid,
+                        adjacency,
+                        edge_context=edge_context,
+                        split_fast=use_two_ts,
+                        sender_viability=v_mid,
+                    )
+                    eq_sm = np.clip(att_base + alpha * agg_sm, 0.0, max_expr)
+                    x_slow = np.clip(decay_s * x_slow + (1.0 - decay_s) * eq_sm, 0.0, max_expr)
+                    if use_two_ts and z_fast is not None and agg_fm is not None:
+                        eq_fm = np.clip(alpha * agg_fm, -max_expr, max_expr)
+                        z_fast = decay_f * z_fast + (1.0 - decay_f) * eq_fm
+                        cur = np.clip(x_slow + z_fast, 0.0, max_expr)
+                    else:
+                        cur = x_slow
+                    if use_viability:
+                        viability = viability * np.exp(-relaxation_rate * sub_dt * kill_rate * kfm)
+                else:
+                    x_slow = np.clip(decay_s * x_slow + (1.0 - decay_s) * eq_s0, 0.0, max_expr)
+                    if use_two_ts and z_fast is not None and eq_f0 is not None:
+                        z_fast = decay_f * z_fast + (1.0 - decay_f) * eq_f0
+                        cur = np.clip(x_slow + z_fast, 0.0, max_expr)
+                    else:
+                        cur = x_slow
+                    if use_viability:
+                        viability = viability * np.exp(-relaxation_rate * sub_dt * kill_rate * kf0)
+                if traj is not None:
+                    traj[k + 1] = cur
+        else:
+            for k in range(n_steps):
                 if homeostatic_targets is not None and relaxation_rate > 0.0:
                     decay = float(np.exp(-relaxation_rate * sub_dt))
                     cur = targets + decay * (cur - targets)
-                cur = self.step(cur, adjacency, dt=sub_dt, edge_context=edge_context)
-            if traj is not None:
-                traj[k + 1] = cur
+                agg0, _, _, kf0 = self._aggregate_messages_components(
+                    cur,
+                    adjacency,
+                    edge_context=edge_context,
+                    split_fast=False,
+                    sender_viability=viability if use_viability else None,
+                )
+                cur = np.clip(cur + alpha * sub_dt * agg0, 0.0, max_expr)
+                if use_viability:
+                    viability = viability * np.exp(-relaxation_rate * sub_dt * kill_rate * kf0)
+                if traj is not None:
+                    traj[k + 1] = cur
         return traj if traj is not None else cur
