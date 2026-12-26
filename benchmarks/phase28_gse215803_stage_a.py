@@ -89,7 +89,10 @@ def inspect_header_and_select_0h(csv_gz: Path) -> tuple[str, str | None, dict[st
             raise ValueError(f"Empty header in {csv_gz}")
     sep = "\t" if first_line.count("\t") > first_line.count(",") else ","
     header = [h.strip() for h in next(csv.reader([first_line], delimiter=sep))]
-    gene_col_name: str | None = header[0] if header[0] else ""
+    gene_col_name: str | None = next(
+        (h for h in header if h.lower() in ("symbol", "gene_symbol", "genesymbol", "gene", "gene_name")),
+        header[0] if header[0] else "",
+    )
     print(f"GSE215803 header (sep={sep!r}, {len(header)} cols): {header}", flush=True)
 
     matched: dict[str, list[str]] = {"epi": [], "mes": []}
