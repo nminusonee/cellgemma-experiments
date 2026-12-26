@@ -124,7 +124,7 @@ def main() -> None:
     manifest, bundles = verify_stage_b_envelope(
         manifest_path=args.manifest,
         expected_manifest_sha256=args.manifest_sha256,
-        raw_path=RAW_TXT,
+        raw_paths=RAW_TXT,
         bundle_dir=BUNDLE_DIR,
     )
     genes = [str(g) for g in bundles["p28_twoway"]["genes"]]

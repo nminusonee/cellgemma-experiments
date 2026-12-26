@@ -325,7 +325,7 @@ def main() -> None:
         out_npz = BUNDLE_DIR / f"gse215803_{arm_name}.npz"
         atomic_savez_compressed(out_npz, **arrays)
         bundle_entries[arm_name] = {
-            "npz_file": out_npz.name,
+            "npz": out_npz.name,
             "sha256": sha256_file(out_npz),
         }
         stability_report[arm_name] = arm_stab
@@ -333,8 +333,15 @@ def main() -> None:
 
     prov = build_stage_a_provenance(
         repo_root=REPO,
-        stage_a_script=Path(__file__),
-        prior_paths=[args.p16_mouse_npz, args.lr_mouse_tsv, p27_npz, p28_fast_npz, p28_intra_npz, args.cal_manifest],
+        script_path=Path(__file__),
+        prior_paths={
+            "p16_mouse": args.p16_mouse_npz,
+            "lr_mouse": args.lr_mouse_tsv,
+            "p27_intra": p27_npz,
+            "p28_fast": p28_fast_npz,
+            "p28_intra": p28_intra_npz,
+            "cal_manifest": args.cal_manifest,
+        },
         allow_dirty=args.allow_dirty,
     )
     manifest = {
