@@ -21,7 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 from benchmarks.frozen_replay import SEED, design, matrix
 from benchmarks.run_cytosig_replay import STUDY_CONFIG
 from benchmarks.validate_partner_specificity import GSE228094_ARMS, load_gse228094_log_cpm
-from modal_apps.cell_replay_worker import app, infer_spatialformer_deltas
+from modal_apps.cellduoreplay_worker import app, infer_spatialformer_deltas
 from simulator.spatial_backbone import _vec_digest
 
 

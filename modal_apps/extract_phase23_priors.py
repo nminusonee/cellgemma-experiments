@@ -28,7 +28,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cell-replay-phase23-priors"
+APP_NAME = "cellduoreplay-phase23-priors"
 DATA_VOL = modal.Volume.from_name("cell-replay-phase14-data", create_if_missing=False)
 
 NICHENET_ZENODO = {

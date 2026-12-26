@@ -17,10 +17,10 @@ from benchmarks.frozen_replay import freeze, score
 
 
 def main() -> None:
-    data_dir = Path(os.environ.get("CELL_REPLAY_DATA_DIR", str(REPO_ROOT / "benchmarks/data/benchmarks")))
-    g264_dir = Path(os.environ.get("CELL_REPLAY_GSE264276_DIR", str(data_dir / "GSE264276")))
-    priors_dir = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(REPO_ROOT / "benchmarks/data/priors")))
-    p16_dir = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(REPO_ROOT / "benchmarks/data/phase16_artifacts")))
+    data_dir = Path((os.environ.get("CELLDUOREPLAY_DATA_DIR") or os.environ.get("CELL_REPLAY_DATA_DIR", str(REPO_ROOT / "benchmarks/data/benchmarks"))))
+    g264_dir = Path((os.environ.get("CELLDUOREPLAY_GSE264276_DIR") or os.environ.get("CELL_REPLAY_GSE264276_DIR", str(data_dir / "GSE264276"))))
+    priors_dir = Path((os.environ.get("CELLDUOREPLAY_PRIORS_DIR") or os.environ.get("CELL_REPLAY_PRIORS_DIR", str(REPO_ROOT / "benchmarks/data/priors"))))
+    p16_dir = Path((os.environ.get("CELLDUOREPLAY_P16_DIR") or os.environ.get("CELL_REPLAY_P16_DIR", str(REPO_ROOT / "benchmarks/data/phase16_artifacts"))))
     sf_cache = REPO_ROOT / "benchmarks/data/phase18_sf_cache"
     sp_bundle = REPO_ROOT / "benchmarks/data/phase18_head/spatial_head_phase18.npz"
 

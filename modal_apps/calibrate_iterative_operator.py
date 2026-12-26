@@ -22,7 +22,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cell-replay-iterative-calibrator"
+APP_NAME = "cellduoreplay-iterative-calibrator"
 CACHE_VOL = modal.Volume.from_name("cell-replay-hf-cache", create_if_missing=True)
 CACHE_PATH = "/cache/gse129486_ens_to_sym.json"
 

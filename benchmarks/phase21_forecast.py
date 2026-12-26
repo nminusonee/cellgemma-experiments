@@ -22,8 +22,8 @@ TAU_H = 12.0      # pre-registered: mouse tau = GSE264477 HOURS entry (no tuning
 STEPS = 4
 MIN_CELLS = 50
 SOLUBLE_TRANSWELL = 0.4125   # Phase 20.3 constant
-P16 = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts"))) / "neural_response_phase16_mouse.npz"
-LR = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors"))) / "omnipath_lr_mouse.tsv"
+P16 = Path((os.environ.get("CELLDUOREPLAY_P16_DIR") or os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts")))) / "neural_response_phase16_mouse.npz"
+LR = Path((os.environ.get("CELLDUOREPLAY_PRIORS_DIR") or os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors")))) / "omnipath_lr_mouse.tsv"
 PARTNER = {"CD11c+": "DC", "TCRb+": "T"}
 FROZEN = ROOT / "phase21_frozen"
 

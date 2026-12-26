@@ -13,7 +13,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cell-replay-cytosig-propagator"
+APP_NAME = "cellduoreplay-cytosig-propagator"
 app = modal.App(APP_NAME)
 
 image = modal.Image.debian_slim(python_version="3.11").pip_install(

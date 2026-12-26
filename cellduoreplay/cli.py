@@ -1,10 +1,10 @@
-"""CellReplay v1 CLI: idempotent prior fetching and paired co-culture triage.
+"""CellduoReplay v1 CLI: idempotent prior fetching and paired co-culture triage.
 
 Commands:
-  - ``cellreplay fetch-priors``: idempotently download OmniPath L-R and PROGENy priors
+  - ``cellduoreplay fetch-priors``: idempotently download OmniPath L-R and PROGENy priors
     (with retry/backoff, SHA-256 verification, and atomic file replacement) and optionally
-    assemble a single-file ``cellreplay_v1_{human,mouse}.npz`` bundle.
-  - ``cellreplay triage``: load a single-file v1 prior bundle and paired effector/target
+    assemble a single-file ``cellduoreplay_v1_{human,mouse}.npz`` bundle.
+  - ``cellduoreplay triage``: load a single-file v1 prior bundle and paired effector/target
     baseline expression profiles, run coupled ``two_way``, ``one_way``, and ``cb_only``
     rollouts, and report Q1 ranked induced/repressed genes, Q2 14-pathway PROGENy +
     12-gene TCR effector attributions, optional Q3 Delta-Delta-x contrasts, and
@@ -23,7 +23,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from cellreplay.bundle import (
+from cellduoreplay.bundle import (
     ADHESION_TARGET_GENES,
     CHECKPOINT_LIG_GENES,
     CHECKPOINT_REC_GENES,
@@ -575,7 +575,7 @@ def _format_triage_summary(report: Mapping[str, Any]) -> str:
     g = saf["gating"]
     st = saf["stability"]
     lines = [
-        f"CellReplay Triage ({b['version']} / {b['species']} | {cfg['n_common_genes']} genes | "
+        f"CellduoReplay Triage ({b['version']} / {b['species']} | {cfg['n_common_genes']} genes | "
         f"{cfg['hours']:.1f}h, steps={cfg['steps']}, cognate={cfg['cognate']:.2f}, "
         f"chk_blk={cfg['checkpoint_blockade']:.2f}, replenished={cfg['target_replenished']})",
         f"  Gating    : effector g_eff={g['effector_g_eff']:.3f}, target g_tgt={g['target_g_tgt']:.3f} "
@@ -706,8 +706,8 @@ def _cmd_triage(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        prog="cellreplay",
-        description="CellReplay v1: Contractive immune-target co-culture simulator & triage CLI.",
+        prog="cellduoreplay",
+        description="CellduoReplay v1: Contractive immune-target co-culture simulator & triage CLI.",
     )
     sub = ap.add_subparsers(dest="command", required=True)
 
@@ -741,7 +741,7 @@ def build_parser() -> argparse.ArgumentParser:
         "triage",
         help="Run paired two-way / one-way / cb_only co-culture triage from a single-file v1 bundle.",
     )
-    p_tri.add_argument("--bundle", type=Path, required=True, help="Path to cellreplay_v1_{human,mouse}.npz")
+    p_tri.add_argument("--bundle", type=Path, required=True, help="Path to cellduoreplay_v1_{human,mouse}.npz")
     p_tri.add_argument("--effector-csv", type=Path, required=True)
     p_tri.add_argument("--target-csv", type=Path, required=True)
     p_tri.add_argument("--effector-col", type=str, default=None)

@@ -40,7 +40,7 @@ from pathlib import Path
 
 import modal
 
-APP_NAME = "cell-replay-neural-response"
+APP_NAME = "cellduoreplay-neural-response"
 DATA_VOL = modal.Volume.from_name("cell-replay-phase14-data", create_if_missing=True)
 CACHE_VOL = modal.Volume.from_name("cell-replay-hf-cache", create_if_missing=True)
 FORBIDDEN_STUDIES = ("GSE264477", "GSE168405", "GSE359667", "GSE264276")

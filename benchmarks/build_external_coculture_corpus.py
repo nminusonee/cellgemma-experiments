@@ -57,10 +57,10 @@ DEFAULT_MODAL_PROFILE = "ananimm052"
 
 # Optional read-only local caches via environment variables (used if present, else fetched from GEO)
 KNOWN_GSE228094_CACHE = Path(
-    os.environ.get("CELL_REPLAY_GSE228094_CACHE", str(DEFAULT_OUT_DIR / "cache" / "GSE228094"))
+    (os.environ.get("CELLDUOREPLAY_GSE228094_CACHE") or os.environ.get("CELL_REPLAY_GSE228094_CACHE", str(DEFAULT_OUT_DIR / "cache" / "GSE228094")))
 )
 KNOWN_GSE129486_CACHE = Path(
-    os.environ.get("CELL_REPLAY_GSE129486_CACHE", str(DEFAULT_OUT_DIR / "cache" / "GSE129486"))
+    (os.environ.get("CELLDUOREPLAY_GSE129486_CACHE") or os.environ.get("CELL_REPLAY_GSE129486_CACHE", str(DEFAULT_OUT_DIR / "cache" / "GSE129486")))
 )
 
 
@@ -120,7 +120,7 @@ def _fetch_or_copy(
                 copied = True
                 break
         if not copied:
-            req = urllib.request.Request(url, headers={"User-Agent": "cell-replay-phase18/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay-phase18/1.0"})
             tmp = dest.with_suffix(dest.suffix + ".part")
             with urllib.request.urlopen(req, timeout=120) as resp, tmp.open("wb") as out:
                 shutil.copyfileobj(resp, out)

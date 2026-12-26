@@ -104,7 +104,7 @@ def fetch_with_retry(
     try:
         for attempt in range(max_retries):
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "CellReplayLab/1.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay/1.0"})
                 with urllib.request.urlopen(req, timeout=timeout) as resp, part.open("wb") as fh:
                     while chunk := resp.read(1 << 20):
                         fh.write(chunk)

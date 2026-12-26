@@ -81,7 +81,7 @@ def fetch_gse284664_tpm() -> tuple[Path, str]:
     if not dest.exists():
         part = dest.with_suffix(dest.suffix + ".part")
         print(f"Fetching {GSE284664_TPM_URL} ...", flush=True)
-        req = urllib.request.Request(GSE284664_TPM_URL, headers={"User-Agent": "CellReplayLab/1.0"})
+        req = urllib.request.Request(GSE284664_TPM_URL, headers={"User-Agent": "CellduoReplay/1.0"})
         with urllib.request.urlopen(req, timeout=90) as r, part.open("wb") as fh:
             while b := r.read(1 << 20):
                 fh.write(b)

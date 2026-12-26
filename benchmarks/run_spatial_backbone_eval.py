@@ -206,7 +206,7 @@ def eval_benchmark(study: str, init_p: Path, out_p: Path, sheet_p: Path, sf_cach
 
 
 def main() -> None:
-    scratch = Path(os.environ.get("CELL_REPLAY_SCRATCH_DIR", str(REPO_ROOT / "benchmarks/data/phase17_scratch")))
+    scratch = Path((os.environ.get("CELLDUOREPLAY_SCRATCH_DIR") or os.environ.get("CELL_REPLAY_SCRATCH_DIR", str(REPO_ROOT / "benchmarks/data/phase17_scratch"))))
     sf_dir = scratch / "phase17_sf_caches"
     cal_npz = sf_dir / "spatial_backbone_phase17.npz"
 
@@ -219,8 +219,8 @@ def main() -> None:
     print("=== EXTERNAL CALIBRATION (GSE228094) ===")
     print(json.dumps(cal_res, indent=2))
 
-    data = Path(os.environ.get("CELL_REPLAY_DATA_DIR", str(REPO_ROOT / "benchmarks/data/benchmarks")))
-    g264 = Path(os.environ.get("CELL_REPLAY_GSE264276_DIR", str(data / "GSE264276")))
+    data = Path((os.environ.get("CELLDUOREPLAY_DATA_DIR") or os.environ.get("CELL_REPLAY_DATA_DIR", str(REPO_ROOT / "benchmarks/data/benchmarks"))))
+    g264 = Path((os.environ.get("CELLDUOREPLAY_GSE264276_DIR") or os.environ.get("CELL_REPLAY_GSE264276_DIR", str(data / "GSE264276"))))
     specs = [
         ("GSE264477", data / "GSE264477" / "initial.tsv", data / "GSE264477" / "outcome.tsv", REPO_ROOT / "benchmarks" / "GSE264477.samples.tsv"),
         ("GSE168405", data / "GSE168405" / "initial.tsv", data / "GSE168405" / "outcome.tsv", data / "GSE168405" / "samples.tsv"),

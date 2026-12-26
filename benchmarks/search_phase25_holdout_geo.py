@@ -39,13 +39,13 @@ QUERIES = [
 
 
 def _fetch_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "CellReplayLab/1.0 (metadata-only)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay/1.0 (metadata-only)"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
 def _fetch_text(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "CellReplayLab/1.0 (metadata-only)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay/1.0 (metadata-only)"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return resp.read(256_000).decode("utf-8", errors="replace")
 

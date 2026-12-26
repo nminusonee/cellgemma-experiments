@@ -1,4 +1,4 @@
-"""Unit and end-to-end packaging tests for CellReplay v1 (Step 27.4)."""
+"""Unit and end-to-end packaging tests for CellduoReplay v1 (Steps 27.4 & 28.5)."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ from unittest import mock
 
 import numpy as np
 
-from cellreplay.bundle import (
+from cellduoreplay.bundle import (
     BUNDLE_FORMAT_VERSION,
     build_v1_bundle,
     fetch_idempotent,
@@ -18,7 +18,7 @@ from cellreplay.bundle import (
     load_v1_operator,
     sha256_file,
 )
-from cellreplay.cli import load_expression_profile, main as cli_main, run_triage
+from cellduoreplay.cli import load_expression_profile, main as cli_main, run_triage
 from simulator import (
     CytoSigPriors,
     EdgeContext,
@@ -137,7 +137,7 @@ class TestV1Packaging(unittest.TestCase):
     def test_simulate_tissue_forwards_edge_context(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             src = _write_synthetic_v1_sources(Path(td))
-            bundle = Path(td) / "cellreplay_v1_human.npz"
+            bundle = Path(td) / "cellduoreplay_v1_human.npz"
             build_v1_bundle(
                 species="human",
                 p16_npz=src["p16_npz"],
@@ -189,7 +189,7 @@ class TestV1Packaging(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             src = _write_synthetic_v1_sources(root)
-            bundle = root / "cellreplay_v1_human.npz"
+            bundle = root / "cellduoreplay_v1_human.npz"
             meta = build_v1_bundle(
                 species="human",
                 p16_npz=src["p16_npz"],
@@ -331,7 +331,7 @@ class TestV1Packaging(unittest.TestCase):
                 weights=np.asarray([0.8, 0.6], dtype=np.float64),
                 s_R=np.asarray(1.5, dtype=np.float64),
             )
-            bundle = root / "cellreplay_v1_human_p28.npz"
+            bundle = root / "cellduoreplay_v1_human_p28.npz"
             meta = build_v1_bundle(
                 species="human",
                 p16_npz=src["p16_npz"],

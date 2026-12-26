@@ -10,7 +10,7 @@ Strictly zero-leakage: only receives t=0 initial profiles and public design meta
 Usage (PowerShell):
     Remove-Item Env:MODAL_TOKEN_ID, Env:MODAL_TOKEN_SECRET -ErrorAction SilentlyContinue
     $env:MODAL_PROFILE = 'ananimm052'
-    modal run modal_apps/cell_replay_worker.py --study GSE168405 --data-dir <dir> --output <score.tsv>
+    modal run modal_apps/cellduoreplay_worker.py --study GSE168405 --data-dir <dir> --output <score.tsv>
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from typing import Any
 
 import modal
 
-APP_NAME = "cell-replay-spatialformer"
+APP_NAME = "cellduoreplay-spatialformer"
 VOLUME_NAME = "cell-replay-hf-cache"
 CACHE_MOUNT = "/cache"
 

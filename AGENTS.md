@@ -1,4 +1,4 @@
-# Repository Agent Instructions (`cellgemma-experiments`)
+# Repository Agent Instructions (`CellduoReplay`)
 
 ## Mandatory Pre-Prompt Roadmap Check
 

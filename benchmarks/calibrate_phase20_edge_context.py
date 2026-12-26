@@ -201,8 +201,8 @@ def calibrate_transwell_ratio(ctx_dir: Path, p16_dir: Path) -> dict:
 
 def main() -> None:
     ctx_dir = REPO_ROOT / "benchmarks/data/phase20_context"
-    priors_dir = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(REPO_ROOT / "benchmarks/data/priors")))
-    p16_dir = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(REPO_ROOT / "benchmarks/data/phase16_artifacts")))
+    priors_dir = Path((os.environ.get("CELLDUOREPLAY_PRIORS_DIR") or os.environ.get("CELL_REPLAY_PRIORS_DIR", str(REPO_ROOT / "benchmarks/data/priors"))))
+    p16_dir = Path((os.environ.get("CELLDUOREPLAY_P16_DIR") or os.environ.get("CELL_REPLAY_P16_DIR", str(REPO_ROOT / "benchmarks/data/phase16_artifacts"))))
 
     cog = calibrate_cognate_gse223987(ctx_dir, priors_dir, p16_dir)
     tw = calibrate_transwell_ratio(ctx_dir, p16_dir)

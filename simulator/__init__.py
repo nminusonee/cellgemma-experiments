@@ -1,4 +1,4 @@
-"""Cell Replay Lab: Contractive 2-cell -> N-cell immune-target interaction simulator."""
+"""CellduoReplay: Contractive 2-cell -> N-cell immune-target interaction simulator."""
 from __future__ import annotations
 
 from simulator.pairwise_cytosig import (

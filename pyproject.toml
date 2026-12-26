@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cellreplay"
+name = "cellduoreplay"
 version = "1.0.0"
-description = "Contractive 2-cell -> N-cell immune-target co-culture interaction simulator and lab triage CLI"
+description = "CellduoReplay: Contractive 2-cell -> N-cell immune-target co-culture interaction simulator and lab triage CLI"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -14,8 +14,8 @@ dependencies = [
 ]
 
 [project.scripts]
-cellreplay = "cellreplay.cli:main"
+cellduoreplay = "cellduoreplay.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["simulator*", "cellreplay*"]
+include = ["simulator*", "cellduoreplay*"]

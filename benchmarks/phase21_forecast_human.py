@@ -20,8 +20,8 @@ from simulator.pairwise_cytosig import (CytoSigPriors, EdgeContext, PairwiseCyto
 TAU_H = 96.0    # pre-registered: human tau = GSE168405 HOURS entry (no tuning)
 STEPS = 4
 MIN_CELLS = 50
-P16 = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts"))) / "neural_response_phase16_human.npz"
-LR = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors"))) / "omnipath_lr_human.tsv"
+P16 = Path((os.environ.get("CELLDUOREPLAY_P16_DIR") or os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts")))) / "neural_response_phase16_human.npz"
+LR = Path((os.environ.get("CELLDUOREPLAY_PRIORS_DIR") or os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors")))) / "omnipath_lr_human.tsv"
 ISLET_M = ["INS", "GCG", "SST", "CHGA", "PDX1"]
 IMMUNE_M = ["PTPRC", "CD3E", "LYZ", "MS4A1", "NKG7"]
 # (gsm, kind, label)

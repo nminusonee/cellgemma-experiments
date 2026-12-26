@@ -56,13 +56,13 @@ TRACK_QUERIES: dict[str, list[str]] = {
 
 
 def _fetch_json(url: str) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": "CellReplayLab/1.0 (metadata-only)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay/1.0 (metadata-only)"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
 def _fetch_text(url: str, max_bytes: int = 256_000) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "CellReplayLab/1.0 (metadata-only)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay/1.0 (metadata-only)"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return resp.read(max_bytes).decode("utf-8", errors="replace")
 

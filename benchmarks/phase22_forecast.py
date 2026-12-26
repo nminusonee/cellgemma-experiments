@@ -45,8 +45,8 @@ STEPS = 4
 SOLUBLE_TRANSWELL = 0.4125
 FROZEN_DIR = ROOT / "phase22_frozen"
 
-P16_DIR = Path(os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts")))
-PRIORS_DIR = Path(os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors")))
+P16_DIR = Path((os.environ.get("CELLDUOREPLAY_P16_DIR") or os.environ.get("CELL_REPLAY_P16_DIR", str(ROOT / "data/phase16_artifacts"))))
+PRIORS_DIR = Path((os.environ.get("CELLDUOREPLAY_PRIORS_DIR") or os.environ.get("CELL_REPLAY_PRIORS_DIR", str(ROOT / "data/priors"))))
 P16_M = P16_DIR / "neural_response_phase16_mouse.npz"
 P16_H = P16_DIR / "neural_response_phase16_human.npz"
 LR_M, SIG_M, GRN_M = PRIORS_DIR / "omnipath_lr_mouse.tsv", PRIORS_DIR / "omnipath_sig_mouse.tsv", PRIORS_DIR / "omnipath_grn_mouse.tsv"

@@ -1,7 +1,7 @@
-"""Cell Replay Lab v1 Immune-Target Co-Culture Triage CLI & Self-Contained Prior Bundles."""
+"""CellduoReplay v1 Immune-Target Co-Culture Triage CLI & Self-Contained Prior Bundles."""
 from __future__ import annotations
 
-from cellreplay.bundle import (
+from cellduoreplay.bundle import (
     BUNDLE_FORMAT_VERSION,
     MHC_I_TARGET_GENES,
     TCR_SUBUNIT_GENES,

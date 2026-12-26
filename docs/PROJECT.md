@@ -1,8 +1,8 @@
-# Replaying cell–cell experiments with CellGemma
+# CellduoReplay: Replaying two-way cell–cell experiments
 
 Can a simulation predict what a lab measured when two cell populations shared an environment?
 
-The goal is to describe an experiment once and see the predicted and measured results side by side. A researcher should be able to tell where the simulation agrees with the experiment, where it misses, and which measurements it cannot predict.
+CellduoReplay is a framework for describing a paired co-culture experiment once and seeing predicted and measured transcriptional responses side by side. A researcher should be able to tell where the simulation agrees with the experiment, where it misses, and which measurements it cannot predict.
 
 ## What a replay should show
 

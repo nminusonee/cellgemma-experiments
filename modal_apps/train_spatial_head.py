@@ -20,7 +20,7 @@ from typing import Any
 
 import modal
 
-APP_NAME = "cell-replay-phase18-head"
+APP_NAME = "cellduoreplay-phase18-head"
 VOLUME_NAME = "cell-replay-phase18-data"
 DATA_MOUNT = "/data"
 

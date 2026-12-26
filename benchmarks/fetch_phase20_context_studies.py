@@ -44,7 +44,7 @@ FORBIDDEN_STUDIES: frozenset[str] = frozenset(
 )
 DEFAULT_OUT_DIR = REPO_ROOT / "benchmarks" / "data" / "phase20_context"
 DEFAULT_ENS_TO_SYM = Path(
-    os.environ.get("CELL_REPLAY_ENS_TO_SYM", str(DEFAULT_OUT_DIR / "ens_to_sym.json"))
+    (os.environ.get("CELLDUOREPLAY_ENS_TO_SYM") or os.environ.get("CELL_REPLAY_ENS_TO_SYM", str(DEFAULT_OUT_DIR / "ens_to_sym.json")))
 )
 
 STUDY_URLS: dict[str, dict[str, str]] = {
@@ -124,7 +124,7 @@ def download_if_needed(
 
     if need_download:
         for attempt in range(1, max_attempts + 1):
-            req = urllib.request.Request(url, headers={"User-Agent": "cellgemma-phase20/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay-phase20/1.0"})
             tmp = dest.with_suffix(dest.suffix + ".part")
             try:
                 with urllib.request.urlopen(req, timeout=120) as resp, tmp.open("wb") as out:

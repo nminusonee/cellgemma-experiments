@@ -1,4 +1,4 @@
-# Useful Finds (`cellgemma-experiments`)
+# Useful Finds (`CellduoReplay`)
 
 > **Regularly pruned log of durable, high-signal empirical insights.**
 > Keep this file short and actionable. Prune or merge superseded entries whenever a new diagnostic refines or invalidates an older finding.

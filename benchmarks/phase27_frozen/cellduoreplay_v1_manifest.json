@@ -1,9 +1,9 @@
 {
-  "bundle_format": "cellreplay_v1",
+  "bundle_format": "cellduoreplay_v1",
   "bundles": {
     "human": {
-      "bundle": "cellreplay_v1_human.npz",
-      "bundle_version": "cellreplay_v1",
+      "bundle": "cellduoreplay_v1_human.npz",
+      "bundle_version": "cellduoreplay_v1",
       "c_syn": 10.0,
       "gamma_syn": 3,
       "n_cytokines": 59,
@@ -17,8 +17,8 @@
       "use_gene_confidence": false
     },
     "mouse": {
-      "bundle": "cellreplay_v1_mouse.npz",
-      "bundle_version": "cellreplay_v1",
+      "bundle": "cellduoreplay_v1_mouse.npz",
+      "bundle_version": "cellduoreplay_v1",
       "c_syn": 10.0,
       "gamma_syn": 3,
       "n_cytokines": 59,

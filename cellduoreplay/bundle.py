@@ -1,4 +1,4 @@
-"""Single-file versioned v1 prior bundle builder & loader (`cellreplay_v1_{human,mouse}.npz`).
+"""Single-file versioned v1 prior bundle builder & loader (`cellduoreplay_v1_{human,mouse}.npz`).
 
 Embeds:
   - Phase 16 calibrated CytoSig + neural residual + ligand_km + competition_power + pathway_competence
@@ -31,7 +31,7 @@ from simulator.pairwise_cytosig import (
     PairwiseCytoSigOperator,
 )
 
-BUNDLE_FORMAT_VERSION = "cellreplay_v1"
+BUNDLE_FORMAT_VERSION = "cellduoreplay_v1"
 TCR_SUBUNIT_GENES: tuple[str, ...] = ("CD3D", "CD3E", "CD3G", "CD247")
 MHC_I_TARGET_GENES: dict[str, tuple[str, ...]] = {
     "human": ("B2M", "HLA-A", "HLA-B", "HLA-C", "TAPBP"),
@@ -92,7 +92,7 @@ def fetch_idempotent(
     for attempt in range(max_retries):
         part = dest.with_name(f"{dest.name}.part.{os.getpid()}.{attempt}")
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "CellReplayLab/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "CellduoReplay/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp, part.open("wb") as fh:
                 while chunk := resp.read(1 << 20):
                     fh.write(chunk)
@@ -203,7 +203,7 @@ def build_v1_bundle(
     adhesion_floor: float = DEFAULT_ADHESION_FLOOR,
     autocrine_mode: str = DEFAULT_AUTOCRINE_MODE,
 ) -> dict[str, Any]:
-    """Assemble a self-contained single-file `cellreplay_v1_{species}.npz` prior bundle."""
+    """Assemble a self-contained single-file `cellduoreplay_v1_{species}.npz` prior bundle."""
     sp = species.strip().lower()
     if sp not in ("human", "mouse"):
         raise ValueError(f"Unsupported species {species!r}; expected 'human' or 'mouse'")
