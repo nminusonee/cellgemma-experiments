@@ -31,9 +31,9 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-# Fixed canonical immunology effector / cytotoxicity program (orthogonal to 14-pathway PROGENy).
-# Case-insensitive uppercase symbols cover both human (HGNC) and mouse (MGI) orthologs,
-# with FASL included as the MGI ortholog of human FASLG.
+# Fixed canonical 12-gene immunology effector / cytotoxicity program (orthogonal to 14-pathway PROGENy).
+# Case-insensitive uppercase symbols cover human (HGNC) and mouse (MGI) orthologs via alias resolution
+# (FASL resolves as the MGI alias for human FASLG without double-counting).
 TCELL_EFFECTOR_GENES: tuple[str, ...] = (
     "IFNG",
     "GZMB",
@@ -44,11 +44,35 @@ TCELL_EFFECTOR_GENES: tuple[str, ...] = (
     "CCL3",
     "CCL4",
     "FASLG",
-    "FASL",
     "TNFSF10",
     "CD69",
     "IL2RA",
 )
+TCELL_EFFECTOR_ALIASES: Mapping[str, tuple[str, ...]] = {
+    "FASLG": ("FASLG", "FASL"),
+}
+
+
+def _resolve_effector_indices(g2i: Mapping[str, int]) -> dict[str, int]:
+    """Resolve each of the 12 canonical TCR effector genes to at most one panel index."""
+    resolved: dict[str, int] = {}
+    used_idx: set[int] = set()
+    for canonical in TCELL_EFFECTOR_GENES:
+        candidates = TCELL_EFFECTOR_ALIASES.get(canonical, (canonical,))
+        for sym in candidates:
+            gi = g2i.get(sym.upper())
+            if gi is not None and gi not in used_idx:
+                resolved[canonical] = gi
+                used_idx.add(gi)
+                break
+    return resolved
+
+
+def _require_finite(arr: np.ndarray, name: str) -> np.ndarray:
+    a = np.asarray(arr, dtype=np.float64)
+    if not np.all(np.isfinite(a)):
+        raise ValueError(f"Non-finite values in '{name}'")
+    return a
 
 
 def load_progeny(path: Path, top_n: int = 100) -> dict[str, dict[str, float]]:
@@ -83,6 +107,10 @@ def load_progeny(path: Path, top_n: int = 100) -> dict[str, dict[str, float]]:
                         pv = float(rec.get("p_value", "1.0"))
                     except ValueError:
                         continue
+                    if not (np.isfinite(w) and np.isfinite(pv)):
+                        raise ValueError(
+                            f"Non-finite PROGENy weight/p_value in {path} for gene {rec['gene']!r}"
+                        )
                     raw_pw.setdefault(rec["pathway"], []).append((rec["gene"], w, pv))
         elif {"genesymbol", "pathway", "weight"}.issubset(hdr):
             g_i = hdr.index("genesymbol")
@@ -99,6 +127,10 @@ def load_progeny(path: Path, top_n: int = 100) -> dict[str, dict[str, float]]:
                     pv = float(parts[pv_i]) if pv_i >= 0 else 1.0
                 except ValueError:
                     continue
+                if not (np.isfinite(w) and np.isfinite(pv)):
+                    raise ValueError(
+                        f"Non-finite PROGENy weight/p_value in {path} for gene {parts[g_i]!r}"
+                    )
                 raw_pw.setdefault(parts[p_i].strip(), []).append(
                     (parts[g_i].strip().upper(), w, pv)
                 )
@@ -121,7 +153,37 @@ def load_progeny(path: Path, top_n: int = 100) -> dict[str, dict[str, float]]:
 
 def compute_signal_delta(pred: np.ndarray, cb_only: np.ndarray) -> np.ndarray:
     """Pure signaling delta stripping homeostatic/basal shrinkage (cb_only -> exact zeros)."""
-    return np.asarray(pred, dtype=np.float64) - np.asarray(cb_only, dtype=np.float64)
+    p = _require_finite(pred, "pred")
+    c = _require_finite(cb_only, "cb_only")
+    if p.shape != c.shape:
+        raise ValueError(f"pred shape {p.shape} != cb_only shape {c.shape}")
+    return p - c
+
+
+def _tie_averaged_topk_rate(scores: np.ndarray, indicator: np.ndarray, k: int) -> float:
+    """Exact tie-averaged fixed-denominator rate among the top-k highest scores.
+
+    When ties straddle the k-th boundary, takes the exact expected fraction (k - n_above) / n_tied
+    from the boundary tie group, making top-k precision/direction invariant to arbitrary index order.
+    Always divides by fixed denominator k (preventing gaming via predicting only 1-2 genes).
+    """
+    m = int(scores.size)
+    if m == 0 or k <= 0:
+        return 0.0
+    if m <= k:
+        return float(np.sum(indicator) / float(k))
+    order = np.argsort(-scores, kind="mergesort")
+    s_sorted = scores[order]
+    y_sorted = indicator[order].astype(np.float64)
+    cutoff = s_sorted[k - 1]
+    above = s_sorted > cutoff
+    tied = s_sorted == cutoff
+    n_above = int(np.sum(above))
+    n_tied = int(np.sum(tied))
+    tp_above = float(np.sum(y_sorted[above]))
+    tp_tied = float(np.sum(y_sorted[tied]))
+    rem = k - n_above
+    return float((tp_above + tp_tied * (rem / float(n_tied))) / float(k))
 
 
 def _tie_safe_positive_auprc(sig_d: np.ndarray, true_mask: np.ndarray, eps: float = 1e-6) -> float:
@@ -175,15 +237,17 @@ def score_q1(
     eps: float = 1e-6,
 ) -> dict[str, float]:
     """Q1: Target-gene induction triage on pure signaling delta ``sig_d = x_pred - x_cb_only``."""
-    sig = np.asarray(sig_d, dtype=np.float64)
-    obs = np.asarray(obs_d, dtype=np.float64)
+    sig = _require_finite(sig_d, "sig_d").reshape(-1)
+    obs = _require_finite(obs_d, "obs_d").reshape(-1)
     n = sig.size
     if n == 0 or obs.size != n:
         raise ValueError("sig_d and obs_d must be non-empty arrays of equal length")
 
     pos_obs = np.where(obs >= obs_threshold)[0]
     if pos_obs.size > obs_top_k:
-        top_pos_obs = pos_obs[np.argpartition(obs[pos_obs], -obs_top_k)[-obs_top_k:]]
+        # Deterministic lexsort (highest obs first, tie-broken by smallest index)
+        ord_obs = np.lexsort((pos_obs, -obs[pos_obs]))
+        top_pos_obs = pos_obs[ord_obs[:obs_top_k]]
     else:
         top_pos_obs = pos_obs
     true_mask = np.zeros(n, dtype=bool)
@@ -205,16 +269,12 @@ def score_q1(
             "n_true_up": n_true,
         }
 
-    # Deterministic tie-breaking by descending score (stable mergesort)
-    order = pos_pred[np.argsort(-sig[pos_pred], kind="mergesort")]
-    top20 = order[: min(20, order.size)]
-    top50 = order[: min(50, order.size)]
-
-    p20 = float(np.sum(true_mask[top20]) / 20.0)
-    p50 = float(np.sum(true_mask[top50]) / 50.0)
+    pred_scores = sig[pos_pred]
+    p20 = _tie_averaged_topk_rate(pred_scores, true_mask[pos_pred], 20)
+    p50 = _tie_averaged_topk_rate(pred_scores, true_mask[pos_pred], 50)
     enr20 = float(p20 / base_rate) if base_rate > 0.0 else 0.0
     enr50 = float(p50 / base_rate) if base_rate > 0.0 else 0.0
-    dir20 = float(np.mean(obs[top20] > 0.0)) if top20.size > 0 else 0.0
+    dir20 = _tie_averaged_topk_rate(pred_scores, obs[pos_pred] > 0.0, 20)
     auprc = _tie_safe_positive_auprc(sig, true_mask, eps=eps)
 
     return {
@@ -257,28 +317,33 @@ def pathway_activity_scores(
     min_progeny_genes: int = 10,
 ) -> dict[str, float]:
     """Compute normalized weighted pathway scores on a gene-delta vector."""
-    d = np.asarray(delta, dtype=np.float64)
+    d = _require_finite(delta, "delta")
     out: dict[str, float] = {}
     for pname, gw in progeny.items():
         val = _weighted_pathway_score(d, g2i, gw, min_genes=min_progeny_genes)
         if val is not None:
             out[pname] = val
     if include_effector:
-        eff_map = {g: 1.0 for g in TCELL_EFFECTOR_GENES if g in g2i}
-        val = _weighted_pathway_score(d, g2i, eff_map, min_genes=3)
-        if val is not None:
-            out["TCR_Effector"] = val
+        eff_resolved = _resolve_effector_indices(g2i)
+        if len(eff_resolved) >= 3:
+            idxs = list(eff_resolved.values())
+            wv = np.ones(len(idxs), dtype=np.float64)
+            out["TCR_Effector"] = float(np.dot(wv, d[idxs]) / np.linalg.norm(wv))
     return out
 
 
 def _rank_pathway_dict(
-    ps: Mapping[str, float], os_: Mapping[str, float], eps: float = 1e-9
+    ps: Mapping[str, float], os_: Mapping[str, float], eps: float = 1e-6
 ) -> tuple[float, float]:
     keys = sorted(set(ps) & set(os_))
     if len(keys) < 3:
         return 0.0, 0.0
-    pv = np.array([ps[k] for k in keys], dtype=np.float64)
+    pv_raw = np.array([ps[k] for k in keys], dtype=np.float64)
     ov = np.array([os_[k] for k in keys], dtype=np.float64)
+    if not np.all(np.isfinite(pv_raw)) or not np.all(np.isfinite(ov)):
+        raise ValueError("Non-finite pathway score in _rank_pathway_dict")
+    # Zero-snap sub-threshold phantom drift (|pv[k]| <= eps) so silent pathways tie cleanly at 0.0
+    pv = np.where(np.abs(pv_raw) <= eps, 0.0, pv_raw)
     if np.max(np.abs(pv)) <= eps or np.all(pv == pv[0]) or np.all(ov == ov[0]):
         sp = 0.0
     else:
@@ -305,19 +370,19 @@ def score_q2(
     *,
     eps: float = 1e-6,
 ) -> dict[str, float]:
-    """Q2: Orthogonal pathway attribution (14-pathway PROGENy + canonical TCR/CAR effector module)."""
-    sig = np.asarray(sig_d, dtype=np.float64)
-    obs = np.asarray(obs_d, dtype=np.float64)
+    """Q2: Orthogonal pathway attribution (14-pathway PROGENy + canonical 12-gene TCR/CAR effector module)."""
+    sig = _require_finite(sig_d, "sig_d")
+    obs = _require_finite(obs_d, "obs_d")
 
     ps_14 = pathway_activity_scores(sig, g2i, progeny, include_effector=False)
     os_14 = pathway_activity_scores(obs, g2i, progeny, include_effector=False)
-    prog_sp, prog_top3 = _rank_pathway_dict(ps_14, os_14)
+    prog_sp, prog_top3 = _rank_pathway_dict(ps_14, os_14, eps=eps)
 
     ps_15 = pathway_activity_scores(sig, g2i, progeny, include_effector=True)
     os_15 = pathway_activity_scores(obs, g2i, progeny, include_effector=True)
-    comb_sp, comb_top3 = _rank_pathway_dict(ps_15, os_15)
+    comb_sp, comb_top3 = _rank_pathway_dict(ps_15, os_15, eps=eps)
 
-    eff_idx = [g2i[g] for g in TCELL_EFFECTOR_GENES if g in g2i]
+    eff_idx = list(_resolve_effector_indices(g2i).values())
     eff_pred = float(ps_15.get("TCR_Effector", 0.0))
     eff_obs = float(os_15.get("TCR_Effector", 0.0))
     if abs(eff_pred) <= eps or abs(eff_obs) <= 1e-9:
@@ -353,8 +418,8 @@ def score_q3a_ranking(
     eps: float = 1e-9,
 ) -> dict[str, float]:
     """Q3a: Equal-context ranking across donors/patients/partners/constructs (zero EdgeContext hint)."""
-    p = np.asarray(pred_scores, dtype=np.float64)
-    o = np.asarray(obs_scores, dtype=np.float64)
+    p = _require_finite(np.asarray(pred_scores, dtype=np.float64), "pred_scores").reshape(-1)
+    o = _require_finite(np.asarray(obs_scores, dtype=np.float64), "obs_scores").reshape(-1)
     if p.size != o.size:
         raise ValueError("pred_scores and obs_scores must have equal length")
     n = int(p.size)
@@ -401,17 +466,27 @@ def score_q3b_ddx(
     g2i: Mapping[str, int],
     progeny: Mapping[str, Mapping[str, float]],
     *,
+    cb_hi: np.ndarray | None = None,
+    cb_lo: np.ndarray | None = None,
     obs_threshold: float = 0.25,
     obs_top_k: int = 200,
 ) -> dict[str, float]:
     """Q3b: Difference-in-differences (Delta-Delta-x) contrast triage.
 
-    Evaluates ``pred_ddx = pred_hi - pred_lo`` vs ``obs_ddx = obs_hi - obs_lo``.
-    On matched initial baselines, homeostatic relaxation and basal attenuation cancel out
-    identically so ``cb_only`` scores strictly 0.0.
+    When ``cb_hi`` and ``cb_lo`` are provided, computes ``(pred_hi - cb_hi) - (pred_lo - cb_lo)``
+    so ``cb_only`` scores strictly 0.0 even across distinct partner graphs (e.g. 3-way vs 2-way).
     """
-    pred_ddx = np.asarray(pred_hi, dtype=np.float64) - np.asarray(pred_lo, dtype=np.float64)
-    obs_ddx = np.asarray(obs_hi, dtype=np.float64) - np.asarray(obs_lo, dtype=np.float64)
+    ph = _require_finite(pred_hi, "pred_hi")
+    pl = _require_finite(pred_lo, "pred_lo")
+    oh = _require_finite(obs_hi, "obs_hi")
+    ol = _require_finite(obs_lo, "obs_lo")
+    if (cb_hi is None) != (cb_lo is None):
+        raise ValueError("Supply both cb_hi and cb_lo together, or neither")
+    if cb_hi is not None and cb_lo is not None:
+        pred_ddx = (ph - _require_finite(cb_hi, "cb_hi")) - (pl - _require_finite(cb_lo, "cb_lo"))
+    else:
+        pred_ddx = ph - pl
+    obs_ddx = oh - ol
     q1 = score_q1(pred_ddx, obs_ddx, obs_threshold=obs_threshold, obs_top_k=obs_top_k)
     q2 = score_q2(pred_ddx, obs_ddx, g2i, progeny)
     out = {f"ddx_{k}": v for k, v in q1.items()}
@@ -429,7 +504,13 @@ def score_q4_feedback_lift(
         raise ValueError("two_way_units and one_way_units must be non-empty and equal length")
     out: dict[str, float] = {"n_units": float(len(two_way_units))}
     for k in keys:
-        diffs = [float(t[k]) - float(o[k]) for t, o in zip(two_way_units, one_way_units) if k in t and k in o]
+        diffs = []
+        for t, o in zip(two_way_units, one_way_units):
+            if k in t and k in o:
+                tv, ov = float(t[k]), float(o[k])
+                if not (np.isfinite(tv) and np.isfinite(ov)):
+                    raise ValueError(f"Non-finite value for Q4 metric '{k}'")
+                diffs.append(tv - ov)
         if diffs:
             out[f"lift_{k}"] = float(np.mean(diffs))
             out[f"wins_{k}"] = float(sum(1 for d in diffs if d > 1e-12))
@@ -449,14 +530,22 @@ def check_safety_guardrails(
     blowup_tol: float = 1.02,
 ) -> dict[str, Any]:
     """Mandatory anti-blowup, contractivity, and zero-off-lineage-leak safety guardrails."""
-    p = np.asarray(pred, dtype=np.float64)
-    c = np.asarray(cb_only, dtype=np.float64)
-    y = np.asarray(obs, dtype=np.float64)
-    x0 = np.asarray(own, dtype=np.float64)
+    p = _require_finite(pred, "pred").reshape(-1)
+    c = _require_finite(cb_only, "cb_only").reshape(-1)
+    y = _require_finite(obs, "obs").reshape(-1)
+    x0 = _require_finite(own, "own").reshape(-1)
+    if not (p.size == c.size == y.size == x0.size and p.size > 0):
+        raise ValueError("pred, cb_only, obs, own must be non-empty arrays of equal length")
+    if max_rho is not None and not np.isfinite(max_rho):
+        raise ValueError(f"Non-finite max_rho={max_rho}")
+    if non_tcell_max_abs_diff is not None and not np.isfinite(non_tcell_max_abs_diff):
+        raise ValueError(f"Non-finite non_tcell_max_abs_diff={non_tcell_max_abs_diff}")
 
     obs_d = np.abs(y - x0)
     k = min(top_k, obs_d.size)
-    top_idx = np.argpartition(obs_d, -k)[-k:]
+    # Deterministic lexsort (largest |y - x0| first, tie-broken by smallest gene index)
+    all_idx = np.arange(obs_d.size)
+    top_idx = np.lexsort((all_idx, -obs_d))[:k]
 
     full_mae_pred = float(np.mean(np.abs(p - y)))
     full_mae_cb = float(np.mean(np.abs(c - y)))
@@ -494,8 +583,8 @@ def run_dev_audit(
     gse264276_dir: Path,
     synapse_dir: Path,
     gse185214_cache: Path,
-    c_syn: float = 4.0,
-    gamma_syn: int = 1,
+    c_syn: float = 6.0,
+    gamma_syn: int = 3,
     out_json: Path | None = None,
 ) -> dict[str, Any]:
     """Run the complete Q1-Q4 + safety guardrail audit across the 5 opened development studies."""
@@ -523,10 +612,11 @@ def run_dev_audit(
     one = np.array([[0.0, 1.0], [0.0, 0.0]], dtype=np.float64)
     rng = np.random.default_rng(1729)
 
-    def _build_ops(genes: list[str], sp: str):
+    def _build_ops(genes: list[str], sp: str, *, domain: str = "immune_target"):
         p16 = p16_human_npz if sp == "human" else p16_mouse_npz
         lr = priors_dir / f"omnipath_lr_{sp}.tsv"
-        syn = synapse_dir / f"synapse_effector_{sp}.npz"
+        ext_syn = synapse_dir / f"synapse_effector_ext_{sp}.npz"
+        syn = ext_syn if ext_syn.exists() else (synapse_dir / f"synapse_effector_{sp}.npz")
         priors_base = CytoSigPriors.from_npz(genes, p16, lr)
         priors_syn = attach_synapse(priors_base, syn, c_syn=c_syn, gamma_syn=gamma_syn)
         cfg = PairwiseCytoSigConfig(
@@ -545,10 +635,19 @@ def run_dev_audit(
             replace(priors_base, basal_attenuation=0.017),
             replace(cfg, synapse_activation_mode="none"),
         )
-        op_p25a = PairwiseCytoSigOperator(
-            replace(priors_syn, basal_attenuation=0.017),
-            replace(cfg, synapse_activation_mode="cognate_tcell_ligands"),
-        )
+        # Non-immune tissues with zero-count-filtered gene panels (0/4 TCR subunits present) have zero
+        # T-cell synapse by construction; immune_target or partial-TCR panels always fail closed.
+        n_tcr = 0 if priors_syn.synapse_tcr_gene_idx is None else int(priors_syn.synapse_tcr_gene_idx.size)
+        if domain != "immune_target" and n_tcr == 0:
+            op_p25a = PairwiseCytoSigOperator(
+                replace(priors_syn, basal_attenuation=0.017),
+                replace(cfg, synapse_activation_mode="none"),
+            )
+        else:
+            op_p25a = PairwiseCytoSigOperator(
+                replace(priors_syn, basal_attenuation=0.017),
+                replace(cfg, synapse_activation_mode="cognate_tcell_ligands"),
+            )
         return op_cb, op_base, op_p25a
 
     report: dict[str, Any] = {
@@ -573,7 +672,7 @@ def run_dev_audit(
         genes, din = matrix(init_p, STUDY_CONFIG[study]["units"], [r["sample_id"] for r in in_rows])
         _, dout = matrix(out_p, STUDY_CONFIG[study]["units"], [r["sample_id"] for r in rows if r["role"] == "outcome"])
         g2i = {g.upper(): i for i, g in enumerate(genes)}
-        op_cb, op_base, op_p25a = _build_ops(genes, sp)
+        op_cb, op_base, op_p25a = _build_ops(genes, sp, domain=domain)
         perm_idx = rng.permutation(len(genes))
 
         profiles = {}
@@ -593,6 +692,7 @@ def run_dev_audit(
 
         study_res: dict[str, Any] = {"domain": domain, "species": sp, "groups": {}, "q3b_ddx": {}, "q4_lift": {}}
         arm_cache: dict[tuple[str, str], dict[str, list[np.ndarray]]] = {}
+        rollout_cache: dict[tuple[str, str, str], dict[str, np.ndarray]] = {}
 
         for (pop, arm), g_rows in sorted(groups.items()):
             partner = pops[1 - pops.index(pop)]
@@ -606,18 +706,31 @@ def run_dev_audit(
             for r in g_rows:
                 own, ctr = profiles[(arm, r["patient"], pop)]
                 o_own, o_ctr = profiles[(arm, r["patient"], partner)]
-                c_v = 0.0 if arm == "transwell" else 1.0
-                s_v = 0.4125 if arm == "transwell" else 1.0
-                g_v = 0.300 if (study == "GSE264477" and arm == "WT") else 1.0
-                ctx = EdgeContext(contact=np.full((2, 2), c_v), soluble=np.full((2, 2), s_v), cognate=np.full((2, 2), g_v))
+                cache_key = (arm, r["patient"], pop)
+                if cache_key not in rollout_cache:
+                    c_v = 0.0 if arm == "transwell" else 1.0
+                    s_v = 0.4125 if arm == "transwell" else 1.0
+                    g_v = 0.300 if (study == "GSE264477" and arm == "WT") else 1.0
+                    ctx = EdgeContext(contact=np.full((2, 2), c_v), soluble=np.full((2, 2), s_v), cognate=np.full((2, 2), g_v))
+                    st = np.stack([own, o_own])
+                    tg = np.stack([ctr, o_ctr])
+                    st_p = np.stack([own, o_own[perm_idx]])
+                    tg_p = np.stack([ctr, o_ctr[perm_idx]])
+                    rollout_cache[cache_key] = {
+                        "cb_only": op_cb.rollout(st, two, n_steps=4, dt=1.0, homeostatic_targets=tg, relaxation_rate=1.0, edge_context=ctx)[0],
+                        "perm_p25a": op_p25a.rollout(st_p, two, n_steps=4, dt=1.0, homeostatic_targets=tg_p, relaxation_rate=1.0, edge_context=ctx)[0],
+                        "one_p25a": op_p25a.rollout(st, one, n_steps=4, dt=1.0, homeostatic_targets=tg, relaxation_rate=1.0, edge_context=ctx)[0],
+                        "two_base": op_base.rollout(st, two, n_steps=4, dt=1.0, homeostatic_targets=tg, relaxation_rate=1.0, edge_context=ctx)[0],
+                        "two_p25a": op_p25a.rollout(st, two, n_steps=4, dt=1.0, homeostatic_targets=tg, relaxation_rate=1.0, edge_context=ctx)[0],
+                    }
+                preds = rollout_cache[cache_key]
+                p_cb = preds["cb_only"]
+                p_perm = preds["perm_p25a"]
+                p_one = preds["one_p25a"]
+                p_base = preds["two_base"]
+                p_p25a = preds["two_p25a"]
                 obs = dout[r["sample_id"]]
                 obs_d = obs - own
-
-                p_cb = op_cb.rollout(np.stack([own, o_own]), two, n_steps=4, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr]), relaxation_rate=1.0, edge_context=ctx)[0]
-                p_perm = op_p25a.rollout(np.stack([own, o_own[perm_idx]]), two, n_steps=4, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr[perm_idx]]), relaxation_rate=1.0, edge_context=ctx)[0]
-                p_one = op_p25a.rollout(np.stack([own, o_own]), one, n_steps=4, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr]), relaxation_rate=1.0, edge_context=ctx)[0]
-                p_base = op_base.rollout(np.stack([own, o_own]), two, n_steps=4, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr]), relaxation_rate=1.0, edge_context=ctx)[0]
-                p_p25a = op_p25a.rollout(np.stack([own, o_own]), two, n_steps=4, dt=1.0, homeostatic_targets=np.stack([ctr, o_ctr]), relaxation_rate=1.0, edge_context=ctx)[0]
                 max_diff_vs_base = max(max_diff_vs_base, float(np.max(np.abs(p_p25a - p_base))))
 
                 arm_cache[(pop, arm)]["obs"].append(obs - own)
@@ -654,11 +767,13 @@ def run_dev_audit(
                 },
             }
 
-        # Q3b Delta-Delta-x contrasts where applicable
+        # Q3b Delta-Delta-x contrasts where applicable (pass cb_hi/cb_lo so cb_only == 0.0 across distinct graphs)
         if study == "GSE264477":
             for pop in pops:
                 obs_hi = np.mean(arm_cache[(pop, "OVA")]["obs"], axis=0)
                 obs_lo = np.mean(arm_cache[(pop, "WT")]["obs"], axis=0)
+                cb_hi = np.mean(arm_cache[(pop, "OVA")]["cb_only"], axis=0)
+                cb_lo = np.mean(arm_cache[(pop, "WT")]["cb_only"], axis=0)
                 study_res["q3b_ddx"][f"{pop}:OVA-WT"] = {
                     m: score_q3b_ddx(
                         np.mean(arm_cache[(pop, "OVA")][m], axis=0),
@@ -667,6 +782,8 @@ def run_dev_audit(
                         obs_lo,
                         g2i,
                         progeny,
+                        cb_hi=cb_hi,
+                        cb_lo=cb_lo,
                     )
                     for m in ("cb_only", "one_p25a", "two_base", "two_p25a")
                 }
@@ -674,6 +791,8 @@ def run_dev_audit(
             for pop in pops:
                 obs_hi = np.mean(arm_cache[(pop, "direct")]["obs"], axis=0)
                 obs_lo = np.mean(arm_cache[(pop, "transwell")]["obs"], axis=0)
+                cb_hi = np.mean(arm_cache[(pop, "direct")]["cb_only"], axis=0)
+                cb_lo = np.mean(arm_cache[(pop, "transwell")]["cb_only"], axis=0)
                 study_res["q3b_ddx"][f"{pop}:direct-transwell"] = {
                     m: score_q3b_ddx(
                         np.mean(arm_cache[(pop, "direct")][m], axis=0),
@@ -682,6 +801,8 @@ def run_dev_audit(
                         obs_lo,
                         g2i,
                         progeny,
+                        cb_hi=cb_hi,
+                        cb_lo=cb_lo,
                     )
                     for m in ("cb_only", "one_p25a", "two_base", "two_p25a")
                 }
@@ -762,6 +883,8 @@ def run_dev_audit(
                         obs_by_ca["CD19"],
                         g2i185,
                         progeny,
+                        cb_hi=preds_by_ca[ca]["cb_only"],
+                        cb_lo=preds_by_ca["CD19"]["cb_only"],
                     )
                 )
 
@@ -808,10 +931,10 @@ def main() -> None:
     ap.add_argument("--priors-dir", type=Path, required=True)
     ap.add_argument("--data-dir", type=Path, required=True)
     ap.add_argument("--gse264276-dir", type=Path, required=True)
-    ap.add_argument("--synapse-dir", type=Path, default=REPO / "benchmarks/data/phase25_priors")
+    ap.add_argument("--synapse-dir", type=Path, default=REPO / "benchmarks/data/phase26_priors")
     ap.add_argument("--gse185214-cache", type=Path, default=REPO / "benchmarks/data/phase24_audit/gse185214_3d_cache.npz")
-    ap.add_argument("--c-syn", type=float, default=4.0)
-    ap.add_argument("--gamma-syn", type=int, default=1)
+    ap.add_argument("--c-syn", type=float, default=6.0)
+    ap.add_argument("--gamma-syn", type=int, default=3)
     ap.add_argument("--out-json", type=Path, default=REPO / "benchmarks/data/phase26_audit/dev_lab_utility.json")
     args = ap.parse_args()
 

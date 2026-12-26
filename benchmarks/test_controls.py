@@ -1,5 +1,7 @@
 import json
+import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +16,10 @@ class Controls(unittest.TestCase):
         with self.assertRaises(ValueError):
             metrics([0], [float("nan")], [0])
 
+    @unittest.skipUnless(
+        sys.platform == "linux" and shutil.which("bwrap") is not None,
+        "Requires Linux bwrap sandbox",
+    )
     def test_isolated_freeze(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

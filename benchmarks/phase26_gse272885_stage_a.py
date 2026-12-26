@@ -34,6 +34,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from benchmarks.calibrate_phase26_gse284664 import attach_synapse_custom, tcr_gate_geom
+from benchmarks.stage_io import load_tx2gene
 from simulator.pairwise_cytosig import (
     CytoSigPriors,
     EdgeContext,
@@ -227,12 +228,7 @@ def main() -> None:
 
     tx2gene = None
     if args.tx2gene_tsv is not None and args.tx2gene_tsv.exists():
-        tx2gene = {}
-        with args.tx2gene_tsv.open("r", encoding="utf-8") as fh:
-            for line in fh:
-                parts = line.rstrip("\r\n").split("\t")
-                if len(parts) >= 2:
-                    tx2gene[parts[0].strip().upper()] = parts[1].strip().upper()
+        tx2gene = load_tx2gene(args.tx2gene_tsv)
 
     txt_gz, raw_sha = fetch_gse272885()
     genes, geno_means, geno_cols = load_0h_only(txt_gz, tx2gene_map=tx2gene)

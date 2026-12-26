@@ -30,6 +30,7 @@ from benchmarks.lab_utility import (
     score_q2,
 )
 from benchmarks.phase26_gse272885_stage_a import GENOTYPES, HORIZONS
+from benchmarks.stage_io import load_tx2gene
 
 RAW_TXT = REPO / "benchmarks" / "data" / "phase26_holdouts" / "raw" / "GSE272885_02a_dkotrna_txcounts.txt.gz"
 BUNDLE_DIR = REPO / "benchmarks" / "data" / "phase26_frozen"
@@ -134,12 +135,7 @@ def main() -> None:
     progeny = load_progeny(args.progeny_tsv)
     n_perm = len(manifest["perm_seeds"])
 
-    tx2gene: dict[str, str] = {}
-    with args.tx2gene_tsv.open("r", encoding="utf-8") as fh:
-        for line in fh:
-            parts = line.rstrip("\r\n").split("\t")
-            if len(parts) >= 2:
-                tx2gene[parts[0].strip().upper()] = parts[1].strip().upper()
+    tx2gene = load_tx2gene(args.tx2gene_tsv)
 
     outcomes = load_outcomes_aligned(RAW_TXT, genes, tx2gene)
 

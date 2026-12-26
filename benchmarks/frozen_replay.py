@@ -94,8 +94,8 @@ class PermutedSender(PairwiseCytoSigOperator):
         super().__init__(priors, config)
         self.order = np.random.default_rng(SEED).permutation(len(priors.genes))
 
-    def pairwise_message(self, receiver, sender, **kwargs):
-        return super().pairwise_message(receiver, sender[self.order], **kwargs)
+    def _pairwise_message_and_activity(self, receiver, sender, **kwargs):
+        return super()._pairwise_message_and_activity(receiver, sender[self.order], **kwargs)
 
 
 class PermutedSpatialSender(SpatialBackboneOperator):
